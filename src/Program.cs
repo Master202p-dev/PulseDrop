@@ -8,8 +8,8 @@ using System.Windows;
 [assembly: AssemblyDescription("Fast native YouTube & media downloader with animated glass UI")]
 [assembly: AssemblyCompany("Master202p")]
 [assembly: AssemblyProduct("PulseDrop")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.1.1.0")]
+[assembly: AssemblyFileVersion("1.1.1.0")]
 
 namespace PulseDrop
 {

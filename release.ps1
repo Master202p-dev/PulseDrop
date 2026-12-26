@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$Version = "1.1.0",
+    [string]$Version = "1.1.1",
     [string]$RepoOwner = "Master202p-dev",
     [string]$RepoName = "PulseDrop",
     [switch]$SkipBuild
@@ -36,6 +36,7 @@ $relFiles = @(
     "src/Lang.cs",
     "src/Models.cs",
     "src/Storage.cs",
+    "src/DwmHelper.cs",
     "src/NativeDialogs.cs",
     "src/ToolLocator.cs",
     "src/FeedsService.cs",
@@ -167,22 +168,20 @@ Write-Host "[release] Configured GitHub Pages (/docs)."
 $notesTmp = Join-Path $env:TEMP "pd_notes.md"
 $notes = @"
 ### Русский
-**PulseDrop v$Version** — обновление с полным поиском компонентов, опциями установщика и анимациями в стиле macOS.
-- Полный автопоиск всех нужд: **`yt-dlp.exe`**, **`ffmpeg.exe`**, **`ffprobe.exe`** и **YouTube JS Runtime** (`deno` / `node` / `bun` с автопередачей `--js-runtimes`)
-- Кнопка **«Установить всё недостающее»** — прямая HTTPS-загрузка (включая `Deno`) в `%APPDATA%\PulseDrop\bin` без `winget` и UAC
-- Обновлённый **`PulseDropSetup.exe`**: выбор **папки установки**, iOS-переключатели **«Ярлык на рабочем столе»**, **«Ярлык в меню Пуск»** и **«Запустить после установки»**
-- Пружинные **анимации как в macOS**: окно, модальные листы, dock-hover вкладок и скользящая подсветка шагов инструкции
+**PulseDrop v$Version** — срочный патч стабильности и производительности.
+- Исправлена ошибка **`«Процесс не может получить доступ к файлу»`** при скачивании `FFmpeg` / `Deno` / `yt-dlp`: уникальные временные `.part` файлы, блокировка повторного запуска и автоповторы при проверке Windows Defender
+- Полный переход на **аппаратный GPU `WindowChrome` + нативные скруглённые углы DWM Windows 11**: убраны видимые края/обрезанные тени и треугольник ресайза
+- Мгновенный запуск окна без задержки и **плавные 60/120 FPS анимации** без тормозов программного блюра
 
 🌐 [Сайт и влог обновлений](https://master202p-dev.github.io/$RepoName/) · 📋 [CHANGELOG](https://github.com/$RepoOwner/$RepoName/blob/main/CHANGELOG.md)
 
 ---
 
 ### English
-**PulseDrop v$Version** — update with full dependency scanner, installer options & macOS-style spring animations.
-- Deep auto-discovery of all dependencies: **`yt-dlp.exe`**, **`ffmpeg.exe`**, **`ffprobe.exe`**, and **YouTube JS Runtime** (`deno` / `node` / `bun` with automatic `--js-runtimes`)
-- **Install All Missing** button — direct HTTPS download (including `Deno`) into `%APPDATA%\PulseDrop\bin` with no `winget` or admin rights
-- Upgraded **`PulseDropSetup.exe`**: interactive **install folder picker**, toggles for **Desktop shortcut**, **Start Menu shortcut**, and **Launch after installation**
-- Smooth **macOS-style spring animations**: window & modal sheets, dock-like tab hover magnification & gliding spotlight ring
+**PulseDrop v$Version** — stability & performance hotfix.
+- Fixed **`process cannot access the file`** error while installing `FFmpeg` / `Deno` / `yt-dlp` (unique temp `.part` filenames, single-flight guard & antivirus-safe retries)
+- Switched to **hardware-accelerated GPU `WindowChrome` + native Windows 11 DWM rounded corners**: eliminated clipped edges/shadows and resize grip
+- Instant window launch with zero startup delay and **silky-smooth 60/120 FPS animations** without software blur lag
 
 🌐 [Website & Devlog](https://master202p-dev.github.io/$RepoName/?lang=en) · 📋 [CHANGELOG](https://github.com/$RepoOwner/$RepoName/blob/main/CHANGELOG.en.md)
 "@

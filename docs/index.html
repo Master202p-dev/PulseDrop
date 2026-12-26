@@ -269,16 +269,30 @@
 
   <script>
     const FALLBACK_MANIFEST = {
-      app: "PulseDrop", version: "1.1.0", released: "2026-12-26",
-      installerUrl: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.1.0/PulseDropSetup.exe",
-      installerSize: 623616,
+      app: "PulseDrop", version: "1.1.1", released: "2026-12-26",
+      installerUrl: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.1.1/PulseDropSetup.exe",
+      installerSize: 626688,
       installerSha256: "",
-      files: [{ name: "PulseDrop.exe", url: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.1.0/PulseDrop.exe", size: 440832 }]
+      files: [{ name: "PulseDrop.exe", url: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.1.1/PulseDrop.exe", size: 443904 }]
     };
 
     const FALLBACK_VLOG = [
       {
-        version: "1.1.0", date: "2026-12-26", latest: true,
+        version: "1.1.1", date: "2026-12-26", latest: true,
+        title: "Фикс блокировки файлов, чистые края окна и 60/120 FPS анимации",
+        title_en: "File-Lock Fix, Clean Window Edges & 60/120 FPS GPU Animations",
+        categories: ["fix", "perf", "design"],
+        releaseUrl: "https://github.com/Master202p-dev/PulseDrop/releases/tag/v1.1.1",
+        downloadUrl: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.1.1/PulseDropSetup.exe",
+        story: "Исправили блокировку временного файла при скачивании компонентов, перевели окно на аппаратный GPU WindowChrome + скругление DWM и убрали тормоза запуска.",
+        story_en: "Fixed temp-file locking when installing components, moved to hardware-accelerated WindowChrome + DWM rounded corners, and eliminated startup lag.",
+        highlights: [
+          { type: "fix", text: "Уникальные .part файлы, single-flight защита и автоповторы против Windows Defender", text_en: "Unique .part files, single-flight guard & antivirus-safe retries" },
+          { type: "perf", text: "GPU WindowChrome + DWM скругление без обрезанных краёв и задержек", text_en: "GPU WindowChrome + DWM corners with zero clipped edges or lag" }
+        ]
+      },
+      {
+        version: "1.1.0", date: "2026-12-26", latest: false,
         title: "Поиск всех компонентов, опции установщика и анимации macOS",
         title_en: "Full Dependency Scanner, Installer Options & macOS Animations",
         categories: ["design", "perf"],

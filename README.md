@@ -6,7 +6,7 @@
   <p><strong>Быстрый и красивый нативный загрузчик видео и аудио (C# / WPF) для YouTube и 1000+ сайтов.</strong></p>
   <p>
     <a href="https://master202p-dev.github.io/PulseDrop/"><strong>Сайт проекта и влог обновлений</strong></a> ·
-    <a href="https://github.com/Master202p-dev/PulseDrop/releases/latest"><strong>Скачать PulseDrop v1.1.0</strong></a> ·
+    <a href="https://github.com/Master202p-dev/PulseDrop/releases/latest"><strong>Скачать PulseDrop v1.1.1</strong></a> ·
     <a href="CHANGELOG.md">История версий</a>
   </p>
   <img src="docs/assets/preview-app.png" alt="PulseDrop preview" width="880" />

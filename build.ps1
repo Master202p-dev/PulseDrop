@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$Version = "1.1.0",
+    [string]$Version = "1.1.1",
     [switch]$CaptureScreenshots
 )
 
@@ -47,6 +47,7 @@ $appSources = @(
     (Join-Path $src "Lang.cs"),
     (Join-Path $src "Models.cs"),
     (Join-Path $src "Storage.cs"),
+    (Join-Path $src "DwmHelper.cs"),
     (Join-Path $src "NativeDialogs.cs"),
     (Join-Path $src "ToolLocator.cs"),
     (Join-Path $src "FeedsService.cs"),
@@ -79,16 +80,14 @@ $manifestObj = [ordered]@{
     installerSize = 0
     installerSha256 = ""
     notes = @(
-        "Полный автопоиск всех нужд: yt-dlp, FFmpeg, FFprobe и YouTube JS Runtime (Deno / Node.js / Bun)",
-        "Установка всего недостающего в 1 клик по HTTPS (включая Deno) без winget и прав администратора",
-        "Установщик спрашивает: куда установить, создать ярлык на рабочем столе / в «Пуск» и запустить ли после установки",
-        "Плавные пружинные анимации в стиле macOS (появление окна, листы, hover-увеличение и скользящая подсветка)"
+        "Исправлена ошибка «Процесс не может получить доступ к файлу» при установке FFmpeg/Deno/yt-dlp (уникальные temp-файлы, блокировка повторных запусков и автоповторы против Windows Defender)",
+        "Переход на нативный GPU WindowChrome + скругление DWM Windows 11: убраны видимые обрезанные края окна и задержки при запуске",
+        "Плавные 60/120 FPS анимации как в macOS без программного блюра"
     )
     notes_en = @(
-        "Full auto-discovery of all dependencies: yt-dlp, FFmpeg, FFprobe & YouTube JS Runtime (Deno / Node.js / Bun)",
-        "1-click Install All Missing over HTTPS (including Deno) with no winget or admin rights",
-        "Installer now asks where to install, create Desktop / Start Menu shortcuts, and launch after install",
-        "Smooth macOS-style spring animations (window entrance, sheet modals, dock hover & gliding spotlight ring)"
+        "Fixed file-lock error when downloading FFmpeg/Deno/yt-dlp (unique temp files, single-flight guard & antivirus-safe retries)",
+        "Switched to hardware-accelerated WindowChrome + DWM rounded corners: removed clipped edges & startup delay",
+        "Silky-smooth 60/120 FPS macOS-style animations with zero software blur lag"
     )
     files = @(
         [ordered]@{
@@ -111,6 +110,7 @@ $setupSources = @(
     (Join-Path $src "Lang.cs"),
     (Join-Path $src "Models.cs"),
     (Join-Path $src "Storage.cs"),
+    (Join-Path $src "DwmHelper.cs"),
     (Join-Path $src "NativeDialogs.cs"),
     (Join-Path $src "UpdaterCore.cs"),
     (Join-Path $src "SetupProgram.cs")

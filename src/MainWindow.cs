@@ -233,10 +233,9 @@ namespace PulseDrop
             MinWidth = 980;
             MinHeight = 640;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
-            WindowStyle = WindowStyle.None;
-            AllowsTransparency = true;
-            Background = Brushes.Transparent;
-            ResizeMode = ResizeMode.CanResizeWithGrip;
+            ResizeMode = ResizeMode.CanResize;
+            Background = new SolidColorBrush(_theme.BgCanvas);
+            DwmHelper.ApplyChrome(this, 12, 6);
 
             TryLoadWindowIcon();
             BuildShell();
@@ -245,6 +244,8 @@ namespace PulseDrop
             RenderTasks();
             RenderFeeds();
 
+            SourceInitialized += delegate { DwmHelper.ApplyNativeRoundedCorners(this, _theme.IsDark); };
+            StateChanged += OnWindowStateChanged;
             Loaded += OnMainLoaded;
             Closing += OnMainClosing;
             KeyDown += OnMainKeyDown;
@@ -362,22 +363,29 @@ namespace PulseDrop
             }));
         }
 
+        private void OnWindowStateChanged(object sender, EventArgs e)
+        {
+            if (_shellBorder == null) return;
+            if (WindowState == WindowState.Maximized)
+            {
+                _shellBorder.Margin = new Thickness(7);
+                _shellBorder.CornerRadius = new CornerRadius(0);
+                _shellBorder.BorderThickness = new Thickness(0);
+            }
+            else
+            {
+                _shellBorder.Margin = new Thickness(0);
+                _shellBorder.CornerRadius = new CornerRadius(0);
+                _shellBorder.BorderThickness = new Thickness(1);
+            }
+        }
+
         private void BuildShell()
         {
-            Grid outerMargin = new Grid();
-            outerMargin.Margin = new Thickness(12);
-
             _shellBorder = new Border();
-            _shellBorder.CornerRadius = new CornerRadius(14);
+            _shellBorder.CornerRadius = new CornerRadius(0);
             _shellBorder.BorderThickness = new Thickness(1);
             _shellBorder.ClipToBounds = true;
-            _shellBorder.Effect = new DropShadowEffect
-            {
-                BlurRadius = 26,
-                ShadowDepth = 6,
-                Opacity = 0.55,
-                Color = Colors.Black
-            };
 
             _rootOverlayHost = new Grid();
             _rootOverlayHost.ClipToBounds = true;
@@ -445,14 +453,7 @@ namespace PulseDrop
             _spotlightRing.CornerRadius = new CornerRadius(11);
             _spotlightRing.BorderThickness = new Thickness(2.5);
             _spotlightRing.BorderBrush = new SolidColorBrush(Color.FromRgb(255, 59, 115));
-            _spotlightRing.Background = new SolidColorBrush(Color.FromArgb(24, 255, 59, 115));
-            _spotlightRing.Effect = new DropShadowEffect
-            {
-                Color = Color.FromRgb(255, 59, 115),
-                BlurRadius = 22,
-                ShadowDepth = 0,
-                Opacity = 0.9
-            };
+            _spotlightRing.Background = new SolidColorBrush(Color.FromArgb(30, 255, 59, 115));
             _rootOverlayHost.Children.Add(_spotlightRing);
 
             // 7. Modal overlay
@@ -471,7 +472,6 @@ namespace PulseDrop
             _modalCard.MaxWidth = 700;
             _modalCard.MinWidth = 420;
             _modalCard.MaxHeight = 640;
-            _modalCard.Effect = new DropShadowEffect { BlurRadius = 38, ShadowDepth = 8, Opacity = 0.65, Color = Colors.Black };
             _modalOverlay.Child = _modalCard;
             _rootOverlayHost.Children.Add(_modalOverlay);
 
@@ -485,8 +485,7 @@ namespace PulseDrop
 
             _shellBorder.Child = _rootOverlayHost;
             ApplySleekScrollbarStyle();
-            outerMargin.Children.Add(_shellBorder);
-            Content = outerMargin;
+            Content = _shellBorder;
         }
 
         private Ellipse _orbPink;
@@ -545,22 +544,16 @@ namespace PulseDrop
 
         private void PlayEntranceAnimations()
         {
-            _shellBorder.Opacity = 0;
-            TransformGroup tg = new TransformGroup();
-            ScaleTransform st = new ScaleTransform(0.935, 0.935);
-            TranslateTransform tr = new TranslateTransform(0, 18);
-            tg.Children.Add(st);
-            tg.Children.Add(tr);
-            _shellBorder.RenderTransformOrigin = new Point(0.5, 0.5);
-            _shellBorder.RenderTransform = tg;
-
-            DoubleAnimation fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(290)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
-            DoubleAnimation sc = new DoubleAnimation(0.935, 1, TimeSpan.FromMilliseconds(420)) { EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.18 } };
-            DoubleAnimation slide = new DoubleAnimation(18, 0, TimeSpan.FromMilliseconds(380)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
-            _shellBorder.BeginAnimation(OpacityProperty, fade);
-            st.BeginAnimation(ScaleTransform.ScaleXProperty, sc);
-            st.BeginAnimation(ScaleTransform.ScaleYProperty, sc);
-            tr.BeginAnimation(TranslateTransform.YProperty, slide);
+            // Instant visible GPU entrance — zero startup opacity lag!
+            _shellBorder.Opacity = 1;
+            _rootOverlayHost.RenderTransformOrigin = new Point(0.5, 0.5);
+            TranslateTransform tr = new TranslateTransform(0, 10);
+            _rootOverlayHost.RenderTransform = tr;
+            tr.BeginAnimation(TranslateTransform.YProperty,
+                new DoubleAnimation(10, 0, TimeSpan.FromMilliseconds(220))
+                {
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                });
         }
 
         private Border BuildTopBar()
@@ -730,6 +723,8 @@ namespace PulseDrop
             _settings.Theme = mode == "light" ? "light" : "dark";
             _theme = _settings.Theme == "light" ? ThemePalette.Light() : ThemePalette.Dark();
             Storage.SaveSettings(_settings);
+            Background = new SolidColorBrush(_theme.BgCanvas);
+            DwmHelper.ApplyNativeRoundedCorners(this, _theme.IsDark);
             ApplyThemeVisuals();
             RenderTasks();
             RenderFeeds();
@@ -802,17 +797,9 @@ namespace PulseDrop
             {
                 Height = 48,
                 CornerRadius = new CornerRadius(12),
-                BorderThickness = new Thickness(1.2),
+                BorderThickness = new Thickness(1.3),
                 Padding = new Thickness(6, 0, 8, 0)
             };
-            DropShadowEffect focusGlow = new DropShadowEffect
-            {
-                Color = Color.FromRgb(255, 59, 115),
-                BlurRadius = 20,
-                ShadowDepth = 0,
-                Opacity = 0.0
-            };
-            _urlBarBorder.Effect = focusGlow;
 
             Grid barGrid = new Grid();
             barGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -846,12 +833,10 @@ namespace PulseDrop
             _urlInput.GotFocus += delegate
             {
                 _urlBarBorder.BorderBrush = new SolidColorBrush(_theme.AccentBright);
-                focusGlow.BeginAnimation(DropShadowEffect.OpacityProperty, new DoubleAnimation(0.32, TimeSpan.FromMilliseconds(180)));
             };
             _urlInput.LostFocus += delegate
             {
                 _urlBarBorder.BorderBrush = new SolidColorBrush(_theme.BorderStrong);
-                focusGlow.BeginAnimation(DropShadowEffect.OpacityProperty, new DoubleAnimation(0.0, TimeSpan.FromMilliseconds(220)));
             };
             _urlInput.KeyDown += delegate (object s, KeyEventArgs e)
             {
@@ -1320,7 +1305,6 @@ namespace PulseDrop
             {
                 Image heroIcon = new Image { Source = iconSrc, Width = 104, Height = 104, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
                 RenderOptions.SetBitmapScalingMode(heroIcon, BitmapScalingMode.HighQuality);
-                heroIcon.Effect = new DropShadowEffect { Color = Color.FromRgb(255, 45, 106), BlurRadius = 28, ShadowDepth = 6, Opacity = 0.45 };
                 TranslateTransform bob = new TranslateTransform();
                 heroIcon.RenderTransform = bob;
                 bob.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(-5, 5, TimeSpan.FromSeconds(2.8)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase() });

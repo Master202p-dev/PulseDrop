@@ -32,7 +32,6 @@ namespace PulseDrop
                 Cursor = Cursors.Hand,
                 RenderTransform = new TranslateTransform(4, 0)
             };
-            tab.Effect = new DropShadowEffect { Color = Color.FromRgb(255, 59, 115), BlurRadius = 18, ShadowDepth = 0, Opacity = 0.25 };
 
             StackPanel sp = new StackPanel { Orientation = Orientation.Vertical, HorizontalAlignment = HorizontalAlignment.Center };
             TextBlock q = new TextBlock
@@ -92,7 +91,6 @@ namespace PulseDrop
                 Visibility = Visibility.Collapsed,
                 RenderTransform = _bannerSlide
             };
-            banner.Effect = new DropShadowEffect { Color = Color.FromRgb(255, 45, 106), BlurRadius = 26, ShadowDepth = 6, Opacity = 0.28 };
 
             Grid g = new Grid();
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -191,7 +189,6 @@ namespace PulseDrop
                 Visibility = Visibility.Collapsed,
                 RenderTransform = _drawerSlide
             };
-            drawer.Effect = new DropShadowEffect { Color = Colors.Black, BlurRadius = 32, ShadowDepth = -6, Opacity = 0.52 };
 
             DockPanel dock = new DockPanel();
 
@@ -1180,13 +1177,33 @@ namespace PulseDrop
 
             if (st.MissingCount > 0)
             {
-                Button dlAll = MakeAccentButton(Loc.T("Установить всё недостающее (" + st.MissingCount + ")", "Install All Missing (" + st.MissingCount + ")"), null);
+                bool busy = ToolLocator.IsInstalling;
+                Button dlAll = MakeAccentButton(
+                    busy
+                        ? Loc.T("Загрузка выполняется...", "Downloading...")
+                        : Loc.T("Установить всё недостающее (" + st.MissingCount + ")", "Install All Missing (" + st.MissingCount + ")"),
+                    null
+                );
                 dlAll.Margin = new Thickness(8, 0, 0, 0);
+                dlAll.IsEnabled = !busy;
+                if (busy)
+                {
+                    pb.Visibility = Visibility.Visible;
+                    pb.IsIndeterminate = true;
+                    progText.Text = Loc.T("Идёт установка компонентов в фоне — подождите немного...", "Installing components in background — please wait...");
+                }
                 dlAll.Click += delegate
                 {
+                    if (ToolLocator.IsInstalling)
+                    {
+                        ShowToast(Loc.T("Загрузка уже идёт...", "Download already running..."), "warn");
+                        return;
+                    }
                     _toolCts = new CancellationTokenSource();
                     pb.Visibility = Visibility.Visible;
+                    pb.IsIndeterminate = false;
                     dlAll.IsEnabled = false;
+                    dlAll.Content = Loc.T("Загрузка...", "Downloading...");
                     Thread t = new Thread(delegate ()
                     {
                         try
@@ -1204,7 +1221,12 @@ namespace PulseDrop
                         }
                         catch (Exception ex)
                         {
-                            Dispatcher.BeginInvoke(new Action(delegate () { progText.Text = ex.Message; dlAll.IsEnabled = true; }));
+                            Dispatcher.BeginInvoke(new Action(delegate ()
+                            {
+                                progText.Text = ex.Message;
+                                dlAll.IsEnabled = true;
+                                dlAll.Content = Loc.T("Повторить установку", "Retry install");
+                            }));
                         }
                     });
                     t.IsBackground = true;
@@ -1350,7 +1372,10 @@ namespace PulseDrop
             _consoleView.Visibility = view == "console" ? Visibility.Visible : Visibility.Collapsed;
 
             UIElement target = view == "grid" ? (UIElement)_gridScroll : view == "list" ? (UIElement)_listScroll : view == "feeds" ? (UIElement)_feedsView : (UIElement)_consoleView;
-            target.BeginAnimation(OpacityProperty, new DoubleAnimation(0.2, 1, TimeSpan.FromMilliseconds(200)) { EasingFunction = new CubicEase() });
+            TranslateTransform tr = new TranslateTransform(0, 10);
+            target.RenderTransform = tr;
+            target.BeginAnimation(OpacityProperty, new DoubleAnimation(0.35, 1, TimeSpan.FromMilliseconds(200)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+            tr.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(10, 0, TimeSpan.FromMilliseconds(220)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
             ApplyThemeVisuals();
             if (view == "console") _consoleScroll.ScrollToEnd();
         }
@@ -1852,7 +1877,6 @@ namespace PulseDrop
                 Background = new SolidColorBrush(_theme.BgSurface),
                 Padding = new Thickness(12, 8, 14, 8),
                 Margin = new Thickness(0, 0, 0, 8),
-                Effect = new DropShadowEffect { BlurRadius = 18, ShadowDepth = 4, Opacity = 0.4, Color = Colors.Black },
                 Child = new TextBlock { Text = text, FontSize = 12, Foreground = new SolidColorBrush(_theme.Text) }
             };
             TranslateTransform tr = new TranslateTransform(40, 0);
@@ -1941,7 +1965,6 @@ namespace PulseDrop
                 bool active = string.Equals(t.Tag as string, _activeView, StringComparison.Ordinal);
                 t.Background = active ? new SolidColorBrush(_theme.AccentBright) : Brushes.Transparent;
                 ((TextBlock)t.Child).Foreground = active ? Brushes.White : new SolidColorBrush(_theme.TextMuted);
-                t.Effect = active ? new DropShadowEffect { Color = _theme.AccentBright, BlurRadius = 14, ShadowDepth = 0, Opacity = 0.55 } : null;
             }
 
             // Recursive light/dark tinting for tagged labels

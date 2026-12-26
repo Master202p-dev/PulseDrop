@@ -17,8 +17,8 @@ using System.Windows.Media.Effects;
 [assembly: AssemblyDescription("Smart open-source installer and updater for PulseDrop")]
 [assembly: AssemblyCompany("Master202p")]
 [assembly: AssemblyProduct("PulseDrop")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.1.1.0")]
+[assembly: AssemblyFileVersion("1.1.1.0")]
 
 namespace PulseDrop
 {
@@ -48,25 +48,18 @@ namespace PulseDrop
             if (!string.IsNullOrEmpty(initialLang)) Loc.InitLanguage(initialLang);
 
             Title = AppInfo.Name + " Setup";
-            Width = 590;
-            Height = 560;
+            Width = 560;
+            Height = 528;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
-            WindowStyle = WindowStyle.None;
-            AllowsTransparency = true;
-            Background = Brushes.Transparent;
             ResizeMode = ResizeMode.NoResize;
+            Background = new SolidColorBrush(Color.FromRgb(22, 21, 29));
+            DwmHelper.ApplyChrome(this, 12, 0);
 
-            Grid root = new Grid { Margin = new Thickness(16) };
             _card = new Border
             {
-                CornerRadius = new CornerRadius(18),
                 Background = new SolidColorBrush(Color.FromRgb(22, 21, 29)),
                 BorderThickness = new Thickness(1),
-                BorderBrush = new SolidColorBrush(Color.FromRgb(68, 64, 88)),
-                Effect = new DropShadowEffect { BlurRadius = 32, ShadowDepth = 8, Opacity = 0.65, Color = Colors.Black },
-                RenderTransformOrigin = new Point(0.5, 0.5),
-                RenderTransform = new ScaleTransform(0.94, 0.94),
-                Opacity = 0
+                BorderBrush = new SolidColorBrush(Color.FromRgb(60, 56, 78))
             };
 
             DockPanel dp = new DockPanel();
@@ -115,15 +108,14 @@ namespace PulseDrop
             _contentHost = new StackPanel { Margin = new Thickness(28, 22, 28, 24) };
             dp.Children.Add(_contentHost);
             _card.Child = dp;
-            root.Children.Add(_card);
-            Content = root;
+            Content = _card;
 
+            SourceInitialized += delegate { DwmHelper.ApplyNativeRoundedCorners(this, true); };
             Loaded += delegate
             {
-                _card.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(260)));
-                ScaleTransform sc = (ScaleTransform)_card.RenderTransform;
-                sc.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.94, 1.0, TimeSpan.FromMilliseconds(360)) { EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.22 } });
-                sc.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.94, 1.0, TimeSpan.FromMilliseconds(360)) { EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.22 } });
+                TranslateTransform tr = new TranslateTransform(0, 8);
+                dp.RenderTransform = tr;
+                tr.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(8, 0, TimeSpan.FromMilliseconds(220)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
             };
 
             RefreshLangButtons();

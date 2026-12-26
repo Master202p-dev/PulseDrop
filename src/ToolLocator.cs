@@ -15,7 +15,7 @@ namespace PulseDrop
         public string YtDlpVersion { get; set; }
         public string FfmpegPath { get; set; }
         public string FfprobePath { get; set; }
-        public string JsRuntimeName { get; set; }   // "deno", "node", or "bun"
+        public string JsRuntimeName { get; set; }
         public string JsRuntimePath { get; set; }
         public string JsRuntimeVersion { get; set; }
         public bool NetworkChecked { get; set; }
@@ -62,6 +62,17 @@ namespace PulseDrop
 
     public static class ToolLocator
     {
+        private static readonly object InstallSync = new object();
+        private static bool _isInstalling;
+
+        public static bool IsInstalling
+        {
+            get
+            {
+                lock (InstallSync) { return _isInstalling; }
+            }
+        }
+
         private static readonly string[] YtDlpUrls = new string[]
         {
             "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe",
@@ -89,7 +100,6 @@ namespace PulseDrop
             if (st.YtDlpReady)
                 st.YtDlpVersion = ReadFirstVersionLine(st.YtDlpPath, "--version");
 
-            // Detect YouTube JavaScript runtime (Deno preferred by yt-dlp, then Node.js, then Bun)
             string deno = FindExecutable("deno.exe");
             if (!string.IsNullOrEmpty(deno))
             {
@@ -117,24 +127,20 @@ namespace PulseDrop
                     }
                 }
             }
-
             return st;
         }
 
         public static string FindExecutable(string exeName)
         {
-            // 1. Folder right next to PulseDrop.exe
             string appDir = AppDomain.CurrentDomain.BaseDirectory;
             string p1 = Path.Combine(appDir, exeName);
             if (File.Exists(p1)) return p1;
             string p1b = Path.Combine(Path.Combine(appDir, "bin"), exeName);
             if (File.Exists(p1b)) return p1b;
 
-            // 2. %APPDATA%\PulseDrop\bin
             string p2 = Path.Combine(Storage.BinDir, exeName);
             if (File.Exists(p2)) return p2;
 
-            // 3. Current process PATH + fresh Registry PATH (HKCU + HKLM)
             List<string> searchDirs = new List<string>();
             AddPathDirs(searchDirs, Environment.GetEnvironmentVariable("PATH"));
             try
@@ -154,7 +160,6 @@ namespace PulseDrop
             }
             catch { }
 
-            // 4. Common Windows package managers & runtime folders (including Node / Deno / Bun / FFmpeg)
             string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             string profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             string pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
@@ -181,7 +186,6 @@ namespace PulseDrop
                 catch { }
             }
 
-            // 5. WinGet Packages scan
             try
             {
                 string wgPkg = Path.Combine(local, @"Microsoft\WinGet\Packages");
@@ -247,28 +251,153 @@ namespace PulseDrop
             return "";
         }
 
+        private static string NewUniqueTempPath(string dir, string prefix, string ext)
+        {
+            return Path.Combine(dir, prefix + "-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ext);
+        }
+
+        private static void SafeDelete(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return;
+            for (int i = 0; i < 6; i++)
+            {
+                try
+                {
+                    if (!File.Exists(path)) return;
+                    File.Delete(path);
+                    return;
+                }
+                catch (IOException) { Thread.Sleep(180); }
+                catch (UnauthorizedAccessException) { Thread.Sleep(180); }
+                catch { return; }
+            }
+        }
+
+        private static void SafeMoveReplace(string tempPath, string destPath)
+        {
+            Exception last = null;
+            for (int i = 0; i < 8; i++)
+            {
+                try
+                {
+                    if (File.Exists(destPath))
+                    {
+                        string old = destPath + ".old." + i;
+                        SafeDelete(old);
+                        try
+                        {
+                            File.Move(destPath, old);
+                            File.Move(tempPath, destPath);
+                            SafeDelete(old);
+                            return;
+                        }
+                        catch
+                        {
+                            if (!File.Exists(destPath) && File.Exists(old))
+                            {
+                                try { File.Move(old, destPath); } catch { }
+                            }
+                            throw;
+                        }
+                    }
+                    else
+                    {
+                        File.Move(tempPath, destPath);
+                        return;
+                    }
+                }
+                catch (IOException ex)
+                {
+                    last = ex;
+                    Thread.Sleep(220);
+                }
+                catch (UnauthorizedAccessException ex)
+                {
+                    last = ex;
+                    Thread.Sleep(220);
+                }
+            }
+            throw last ?? new IOException("Cannot replace file: " + destPath);
+        }
+
+        private static void TryAcquireInstallSlot()
+        {
+            lock (InstallSync)
+            {
+                if (_isInstalling)
+                    throw new InvalidOperationException(Loc.T("Загрузка компонентов уже выполняется — дождитесь завершения.", "Component download is already in progress — please wait."));
+                _isInstalling = true;
+            }
+        }
+
+        private static void ReleaseInstallSlot()
+        {
+            lock (InstallSync) { _isInstalling = false; }
+        }
+
+        private static void CleanupStalePartFiles()
+        {
+            try
+            {
+                if (!Directory.Exists(Storage.BinDir)) return;
+                string[] files = Directory.GetFiles(Storage.BinDir, "*.part");
+                foreach (string f in files)
+                {
+                    try
+                    {
+                        if ((DateTime.UtcNow - File.GetLastWriteTimeUtc(f)).TotalMinutes > 2)
+                            File.Delete(f);
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+        }
+
         public static void DownloadYtDlp(Action<double, string> onProgress, CancellationToken token)
         {
+            TryAcquireInstallSlot();
+            try { DownloadYtDlpCore(onProgress, token); }
+            finally { ReleaseInstallSlot(); }
+        }
+
+        private static void DownloadYtDlpCore(Action<double, string> onProgress, CancellationToken token)
+        {
             Directory.CreateDirectory(Storage.BinDir);
+            CleanupStalePartFiles();
             string dest = Path.Combine(Storage.BinDir, "yt-dlp.exe");
-            string tmp = dest + ".part";
-            DownloadWithFallback(YtDlpUrls, tmp, Loc.T("Загрузка yt-dlp.exe", "Downloading yt-dlp.exe"), onProgress, token);
-            if (File.Exists(dest)) File.Delete(dest);
-            File.Move(tmp, dest);
+            string tmp = NewUniqueTempPath(Storage.BinDir, "yt-dlp", ".part");
+            try
+            {
+                DownloadWithFallback(YtDlpUrls, tmp, Loc.T("Загрузка yt-dlp.exe", "Downloading yt-dlp.exe"), onProgress, token);
+                SafeMoveReplace(tmp, dest);
+            }
+            finally
+            {
+                SafeDelete(tmp);
+            }
         }
 
         public static void DownloadFfmpeg(Action<double, string> onProgress, CancellationToken token)
         {
+            TryAcquireInstallSlot();
+            try { DownloadFfmpegCore(onProgress, token); }
+            finally { ReleaseInstallSlot(); }
+        }
+
+        private static void DownloadFfmpegCore(Action<double, string> onProgress, CancellationToken token)
+        {
             Directory.CreateDirectory(Storage.BinDir);
-            string zipTmp = Path.Combine(Storage.BinDir, "ffmpeg-download.zip.part");
-            DownloadWithFallback(FfmpegZipUrls, zipTmp, Loc.T("Загрузка FFmpeg + FFprobe", "Downloading FFmpeg + FFprobe"), onProgress, token);
-
-            if (onProgress != null)
-                onProgress(95, Loc.T("Распаковка ffmpeg.exe и ffprobe.exe...", "Extracting ffmpeg.exe & ffprobe.exe..."));
-
+            CleanupStalePartFiles();
+            string zipTmp = NewUniqueTempPath(Storage.BinDir, "ffmpeg-dl", ".zip.part");
             try
             {
-                using (ZipArchive archive = ZipFile.OpenRead(zipTmp))
+                DownloadWithFallback(FfmpegZipUrls, zipTmp, Loc.T("Загрузка FFmpeg + FFprobe", "Downloading FFmpeg + FFprobe"), onProgress, token);
+                if (onProgress != null)
+                    onProgress(95, Loc.T("Распаковка ffmpeg.exe и ffprobe.exe...", "Extracting ffmpeg.exe & ffprobe.exe..."));
+
+                using (FileStream zfs = new FileStream(zipTmp, FileMode.Open, FileAccess.Read, FileShare.Read))
+                using (ZipArchive archive = new ZipArchive(zfs, ZipArchiveMode.Read))
                 {
                     foreach (ZipArchiveEntry entry in archive.Entries)
                     {
@@ -277,85 +406,121 @@ namespace PulseDrop
                             string.Equals(name, "ffprobe.exe", StringComparison.OrdinalIgnoreCase))
                         {
                             string outPath = Path.Combine(Storage.BinDir, name);
-                            string outTmp = outPath + ".part";
-                            entry.ExtractToFile(outTmp, true);
-                            if (File.Exists(outPath)) File.Delete(outPath);
-                            File.Move(outTmp, outPath);
+                            string outTmp = NewUniqueTempPath(Storage.BinDir, Path.GetFileNameWithoutExtension(name), ".part");
+                            try
+                            {
+                                using (Stream es = entry.Open())
+                                using (FileStream ofs = new FileStream(outTmp, FileMode.Create, FileAccess.Write, FileShare.Read))
+                                {
+                                    es.CopyTo(ofs);
+                                }
+                                SafeMoveReplace(outTmp, outPath);
+                            }
+                            finally
+                            {
+                                SafeDelete(outTmp);
+                            }
                         }
                     }
                 }
+                if (onProgress != null)
+                    onProgress(100, Loc.T("FFmpeg и FFprobe готовы!", "FFmpeg & FFprobe ready!"));
             }
             finally
             {
-                try { if (File.Exists(zipTmp)) File.Delete(zipTmp); } catch { }
+                SafeDelete(zipTmp);
             }
-            if (onProgress != null)
-                onProgress(100, Loc.T("FFmpeg и FFprobe готовы!", "FFmpeg & FFprobe ready!"));
         }
 
         public static void DownloadDeno(Action<double, string> onProgress, CancellationToken token)
         {
+            TryAcquireInstallSlot();
+            try { DownloadDenoCore(onProgress, token); }
+            finally { ReleaseInstallSlot(); }
+        }
+
+        private static void DownloadDenoCore(Action<double, string> onProgress, CancellationToken token)
+        {
             Directory.CreateDirectory(Storage.BinDir);
-            string zipTmp = Path.Combine(Storage.BinDir, "deno-download.zip.part");
-            DownloadWithFallback(DenoZipUrls, zipTmp, Loc.T("Загрузка Deno (JS для YouTube)", "Downloading Deno (YouTube JS)"), onProgress, token);
-
-            if (onProgress != null)
-                onProgress(95, Loc.T("Распаковка deno.exe...", "Extracting deno.exe..."));
-
+            CleanupStalePartFiles();
+            string zipTmp = NewUniqueTempPath(Storage.BinDir, "deno-dl", ".zip.part");
             try
             {
-                using (ZipArchive archive = ZipFile.OpenRead(zipTmp))
+                DownloadWithFallback(DenoZipUrls, zipTmp, Loc.T("Загрузка Deno (JS для YouTube)", "Downloading Deno (YouTube JS)"), onProgress, token);
+                if (onProgress != null)
+                    onProgress(95, Loc.T("Распаковка deno.exe...", "Extracting deno.exe..."));
+
+                using (FileStream zfs = new FileStream(zipTmp, FileMode.Open, FileAccess.Read, FileShare.Read))
+                using (ZipArchive archive = new ZipArchive(zfs, ZipArchiveMode.Read))
                 {
                     foreach (ZipArchiveEntry entry in archive.Entries)
                     {
                         if (string.Equals(entry.Name, "deno.exe", StringComparison.OrdinalIgnoreCase))
                         {
                             string outPath = Path.Combine(Storage.BinDir, "deno.exe");
-                            string outTmp = outPath + ".part";
-                            entry.ExtractToFile(outTmp, true);
-                            if (File.Exists(outPath)) File.Delete(outPath);
-                            File.Move(outTmp, outPath);
+                            string outTmp = NewUniqueTempPath(Storage.BinDir, "deno", ".part");
+                            try
+                            {
+                                using (Stream es = entry.Open())
+                                using (FileStream ofs = new FileStream(outTmp, FileMode.Create, FileAccess.Write, FileShare.Read))
+                                {
+                                    es.CopyTo(ofs);
+                                }
+                                SafeMoveReplace(outTmp, outPath);
+                            }
+                            finally
+                            {
+                                SafeDelete(outTmp);
+                            }
                         }
                     }
                 }
+                if (onProgress != null)
+                    onProgress(100, Loc.T("Deno готов!", "Deno ready!"));
             }
             finally
             {
-                try { if (File.Exists(zipTmp)) File.Delete(zipTmp); } catch { }
+                SafeDelete(zipTmp);
             }
-            if (onProgress != null)
-                onProgress(100, Loc.T("Deno готов!", "Deno ready!"));
         }
 
         public static void DownloadAllMissing(ToolStatus current, Action<double, string> onProgress, CancellationToken token)
         {
-            List<string> steps = new List<string>();
-            if (!current.YtDlpReady) steps.Add("ytdlp");
-            if (!current.FfmpegReady || !current.FfprobeReady) steps.Add("ffmpeg");
-            if (!current.JsRuntimeReady) steps.Add("deno");
-
-            if (steps.Count == 0)
+            TryAcquireInstallSlot();
+            try
             {
-                if (onProgress != null) onProgress(100, Loc.T("Все компоненты уже установлены!", "All components are already installed!"));
-                return;
-            }
+                List<string> steps = new List<string>();
+                if (!current.YtDlpReady) steps.Add("ytdlp");
+                if (!current.FfmpegReady || !current.FfprobeReady) steps.Add("ffmpeg");
+                if (!current.JsRuntimeReady) steps.Add("deno");
 
-            for (int i = 0; i < steps.Count; i++)
-            {
-                token.ThrowIfCancellationRequested();
-                double sliceStart = (i * 100.0) / steps.Count;
-                double sliceWidth = 100.0 / steps.Count;
-                Action<double, string> sub = delegate (double pct, string msg)
+                if (steps.Count == 0)
                 {
-                    if (onProgress != null)
-                        onProgress(sliceStart + (pct / 100.0) * sliceWidth, string.Format("[{0}/{1}] {2}", i + 1, steps.Count, msg));
-                };
+                    if (onProgress != null) onProgress(100, Loc.T("Все компоненты уже установлены!", "All components are already installed!"));
+                    return;
+                }
 
-                if (steps[i] == "ytdlp") DownloadYtDlp(sub, token);
-                else if (steps[i] == "ffmpeg") DownloadFfmpeg(sub, token);
-                else if (steps[i] == "deno") DownloadDeno(sub, token);
+                for (int i = 0; i < steps.Count; i++)
+                {
+                    token.ThrowIfCancellationRequested();
+                    double sliceStart = (i * 100.0) / steps.Count;
+                    double sliceWidth = 100.0 / steps.Count;
+                    Action<double, string> sub = delegate (double pct, string msg)
+                    {
+                        if (onProgress != null)
+                            onProgress(sliceStart + (pct / 100.0) * sliceWidth, string.Format("[{0}/{1}] {2}", i + 1, steps.Count, msg));
+                    };
+
+                    if (steps[i] == "ytdlp") DownloadYtDlpCore(sub, token);
+                    else if (steps[i] == "ffmpeg") DownloadFfmpegCore(sub, token);
+                    else if (steps[i] == "deno") DownloadDenoCore(sub, token);
+                }
+                if (onProgress != null) onProgress(100, Loc.T("Все нужные компоненты установлены!", "All required components installed!"));
             }
-            if (onProgress != null) onProgress(100, Loc.T("Все нужные компоненты установлены!", "All required components installed!"));
+            finally
+            {
+                ReleaseInstallSlot();
+            }
         }
 
         private static void DownloadWithFallback(string[] urls, string targetPath, string label, Action<double, string> onProgress, CancellationToken token)
@@ -363,21 +528,23 @@ namespace PulseDrop
             Exception lastErr = null;
             foreach (string url in urls)
             {
+                string attemptPath = targetPath + "." + Guid.NewGuid().ToString("N").Substring(0, 4);
                 try
                 {
                     token.ThrowIfCancellationRequested();
-                    DownloadSingleFile(url, targetPath, label, onProgress, token);
+                    DownloadSingleFile(url, attemptPath, label, onProgress, token);
+                    SafeMoveReplace(attemptPath, targetPath);
                     return;
                 }
                 catch (OperationCanceledException)
                 {
-                    try { if (File.Exists(targetPath)) File.Delete(targetPath); } catch { }
+                    SafeDelete(attemptPath);
                     throw;
                 }
                 catch (Exception ex)
                 {
                     lastErr = ex;
-                    try { if (File.Exists(targetPath)) File.Delete(targetPath); } catch { }
+                    SafeDelete(attemptPath);
                 }
             }
             throw lastErr ?? new Exception("Download failed");
@@ -395,7 +562,7 @@ namespace PulseDrop
             {
                 long total = resp.ContentLength;
                 using (Stream input = resp.GetResponseStream())
-                using (FileStream output = new FileStream(targetPath, FileMode.Create, FileAccess.Write, FileShare.None))
+                using (FileStream output = new FileStream(targetPath, FileMode.Create, FileAccess.Write, FileShare.Read))
                 {
                     byte[] buffer = new byte[65536];
                     long readTotal = 0;
@@ -406,7 +573,7 @@ namespace PulseDrop
                         token.ThrowIfCancellationRequested();
                         output.Write(buffer, 0, count);
                         readTotal += count;
-                        if (onProgress != null && (DateTime.UtcNow - lastReport).TotalMilliseconds > 100)
+                        if (onProgress != null && (DateTime.UtcNow - lastReport).TotalMilliseconds > 80)
                         {
                             lastReport = DateTime.UtcNow;
                             double pct = total > 0 ? Math.Min(94.0, (readTotal * 94.0) / total) : 50.0;
@@ -416,6 +583,7 @@ namespace PulseDrop
                             onProgress(pct, text);
                         }
                     }
+                    output.Flush();
                 }
             }
         }

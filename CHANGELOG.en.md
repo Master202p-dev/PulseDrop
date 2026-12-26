@@ -2,6 +2,12 @@
 
 # PulseDrop Changelog
 
+## [1.1.1] — 2026-12-26
+### Fixed & Improved
+- Fixed file-lock error (`process cannot access the file`) while downloading `FFmpeg` / `Deno` / `yt-dlp`: unique temp `.part` filenames, single-flight install guard, and antivirus-safe retries.
+- Switched from software `AllowsTransparency` to **hardware-accelerated GPU `WindowChrome` + native DWM rounded corners** — eliminated clipped edges/shadows and resize grip, fixed maximize fit.
+- Instant window startup with zero delay and smooth **60/120 FPS animations** with zero software blur lag.
+
 ## [1.1.0] — 2026-12-26
 ### Added
 - Full auto-discovery of all 4 app dependencies: **`yt-dlp.exe`**, **`ffmpeg.exe`**, **`ffprobe.exe`**, and **YouTube JS Runtime** (`deno.exe` / `node.exe` / `bun.exe`).

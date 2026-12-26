@@ -1,8 +1,38 @@
 [
   {
-    "version": "1.1.0",
+    "version": "1.1.1",
     "date": "2026-12-26",
     "latest": true,
+    "title": "Фикс блокировки файлов, чистые края окна и 60/120 FPS анимации",
+    "title_en": "File-Lock Fix, Clean Window Edges & 60/120 FPS GPU Animations",
+    "tag": "fix",
+    "categories": ["fix", "perf", "design"],
+    "releaseUrl": "https://github.com/Master202p-dev/PulseDrop/releases/tag/v1.1.1",
+    "downloadUrl": "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.1.1/PulseDropSetup.exe",
+    "story": "Исправили ошибку блокировки временного файла при скачивании FFmpeg/Deno/yt-dlp, полностью перевели окно на аппаратный GPU WindowChrome со скруглением DWM и убрали программный блюр — теперь окно открывается мгновенно, без видимых краёв, а анимации работают плавно на 60/120 FPS.",
+    "story_en": "Fixed the temp-file lock error while downloading FFmpeg/Deno/yt-dlp, switched to hardware-accelerated WindowChrome with native DWM rounded corners, and eliminated software blur so the window opens instantly with clean edges and silky-smooth 60/120 FPS animations.",
+    "highlights": [
+      {
+        "type": "fix",
+        "text": "Исправлена ошибка «Процесс не может получить доступ к файлу» (уникальные .part файлы, блокировка повторных запусков и автоповторы при проверке антивирусом)",
+        "text_en": "Fixed file-lock error when installing components (unique .part files, single-flight guard & antivirus-safe retries)"
+      },
+      {
+        "type": "fix",
+        "text": "Убраны обрезанные края/тень окна и треугольник ресайза — нативный GPU WindowChrome + DWM скругление Windows 11",
+        "text_en": "Removed clipped window shadow edges & resize grip via native GPU WindowChrome + Windows 11 DWM rounded corners"
+      },
+      {
+        "type": "perf",
+        "text": "Убрано программное размытие корневого окна: мгновенный старт без задержки и плавные 60/120 FPS анимации как в macOS",
+        "text_en": "Removed root software blur & AllowsTransparency lag: instant launch and buttery-smooth 60/120 FPS animations"
+      }
+    ]
+  },
+  {
+    "version": "1.1.0",
+    "date": "2026-12-26",
+    "latest": false,
     "title": "Поиск всех компонентов, опции установщика и анимации macOS",
     "title_en": "Full Dependency Scanner, Installer Options & macOS Animations",
     "tag": "release",
