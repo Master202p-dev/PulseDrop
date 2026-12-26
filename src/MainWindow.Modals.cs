@@ -461,17 +461,35 @@ namespace PulseDrop
             {
                 Point pt = target.TranslatePoint(new Point(0, 0), _rootOverlayHost);
                 double pad = 5;
-                _spotlightRing.Margin = new Thickness(Math.Max(2, pt.X - pad), Math.Max(2, pt.Y - pad), 0, 0);
-                _spotlightRing.Width = Math.Max(24, target.ActualWidth + pad * 2);
-                _spotlightRing.Height = Math.Max(24, target.ActualHeight + pad * 2);
-                _spotlightRing.Visibility = Visibility.Visible;
-                _spotlightRing.BeginAnimation(OpacityProperty,
-                    new DoubleAnimation(0.45, 1.0, TimeSpan.FromMilliseconds(650)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever });
+                Thickness destMargin = new Thickness(Math.Max(2, pt.X - pad), Math.Max(2, pt.Y - pad), 0, 0);
+                double destW = Math.Max(24, target.ActualWidth + pad * 2);
+                double destH = Math.Max(24, target.ActualHeight + pad * 2);
+
+                if (_spotlightRing.Visibility == Visibility.Visible && _spotlightRing.Width > 0)
+                {
+                    // macOS smooth spring glide from previous target to next target
+                    CubicEase ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+                    _spotlightRing.BeginAnimation(MarginProperty, new ThicknessAnimation(destMargin, TimeSpan.FromMilliseconds(260)) { EasingFunction = ease });
+                    _spotlightRing.BeginAnimation(WidthProperty, new DoubleAnimation(destW, TimeSpan.FromMilliseconds(260)) { EasingFunction = ease });
+                    _spotlightRing.BeginAnimation(HeightProperty, new DoubleAnimation(destH, TimeSpan.FromMilliseconds(260)) { EasingFunction = ease });
+                }
+                else
+                {
+                    _spotlightRing.BeginAnimation(MarginProperty, null);
+                    _spotlightRing.BeginAnimation(WidthProperty, null);
+                    _spotlightRing.BeginAnimation(HeightProperty, null);
+                    _spotlightRing.Margin = destMargin;
+                    _spotlightRing.Width = destW;
+                    _spotlightRing.Height = destH;
+                    _spotlightRing.Visibility = Visibility.Visible;
+                    _spotlightRing.BeginAnimation(OpacityProperty,
+                        new DoubleAnimation(0.45, 1.0, TimeSpan.FromMilliseconds(650)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever });
+                }
             }
             catch { }
 
             _spotlightTimer = new DispatcherTimer();
-            _spotlightTimer.Interval = TimeSpan.FromSeconds(5);
+            _spotlightTimer.Interval = TimeSpan.FromSeconds(5.5);
             _spotlightTimer.Tick += delegate
             {
                 _spotlightTimer.Stop();
@@ -840,17 +858,27 @@ namespace PulseDrop
             _modalCard.Child = dp;
 
             _modalOverlay.Visibility = Visibility.Visible;
-            _modalOverlay.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160)));
-            ScaleTransform st = new ScaleTransform(0.95, 0.95);
+            _modalOverlay.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180)));
+            TransformGroup mtg = new TransformGroup();
+            ScaleTransform st = new ScaleTransform(0.93, 0.93);
+            TranslateTransform mtr = new TranslateTransform(0, 16);
+            mtg.Children.Add(st);
+            mtg.Children.Add(mtr);
             _modalCard.RenderTransformOrigin = new Point(0.5, 0.5);
-            _modalCard.RenderTransform = st;
-            st.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.95, 1, TimeSpan.FromMilliseconds(220)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
-            st.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.95, 1, TimeSpan.FromMilliseconds(220)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+            _modalCard.RenderTransform = mtg;
+            st.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.93, 1, TimeSpan.FromMilliseconds(280)) { EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.2 } });
+            st.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.93, 1, TimeSpan.FromMilliseconds(280)) { EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.2 } });
+            mtr.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(16, 0, TimeSpan.FromMilliseconds(260)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
         }
 
         private void CloseModal()
         {
-            _modalOverlay.Visibility = Visibility.Collapsed;
+            DoubleAnimation fadeOut = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(150));
+            fadeOut.Completed += delegate
+            {
+                _modalOverlay.Visibility = Visibility.Collapsed;
+            };
+            _modalOverlay.BeginAnimation(OpacityProperty, fadeOut);
         }
 
         private void ShowBatchModal()
@@ -1096,37 +1124,49 @@ namespace PulseDrop
         private void ShowToolsInstallerModal(bool autoDownload)
         {
             ToolStatus st = _service.RefreshTools();
-            StackPanel sp = new StackPanel { Width = 470 };
-            TextBlock ytLine = new TextBlock
+            StackPanel sp = new StackPanel { Width = 540 };
+            sp.Children.Add(new TextBlock
             {
-                Text = "yt-dlp.exe: " + (st.YtDlpReady ? (st.YtDlpVersion + " (" + st.YtDlpPath + ")") : Loc.T("не найден", "not found")),
-                Foreground = new SolidColorBrush(st.YtDlpReady ? _theme.Success : _theme.Warn),
-                FontSize = 12.2,
-                TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(0, 0, 0, 6)
-            };
-            TextBlock ffLine = new TextBlock
-            {
-                Text = "ffmpeg.exe: " + (st.FfmpegReady ? st.FfmpegPath : Loc.T("не найден", "not found")),
-                Foreground = new SolidColorBrush(st.FfmpegReady ? _theme.Success : _theme.Warn),
-                FontSize = 12.2,
-                TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(0, 0, 0, 10)
-            };
-            TextBlock note = new TextBlock
-            {
-                Text = Loc.T("Прямая загрузка по HTTPS без winget и без прав администратора в папку %APPDATA%\\PulseDrop\\bin.", "Direct HTTPS download without winget or admin rights into %APPDATA%\\PulseDrop\\bin."),
-                FontSize = 11.4,
-                Foreground = new SolidColorBrush(_theme.TextDim),
+                Text = Loc.T(
+                    "Найдено компонентов: " + st.ReadyCount + " из 4. Всё скачивается напрямую по HTTPS без winget и прав администратора.",
+                    "Components detected: " + st.ReadyCount + " / 4. Direct HTTPS downloads with no winget or admin rights."
+                ),
+                FontSize = 12,
+                Foreground = new SolidColorBrush(_theme.TextMuted),
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 0, 0, 12)
-            };
-            ProgressBar pb = new ProgressBar { Height = 8, Minimum = 0, Maximum = 100, Value = 0, Foreground = new SolidColorBrush(_theme.AccentBright), Background = new SolidColorBrush(_theme.BgElevated), Visibility = Visibility.Collapsed, Margin = new Thickness(0, 0, 0, 6) };
-            TextBlock progText = new TextBlock { FontSize = 11.5, Foreground = new SolidColorBrush(_theme.TextMuted) };
+            });
 
-            sp.Children.Add(ytLine);
-            sp.Children.Add(ffLine);
-            sp.Children.Add(note);
+            StackPanel cards = new StackPanel();
+            cards.Children.Add(MakeComponentRow(
+                "yt-dlp.exe",
+                Loc.T("Движок загрузки YouTube и 1000+ сайтов", "Core downloader for YouTube & 1000+ sites"),
+                st.YtDlpReady,
+                st.YtDlpReady ? (st.YtDlpVersion + " · " + st.YtDlpPath) : Loc.T("Не найден", "Not found")
+            ));
+            cards.Children.Add(MakeComponentRow(
+                "ffmpeg.exe",
+                Loc.T("Склейка 1080p/4K видео + звука, обрезка и MP3", "Merge 1080p/4K video+audio, trim & MP3 convert"),
+                st.FfmpegReady,
+                st.FfmpegReady ? st.FfmpegPath : Loc.T("Не найден", "Not found")
+            ));
+            cards.Children.Add(MakeComponentRow(
+                "ffprobe.exe",
+                Loc.T("Анализ видео/аудио потоков и метаданных", "Stream inspection & duration metadata"),
+                st.FfprobeReady,
+                st.FfprobeReady ? st.FfprobePath : Loc.T("Не найден (ставится вместе с FFmpeg)", "Not found (bundled with FFmpeg)")
+            ));
+            string jsLabel = st.JsRuntimeReady ? (st.JsRuntimeName.ToUpperInvariant() + " (" + st.JsRuntimeVersion + ")") : "Deno / Node.js";
+            cards.Children.Add(MakeComponentRow(
+                "YouTube JS Runtime · " + jsLabel,
+                Loc.T("Нужен yt-dlp для расшифровки YouTube JS-защиты", "Required by yt-dlp to solve YouTube JS challenges"),
+                st.JsRuntimeReady,
+                st.JsRuntimeReady ? st.JsRuntimePath : Loc.T("Не найден — установится Deno", "Not found — will install Deno")
+            ));
+            sp.Children.Add(cards);
+
+            ProgressBar pb = new ProgressBar { Height = 8, Minimum = 0, Maximum = 100, Value = 0, Foreground = new SolidColorBrush(_theme.AccentBright), Background = new SolidColorBrush(_theme.BgElevated), Visibility = Visibility.Collapsed, Margin = new Thickness(0, 10, 0, 5) };
+            TextBlock progText = new TextBlock { FontSize = 11.5, Foreground = new SolidColorBrush(_theme.TextMuted) };
             sp.Children.Add(pb);
             sp.Children.Add(progText);
 
@@ -1138,87 +1178,114 @@ namespace PulseDrop
             });
             ftr.Children.Add(cancelBtn);
 
-            Button dlYt = MakeAccentButton(st.YtDlpReady ? Loc.T("Обновить yt-dlp", "Update yt-dlp") : Loc.T("Скачать yt-dlp", "Install yt-dlp"), null);
-            dlYt.Margin = new Thickness(8, 0, 0, 0);
-            dlYt.Click += delegate
+            if (st.MissingCount > 0)
             {
-                _toolCts = new CancellationTokenSource();
-                pb.Visibility = Visibility.Visible;
-                dlYt.IsEnabled = false;
-                Thread t = new Thread(delegate ()
+                Button dlAll = MakeAccentButton(Loc.T("Установить всё недостающее (" + st.MissingCount + ")", "Install All Missing (" + st.MissingCount + ")"), null);
+                dlAll.Margin = new Thickness(8, 0, 0, 0);
+                dlAll.Click += delegate
                 {
-                    try
+                    _toolCts = new CancellationTokenSource();
+                    pb.Visibility = Visibility.Visible;
+                    dlAll.IsEnabled = false;
+                    Thread t = new Thread(delegate ()
                     {
-                        ToolLocator.DownloadYtDlp(delegate (double pct, string txt)
+                        try
                         {
-                            Dispatcher.BeginInvoke(new Action(delegate () { pb.Value = pct; progText.Text = txt; }));
-                        }, _toolCts.Token);
-                        ToolStatus updated = _service.RefreshTools();
-                        Dispatcher.BeginInvoke(new Action(delegate ()
+                            ToolLocator.DownloadAllMissing(st, delegate (double pct, string txt)
+                            {
+                                Dispatcher.BeginInvoke(new Action(delegate () { pb.Value = pct; progText.Text = txt; }));
+                            }, _toolCts.Token);
+                            _service.RefreshTools();
+                            Dispatcher.BeginInvoke(new Action(delegate ()
+                            {
+                                ShowToast(Loc.T("Все компоненты установлены!", "All components installed!"), "success");
+                                ShowToolsInstallerModal(false);
+                            }));
+                        }
+                        catch (Exception ex)
                         {
-                            pb.Value = 100;
-                            ytLine.Text = "yt-dlp.exe: " + updated.YtDlpVersion + " (" + updated.YtDlpPath + ")";
-                            ytLine.Foreground = new SolidColorBrush(_theme.Success);
-                            progText.Text = Loc.T("Готово!", "Done!");
-                            dlYt.IsEnabled = true;
-                            ShowToast(Loc.T("yt-dlp установлен и готов!", "yt-dlp installed and ready!"), "success");
-                        }));
-                    }
-                    catch (Exception ex)
-                    {
-                        Dispatcher.BeginInvoke(new Action(delegate ()
-                        {
-                            progText.Text = ex.Message;
-                            dlYt.IsEnabled = true;
-                        }));
-                    }
-                });
-                t.IsBackground = true;
-                t.Start();
-            };
-            ftr.Children.Add(dlYt);
-
-            Button dlFf = MakeGhostButton(st.FfmpegReady ? Loc.T("Перекачать FFmpeg", "Reinstall FFmpeg") : Loc.T("Скачать FFmpeg", "Install FFmpeg"), null);
-            dlFf.Margin = new Thickness(8, 0, 0, 0);
-            dlFf.Click += delegate
+                            Dispatcher.BeginInvoke(new Action(delegate () { progText.Text = ex.Message; dlAll.IsEnabled = true; }));
+                        }
+                    });
+                    t.IsBackground = true;
+                    t.Start();
+                };
+                ftr.Children.Add(dlAll);
+            }
+            else
             {
-                _toolCts = new CancellationTokenSource();
-                pb.Visibility = Visibility.Visible;
-                dlFf.IsEnabled = false;
-                Thread t = new Thread(delegate ()
+                Button updYt = MakeAccentButton(Loc.T("Обновить yt-dlp", "Update yt-dlp"), null);
+                updYt.Margin = new Thickness(8, 0, 0, 0);
+                updYt.Click += delegate
                 {
-                    try
+                    _toolCts = new CancellationTokenSource();
+                    pb.Visibility = Visibility.Visible;
+                    updYt.IsEnabled = false;
+                    Thread t = new Thread(delegate ()
                     {
-                        ToolLocator.DownloadFfmpeg(delegate (double pct, string txt)
+                        try
                         {
-                            Dispatcher.BeginInvoke(new Action(delegate () { pb.Value = pct; progText.Text = txt; }));
-                        }, _toolCts.Token);
-                        ToolStatus updated = _service.RefreshTools();
-                        Dispatcher.BeginInvoke(new Action(delegate ()
+                            ToolLocator.DownloadYtDlp(delegate (double pct, string txt)
+                            {
+                                Dispatcher.BeginInvoke(new Action(delegate () { pb.Value = pct; progText.Text = txt; }));
+                            }, _toolCts.Token);
+                            _service.RefreshTools();
+                            Dispatcher.BeginInvoke(new Action(delegate ()
+                            {
+                                ShowToast(Loc.T("yt-dlp обновлён!", "yt-dlp updated!"), "success");
+                                ShowToolsInstallerModal(false);
+                            }));
+                        }
+                        catch (Exception ex)
                         {
-                            pb.Value = 100;
-                            ffLine.Text = "ffmpeg.exe: " + updated.FfmpegPath;
-                            ffLine.Foreground = new SolidColorBrush(_theme.Success);
-                            progText.Text = Loc.T("FFmpeg готов!", "FFmpeg ready!");
-                            dlFf.IsEnabled = true;
-                            ShowToast(Loc.T("FFmpeg установлен!", "FFmpeg installed!"), "success");
-                        }));
-                    }
-                    catch (Exception ex)
-                    {
-                        Dispatcher.BeginInvoke(new Action(delegate ()
-                        {
-                            progText.Text = ex.Message;
-                            dlFf.IsEnabled = true;
-                        }));
-                    }
-                });
-                t.IsBackground = true;
-                t.Start();
-            };
-            ftr.Children.Add(dlFf);
+                            Dispatcher.BeginInvoke(new Action(delegate () { progText.Text = ex.Message; updYt.IsEnabled = true; }));
+                        }
+                    });
+                    t.IsBackground = true;
+                    t.Start();
+                };
+                ftr.Children.Add(updYt);
+            }
 
-            OpenModal(Loc.T("Компоненты yt-dlp и FFmpeg", "yt-dlp & FFmpeg Components"), sp, ftr);
+            Button rescan = MakeGhostButton(Loc.T("Перепроверить", "Rescan"), delegate { ShowToolsInstallerModal(false); });
+            rescan.Margin = new Thickness(8, 0, 0, 0);
+            ftr.Children.Add(rescan);
+
+            OpenModal(Loc.T("Компоненты приложения", "App Components"), sp, ftr);
+        }
+
+        private Border MakeComponentRow(string name, string desc, bool ok, string detail)
+        {
+            Border row = new Border
+            {
+                CornerRadius = new CornerRadius(10),
+                BorderThickness = new Thickness(1),
+                BorderBrush = new SolidColorBrush(ok ? Color.FromArgb(90, 52, 211, 153) : Color.FromArgb(110, 251, 191, 36)),
+                Background = new SolidColorBrush(ok ? Color.FromArgb(18, 52, 211, 153) : Color.FromArgb(18, 251, 191, 36)),
+                Padding = new Thickness(12, 9, 12, 9),
+                Margin = new Thickness(0, 0, 0, 8)
+            };
+            DockPanel dp = new DockPanel();
+            Border badge = new Border
+            {
+                Width = 26,
+                Height = 26,
+                CornerRadius = new CornerRadius(13),
+                Background = new SolidColorBrush(ok ? Color.FromArgb(40, 52, 211, 153) : Color.FromArgb(45, 251, 191, 36)),
+                Margin = new Thickness(0, 0, 12, 0),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            badge.Child = new TextBlock { Text = ok ? "✓" : "!", FontSize = 13, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(ok ? _theme.Success : _theme.Warn), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            DockPanel.SetDock(badge, Dock.Left);
+            dp.Children.Add(badge);
+
+            StackPanel info = new StackPanel();
+            info.Children.Add(new TextBlock { Text = name, FontSize = 12.8, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(_theme.Text) });
+            info.Children.Add(new TextBlock { Text = desc, FontSize = 11.2, Foreground = new SolidColorBrush(_theme.TextMuted) });
+            info.Children.Add(new TextBlock { Text = detail, FontSize = 10.6, FontFamily = new FontFamily("Consolas"), Foreground = new SolidColorBrush(_theme.TextDim), TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 2, 0, 0) });
+            dp.Children.Add(info);
+            row.Child = dp;
+            return row;
         }
 
         private void ShowAppUpdateModal()
@@ -1426,22 +1493,25 @@ namespace PulseDrop
             if (st == null) return;
             if (st.YtDlpReady)
             {
-                _statusYtDlpText.Text = "stable@" + st.YtDlpVersion + " from yt-dlp/yt-dlp";
-                _statusCheckGlyph.Text = "✓";
-                _statusCheckGlyph.Foreground = new SolidColorBrush(st.FfmpegReady ? _theme.Success : _theme.Warn);
-                _statusCheckDot.Background = new SolidColorBrush(st.FfmpegReady ? Color.FromArgb(30, 52, 211, 153) : Color.FromArgb(30, 251, 191, 36));
+                string extra = st.JsRuntimeReady ? (" · " + st.JsRuntimeName) : "";
+                _statusYtDlpText.Text = "yt-dlp " + st.YtDlpVersion + extra + " · " + st.ReadyCount + "/4";
+                _statusCheckGlyph.Text = st.AllReady ? "✓" : st.ReadyCount.ToString();
+                _statusCheckGlyph.FontSize = st.AllReady ? 12 : 10.5;
+                _statusCheckGlyph.Foreground = new SolidColorBrush(st.AllReady ? _theme.Success : _theme.Warn);
+                _statusCheckDot.Background = new SolidColorBrush(st.AllReady ? Color.FromArgb(30, 52, 211, 153) : Color.FromArgb(30, 251, 191, 36));
             }
             else
             {
-                _statusYtDlpText.Text = Loc.T("yt-dlp не найден — нажмите для установки", "yt-dlp missing — click to install");
+                _statusYtDlpText.Text = Loc.T("Компоненты: " + st.ReadyCount + "/4 — нажмите для установки", "Components: " + st.ReadyCount + "/4 — click to install");
                 _statusCheckGlyph.Text = "!";
+                _statusCheckGlyph.FontSize = 12;
                 _statusCheckGlyph.Foreground = new SolidColorBrush(_theme.Danger);
                 _statusCheckDot.Background = new SolidColorBrush(Color.FromArgb(35, 248, 113, 113));
             }
-            _ffmpegBadge.BorderBrush = new SolidColorBrush(st.FfmpegReady ? Color.FromArgb(110, 52, 211, 153) : Color.FromArgb(120, 251, 191, 36));
-            _ffmpegBadge.Background = new SolidColorBrush(st.FfmpegReady ? Color.FromArgb(24, 52, 211, 153) : Color.FromArgb(24, 251, 191, 36));
-            _ffmpegBadgeText.Foreground = new SolidColorBrush(st.FfmpegReady ? _theme.Success : _theme.Warn);
-            _ffmpegBadgeText.Text = st.FfmpegReady ? "FFmpeg" : Loc.T("Нет FFmpeg", "No FFmpeg");
+            _ffmpegBadge.BorderBrush = new SolidColorBrush(st.AllReady ? Color.FromArgb(110, 52, 211, 153) : Color.FromArgb(120, 251, 191, 36));
+            _ffmpegBadge.Background = new SolidColorBrush(st.AllReady ? Color.FromArgb(24, 52, 211, 153) : Color.FromArgb(24, 251, 191, 36));
+            _ffmpegBadgeText.Foreground = new SolidColorBrush(st.AllReady ? _theme.Success : _theme.Warn);
+            _ffmpegBadgeText.Text = Loc.T("Компоненты " + st.ReadyCount + "/4", "Tools " + st.ReadyCount + "/4");
         }
 
         private void RenderTasks()
@@ -2085,6 +2155,13 @@ namespace PulseDrop
             SelectGuideStep(2);
             DoEventsWait(650);
             SaveControlPng(System.IO.Path.Combine(outDir, "preview-guide.png"));
+
+            CloseGuideDrawer();
+            DoEventsWait(300);
+            ShowToolsInstallerModal(false);
+            DoEventsWait(450);
+            SaveControlPng(System.IO.Path.Combine(outDir, "preview-tools.png"));
+            CloseModal();
         }
 
         private void ApplySleekScrollbarStyle()

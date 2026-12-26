@@ -2,6 +2,14 @@
 
 # PulseDrop Changelog
 
+## [1.1.0] — 2026-12-26
+### Added
+- Full auto-discovery of all 4 app dependencies: **`yt-dlp.exe`**, **`ffmpeg.exe`**, **`ffprobe.exe`**, and **YouTube JS Runtime** (`deno.exe` / `node.exe` / `bun.exe`).
+- **Install All Missing** button inside the Components modal — direct HTTPS downloads (including `Deno`) into `%APPDATA%\PulseDrop\bin` with no `winget` or admin rights.
+- Automatic `--js-runtimes` flag passed to `yt-dlp` for reliable YouTube JS challenge solving.
+- Upgraded **`PulseDropSetup.exe`**: interactive **install folder picker** (`IFileOpenDialog`) plus iOS-style toggles for **Desktop shortcut**, **Start Menu shortcut**, and **Launch after installation**.
+- Smooth **macOS-style spring animations**: window & modal sheet entrance, dock-like tab hover magnification, and gliding spotlight ring transitions.
+
 ## [1.0.0] — 2026-12-26
 ### Added
 - First public release of native C# / WPF **PulseDrop** (~430 KB, zero Electron or runtime bloat).

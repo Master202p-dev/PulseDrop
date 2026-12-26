@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$Version = "1.0.0",
+    [string]$Version = "1.1.0",
     [switch]$CaptureScreenshots
 )
 
@@ -79,16 +79,16 @@ $manifestObj = [ordered]@{
     installerSize = 0
     installerSha256 = ""
     notes = @(
-        "Нативное C# WPF приложение с тёмным стеклянным стилем и анимациями",
-        "Вылазящая кликабельная плашка с инструкцией и подсветкой кнопок",
-        "Живое переключение RU | EN и тёмной / светлой темы",
-        "Выбор папки Windows + пресеты + автопоиск и загрузка yt-dlp/FFmpeg в 1 клик"
+        "Полный автопоиск всех нужд: yt-dlp, FFmpeg, FFprobe и YouTube JS Runtime (Deno / Node.js / Bun)",
+        "Установка всего недостающего в 1 клик по HTTPS (включая Deno) без winget и прав администратора",
+        "Установщик спрашивает: куда установить, создать ярлык на рабочем столе / в «Пуск» и запустить ли после установки",
+        "Плавные пружинные анимации в стиле macOS (появление окна, листы, hover-увеличение и скользящая подсветка)"
     )
     notes_en = @(
-        "Native C# WPF desktop app with dark glass UI and smooth animations",
-        "Pop-up clickable Instruction Banner & slide-out Guide Drawer with spotlight ring",
-        "Live RU | EN language switcher and Dark / Light themes",
-        "Native Windows folder picker + quick presets + 1-click yt-dlp/FFmpeg HTTPS install"
+        "Full auto-discovery of all dependencies: yt-dlp, FFmpeg, FFprobe & YouTube JS Runtime (Deno / Node.js / Bun)",
+        "1-click Install All Missing over HTTPS (including Deno) with no winget or admin rights",
+        "Installer now asks where to install, create Desktop / Start Menu shortcuts, and launch after install",
+        "Smooth macOS-style spring animations (window entrance, sheet modals, dock hover & gliding spotlight ring)"
     )
     files = @(
         [ordered]@{
@@ -111,6 +111,7 @@ $setupSources = @(
     (Join-Path $src "Lang.cs"),
     (Join-Path $src "Models.cs"),
     (Join-Path $src "Storage.cs"),
+    (Join-Path $src "NativeDialogs.cs"),
     (Join-Path $src "UpdaterCore.cs"),
     (Join-Path $src "SetupProgram.cs")
 )

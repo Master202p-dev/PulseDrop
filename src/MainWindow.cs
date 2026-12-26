@@ -546,15 +546,21 @@ namespace PulseDrop
         private void PlayEntranceAnimations()
         {
             _shellBorder.Opacity = 0;
-            ScaleTransform st = new ScaleTransform(0.985, 0.985);
+            TransformGroup tg = new TransformGroup();
+            ScaleTransform st = new ScaleTransform(0.935, 0.935);
+            TranslateTransform tr = new TranslateTransform(0, 18);
+            tg.Children.Add(st);
+            tg.Children.Add(tr);
             _shellBorder.RenderTransformOrigin = new Point(0.5, 0.5);
-            _shellBorder.RenderTransform = st;
+            _shellBorder.RenderTransform = tg;
 
-            DoubleAnimation fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(260)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
-            DoubleAnimation sc = new DoubleAnimation(0.985, 1, TimeSpan.FromMilliseconds(320)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
+            DoubleAnimation fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(290)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
+            DoubleAnimation sc = new DoubleAnimation(0.935, 1, TimeSpan.FromMilliseconds(420)) { EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.18 } };
+            DoubleAnimation slide = new DoubleAnimation(18, 0, TimeSpan.FromMilliseconds(380)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
             _shellBorder.BeginAnimation(OpacityProperty, fade);
             st.BeginAnimation(ScaleTransform.ScaleXProperty, sc);
             st.BeginAnimation(ScaleTransform.ScaleYProperty, sc);
+            tr.BeginAnimation(TranslateTransform.YProperty, slide);
         }
 
         private Border BuildTopBar()
@@ -1089,7 +1095,9 @@ namespace PulseDrop
                 CornerRadius = new CornerRadius(9),
                 Margin = new Thickness(0, 0, 5, 0),
                 Cursor = Cursors.Hand,
-                Tag = viewName
+                Tag = viewName,
+                RenderTransformOrigin = new Point(0.5, 0.5),
+                RenderTransform = new ScaleTransform(1, 1)
             };
             TextBlock tb = new TextBlock
             {
@@ -1101,6 +1109,18 @@ namespace PulseDrop
                 VerticalAlignment = VerticalAlignment.Center
             };
             b.Child = tb;
+            b.MouseEnter += delegate
+            {
+                ScaleTransform sc = (ScaleTransform)b.RenderTransform;
+                sc.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(1.13, TimeSpan.FromMilliseconds(150)) { EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.35 } });
+                sc.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(1.13, TimeSpan.FromMilliseconds(150)) { EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.35 } });
+            };
+            b.MouseLeave += delegate
+            {
+                ScaleTransform sc = (ScaleTransform)b.RenderTransform;
+                sc.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(1.0, TimeSpan.FromMilliseconds(180)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+                sc.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(1.0, TimeSpan.FromMilliseconds(180)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+            };
             b.MouseLeftButtonUp += delegate { SwitchView(viewName); };
             return b;
         }

@@ -6,7 +6,7 @@
   <p><strong>Fast, gorgeous native C# / WPF video & audio downloader for YouTube and 1000+ sites.</strong></p>
   <p>
     <a href="https://master202p-dev.github.io/PulseDrop/?lang=en"><strong>Project Website & Devlog</strong></a> ·
-    <a href="https://github.com/Master202p-dev/PulseDrop/releases/latest"><strong>Download PulseDrop v1.0.0</strong></a> ·
+    <a href="https://github.com/Master202p-dev/PulseDrop/releases/latest"><strong>Download PulseDrop v1.1.0</strong></a> ·
     <a href="CHANGELOG.en.md">Changelog</a>
   </p>
   <img src="docs/assets/preview-app-en.png" alt="PulseDrop English preview" width="880" />
@@ -24,8 +24,8 @@
   - Audio extraction (`MP3`, `M4A`, `WAV`, `FLAC`) with selectable bitrate;
   - Time range trimming, `CC` subtitles, playlist mode, thumbnail saving;
   - **SponsorBlock**, **browser cookies**, video preview & format picker, **RSS feeds**, and live **console logs** `>_`.
-- **Works on any Windows PC** — deep auto-discovery of `yt-dlp.exe` and `ffmpeg.exe` (next to `.exe`, `%APPDATA%\PulseDrop\bin`, `PATH`, Windows Registry PATH, WinGet/Scoop/Chocolatey) plus **1-click direct HTTPS download without `winget` or admin rights**.
-- **Smart open-source installer (`PulseDropSetup.exe`)** — Step 0 `RU | EN` language picker, online/offline manifest, `SHA-256` verification, and strict protection for personal files.
+- **Works on any Windows PC** — deep auto-discovery of **all 4 dependencies** (`yt-dlp.exe`, `ffmpeg.exe`, `ffprobe.exe`, and YouTube JS Runtime `deno`/`node`/`bun` with automatic `--js-runtimes`) plus **1-click Install All Missing** over HTTPS with no `winget` or admin rights.
+- **Smart open-source installer (`PulseDropSetup.exe`)** — Step 0 `RU | EN` language picker, **install folder picker**, toggles for **Desktop / Start Menu shortcuts** and **launch after install**, `SHA-256` verification, and strict protection for personal files.
 
 ## 🚀 Installation
 

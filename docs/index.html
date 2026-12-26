@@ -233,6 +233,7 @@
       <div class="tab-bar">
         <button class="tab-btn active" id="shot-tab-main" onclick="setShot('main')">Главное окно</button>
         <button class="tab-btn" id="shot-tab-guide" onclick="setShot('guide')">Вылазящая инструкция</button>
+        <button class="tab-btn" id="shot-tab-tools" onclick="setShot('tools')">Поиск компонентов</button>
       </div>
       <div class="shot-frame">
         <img id="preview-img" src="assets/preview-app.png" alt="PulseDrop desktop screenshot" />
@@ -249,7 +250,8 @@
       <h2 class="section-title" id="vlog-title">Влог обновлений</h2>
       <p class="section-sub" id="vlog-sub">Полная история релизов PulseDrop с прямыми ссылками на скачивание.</p>
       <div class="vlog-meta">
-        <span class="pill-badge" style="margin:0" id="vlog-count">1 версия</span>
+        <span class="pill-badge" style="margin:0" id="vlog-count">2 версии</span>
+        <span id="vlog-jumps" style="display:inline-flex;gap:6px;flex-wrap:wrap"></span>
         <button class="filter-pill active" data-cat="all" onclick="setCat('all')" id="cat-all">Все выпуски</button>
         <button class="filter-pill" data-cat="design" onclick="setCat('design')" id="cat-design">Дизайн</button>
         <button class="filter-pill" data-cat="perf" onclick="setCat('perf')" id="cat-perf">Скорость</button>
@@ -267,28 +269,44 @@
 
   <script>
     const FALLBACK_MANIFEST = {
-      app: "PulseDrop", version: "1.0.0", released: "2026-12-26",
-      installerUrl: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.0.0/PulseDropSetup.exe",
-      installerSize: 602112,
+      app: "PulseDrop", version: "1.1.0", released: "2026-12-26",
+      installerUrl: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.1.0/PulseDropSetup.exe",
+      installerSize: 623616,
       installerSha256: "",
-      files: [{ name: "PulseDrop.exe", url: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.0.0/PulseDrop.exe", size: 432640 }]
+      files: [{ name: "PulseDrop.exe", url: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.1.0/PulseDrop.exe", size: 440832 }]
     };
 
-    const FALLBACK_VLOG = [{
-      version: "1.0.0", date: "2026-12-26", latest: true,
-      title: "Первый релиз PulseDrop — нативный C# загрузчик",
-      title_en: "Initial PulseDrop Release — Native C# Downloader",
-      categories: ["design", "perf", "fix"],
-      releaseUrl: "https://github.com/Master202p-dev/PulseDrop/releases/tag/v1.0.0",
-      downloadUrl: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.0.0/PulseDropSetup.exe",
-      story: "Создали лёгкое нативное приложение на C# / WPF весом ~430 КБ с эстетикой Apple, плавными анимациями, интерактивной вылазящей плашкой-инструкцией и умным установщиком с проверкой SHA-256.",
-      story_en: "Built a lightweight native C# / WPF desktop downloader (~430 KB) blending dark glass aesthetics, smooth animations, a clickable interactive guide banner, and a smart SHA-256 verified installer.",
-      highlights: [
-        { type: "new", text: "Вылазящая кликабельная плашка с инструкцией и подсветкой нужных кнопок", text_en: "Auto-peeking clickable Guide banner and slide-out drawer with spotlight ring" },
-        { type: "new", text: "Живое переключение RU | EN и тёмной / светлой темы без перезапуска", text_en: "Live RU | EN language switcher and Dark / Light themes" },
-        { type: "perf", text: "Глубокий автопоиск yt-dlp и FFmpeg + установка по HTTPS в 1 клик", text_en: "Deep yt-dlp & FFmpeg auto-discovery + 1-click direct HTTPS install" }
-      ]
-    }];
+    const FALLBACK_VLOG = [
+      {
+        version: "1.1.0", date: "2026-12-26", latest: true,
+        title: "Поиск всех компонентов, опции установщика и анимации macOS",
+        title_en: "Full Dependency Scanner, Installer Options & macOS Animations",
+        categories: ["design", "perf"],
+        releaseUrl: "https://github.com/Master202p-dev/PulseDrop/releases/tag/v1.1.0",
+        downloadUrl: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.1.0/PulseDropSetup.exe",
+        story: "Теперь PulseDrop автоматически проверяет все 4 ключевых компонента (включая YouTube JS Runtime — Deno/Node.js/Bun), устанавливает недостающее в 1 клик, спрашивает папку установки/ярлыки/автозапуск в Setup и получил плавные пружинные анимации как в macOS.",
+        story_en: "PulseDrop now auto-discovers all 4 required dependencies (including YouTube JS Runtime — Deno/Node.js/Bun), installs anything missing in 1 click, asks where to install & create shortcuts/launch in Setup, and adds smooth macOS-style spring animations.",
+        highlights: [
+          { type: "new", text: "Сканер yt-dlp, FFmpeg, FFprobe и YouTube JS Runtime (Deno/Node.js/Bun) + «Установить всё недостающее»", text_en: "Scanner for yt-dlp, FFmpeg, FFprobe & YouTube JS Runtime + Install All Missing" },
+          { type: "new", text: "Setup спрашивает папку установки, создание ярлыков и запуск после скачивания", text_en: "Setup asks install folder, Desktop/Start Menu shortcuts & launch after install" },
+          { type: "new", text: "Пружинные анимации macOS и скользящая рамка подсветки шагов", text_en: "macOS-style spring animations & smoothly gliding spotlight ring" }
+        ]
+      },
+      {
+        version: "1.0.0", date: "2026-12-26", latest: false,
+        title: "Первый релиз PulseDrop — нативный C# загрузчик",
+        title_en: "Initial PulseDrop Release — Native C# Downloader",
+        categories: ["design", "perf", "fix"],
+        releaseUrl: "https://github.com/Master202p-dev/PulseDrop/releases/tag/v1.0.0",
+        downloadUrl: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.0.0/PulseDropSetup.exe",
+        story: "Создали лёгкое нативное приложение на C# / WPF весом ~430 КБ с эстетикой Apple, плавными анимациями, интерактивной вылазящей плашкой-инструкцией и умным установщиком с проверкой SHA-256.",
+        story_en: "Built a lightweight native C# / WPF desktop downloader (~430 KB) blending dark glass aesthetics, smooth animations, a clickable interactive guide banner, and a smart SHA-256 verified installer.",
+        highlights: [
+          { type: "new", text: "Вылазящая кликабельная плашка с инструкцией и подсветкой нужных кнопок", text_en: "Auto-peeking clickable Guide banner and slide-out drawer with spotlight ring" },
+          { type: "new", text: "Живое переключение RU | EN и тёмной / светлой темы без перезапуска", text_en: "Live RU | EN language switcher and Dark / Light themes" }
+        ]
+      }
+    ];
 
     const COPY = {
       ru: {
@@ -296,7 +314,7 @@
         heroTitle: "Загрузка видео,<br/>которой приятно пользоваться",
         heroSub: "Нативное C# / WPF приложение с тёмным стеклом, плавными анимациями, интерактивной вылазящей инструкцией, современным выбором папки и 1-клик установкой yt-dlp и FFmpeg.",
         ctaDl: "Скачать PulseDropSetup.exe", ctaPortable: "Портативный .exe",
-        shotMain: "Главное окно", shotGuide: "Вылазящая инструкция",
+        shotMain: "Главное окно", shotGuide: "Вылазящая инструкция", shotTools: "Поиск компонентов",
         featTitle: "Всё нужное — в лёгком нативном окне",
         featSub: "Никакого тяжёлого Electron и ручной настройки PATH. Работает из коробки у вас и ваших друзей.",
         vlogTitle: "Влог обновлений", vlogSub: "Полная история релизов PulseDrop с прямыми ссылками на скачивание.",
@@ -317,7 +335,7 @@
         heroTitle: "Video downloading<br/>crafted to feel effortless",
         heroSub: "Native C# / WPF desktop app with dark glass visuals, smooth animations, an interactive pop-up guide, modern folder presets, and 1-click yt-dlp & FFmpeg setup.",
         ctaDl: "Download PulseDropSetup.exe", ctaPortable: "Portable .exe",
-        shotMain: "Main Window", shotGuide: "Pop-up Guide",
+        shotMain: "Main Window", shotGuide: "Pop-up Guide", shotTools: "Components Scanner",
         featTitle: "Everything you need, feather-light & native",
         featSub: "No bloated Electron and no manual PATH tweaks. Works out of the box on any Windows 10/11 PC.",
         vlogTitle: "Release Devlog", vlogSub: "Full history of PulseDrop releases with direct downloads.",
@@ -360,6 +378,7 @@
       document.getElementById("cta-portable").textContent = c.ctaPortable;
       document.getElementById("shot-tab-main").textContent = c.shotMain;
       document.getElementById("shot-tab-guide").textContent = c.shotGuide;
+      document.getElementById("shot-tab-tools").textContent = c.shotTools;
       document.getElementById("feat-title").textContent = c.featTitle;
       document.getElementById("feat-sub").textContent = c.featSub;
       document.getElementById("vlog-title").textContent = c.vlogTitle;
@@ -386,7 +405,7 @@
       };
 
       const img = document.getElementById("preview-img");
-      img.src = shot === "guide" ? "assets/preview-guide.png" : (lang === "en" ? "assets/preview-app-en.png" : "assets/preview-app.png");
+      img.src = shot === "guide" ? "assets/preview-guide.png" : shot === "tools" ? "assets/preview-tools.png" : (lang === "en" ? "assets/preview-app-en.png" : "assets/preview-app.png");
 
       const fg = document.getElementById("features-grid");
       fg.innerHTML = c.features.map(([ico, t, d]) =>
@@ -398,8 +417,11 @@
         ? `${filtered.length} ${filtered.length === 1 ? "release" : "releases"}`
         : `${filtered.length} ${filtered.length === 1 ? "версия" : "версий"}`;
 
+      document.getElementById("vlog-jumps").innerHTML = vlog.map(r =>
+        `<a class="filter-pill" style="text-decoration:none" href="#rel-${r.version}">v${r.version} · ${r.date}</a>`
+      ).join("");
       document.getElementById("vlog-list").innerHTML = filtered.map(r => `
-        <div class="release-card">
+        <div class="release-card" id="rel-${r.version}">
           <div class="rel-head">
             <div><span class="rel-ver">v${r.version}</span>${r.latest ? `<span class="badge-latest">${c.latest}</span>` : ""}</div>
             <span class="rel-date">${r.date}</span>
@@ -429,6 +451,7 @@
       shot = s;
       document.getElementById("shot-tab-main").classList.toggle("active", s === "main");
       document.getElementById("shot-tab-guide").classList.toggle("active", s === "guide");
+      document.getElementById("shot-tab-tools").classList.toggle("active", s === "tools");
       applyUI();
     }
     function setCat(c) {

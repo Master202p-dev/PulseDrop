@@ -1,30 +1,30 @@
 {
     "app":  "PulseDrop",
-    "version":  "1.0.0",
+    "version":  "1.1.0",
     "released":  "2026-12-26",
     "siteUrl":  "https://Master202p-dev.github.io/PulseDrop/",
     "repoUrl":  "https://github.com/Master202p-dev/PulseDrop",
-    "installerUrl":  "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.0.0/PulseDropSetup.exe",
-    "installerSize":  602112,
-    "installerSha256":  "056422778168ddc714b8191dfa067421e8019e7b398ac3eb5de2431baae3bf36",
+    "installerUrl":  "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.1.0/PulseDropSetup.exe",
+    "installerSize":  623616,
+    "installerSha256":  "c934269fc0e38a8b020b9b8053d7a67a247c4f09ba55feac4a1ad3a97a51c3d2",
     "notes":  [
-                  "Нативное C# WPF приложение с тёмным стеклянным стилем и анимациями",
-                  "Вылазящая кликабельная плашка с инструкцией и подсветкой кнопок",
-                  "Живое переключение RU | EN и тёмной / светлой темы",
-                  "Выбор папки Windows + пресеты + автопоиск и загрузка yt-dlp/FFmpeg в 1 клик"
+                  "Полный автопоиск всех нужд: yt-dlp, FFmpeg, FFprobe и YouTube JS Runtime (Deno / Node.js / Bun)",
+                  "Установка всего недостающего в 1 клик по HTTPS (включая Deno) без winget и прав администратора",
+                  "Установщик спрашивает: куда установить, создать ярлык на рабочем столе / в «Пуск» и запустить ли после установки",
+                  "Плавные пружинные анимации в стиле macOS (появление окна, листы, hover-увеличение и скользящая подсветка)"
               ],
     "notes_en":  [
-                     "Native C# WPF desktop app with dark glass UI and smooth animations",
-                     "Pop-up clickable Instruction Banner \u0026 slide-out Guide Drawer with spotlight ring",
-                     "Live RU | EN language switcher and Dark / Light themes",
-                     "Native Windows folder picker + quick presets + 1-click yt-dlp/FFmpeg HTTPS install"
+                     "Full auto-discovery of all dependencies: yt-dlp, FFmpeg, FFprobe \u0026 YouTube JS Runtime (Deno / Node.js / Bun)",
+                     "1-click Install All Missing over HTTPS (including Deno) with no winget or admin rights",
+                     "Installer now asks where to install, create Desktop / Start Menu shortcuts, and launch after install",
+                     "Smooth macOS-style spring animations (window entrance, sheet modals, dock hover \u0026 gliding spotlight ring)"
                  ],
     "files":  [
                   {
                       "name":  "PulseDrop.exe",
-                      "sha256":  "73e025b1338020487dcf9bc4e394737f320532e2543def96df4b87591b254bd8",
-                      "size":  432640,
-                      "url":  "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.0.0/PulseDrop.exe",
+                      "sha256":  "8c81af6d78350d4ee94ddcfc1b8a0b04f802cf459bbddb285e11ecaad7b31e9c",
+                      "size":  440832,
+                      "url":  "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.1.0/PulseDrop.exe",
                       "required":  true
                   }
               ],

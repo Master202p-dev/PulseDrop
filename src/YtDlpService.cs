@@ -262,6 +262,11 @@ namespace PulseDrop
                 args.Add("--ffmpeg-location");
                 args.Add(Path.GetDirectoryName(Tools.FfmpegPath));
             }
+            if (Tools.JsRuntimeReady && !string.IsNullOrEmpty(Tools.JsRuntimeName))
+            {
+                args.Add("--js-runtimes");
+                args.Add(Tools.JsRuntimeName + ":" + Tools.JsRuntimePath);
+            }
 
             if (isAudio)
             {
@@ -566,6 +571,11 @@ namespace PulseDrop
             args.Add("--no-playlist");
             args.Add("--no-warnings");
             args.Add("--skip-download");
+            if (Tools.JsRuntimeReady && !string.IsNullOrEmpty(Tools.JsRuntimeName))
+            {
+                args.Add("--js-runtimes");
+                args.Add(Tools.JsRuntimeName + ":" + Tools.JsRuntimePath);
+            }
             string ck = (Settings.CookiesBrowser ?? "none").Trim().ToLowerInvariant();
             if (AllowedCookies.Contains(ck) && ck != "none")
             {

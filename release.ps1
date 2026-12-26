@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$Version = "1.0.0",
+    [string]$Version = "1.1.0",
     [string]$RepoOwner = "Master202p-dev",
     [string]$RepoName = "PulseDrop",
     [switch]$SkipBuild
@@ -52,7 +52,8 @@ $relFiles = @(
     "docs/assets/setup-icon.png",
     "docs/assets/preview-app.png",
     "docs/assets/preview-app-en.png",
-    "docs/assets/preview-guide.png"
+    "docs/assets/preview-guide.png",
+    "docs/assets/preview-tools.png"
 )
 
 # 3. Privacy check on all text files before publishing (skip self-check for patterns list)
@@ -166,24 +167,22 @@ Write-Host "[release] Configured GitHub Pages (/docs)."
 $notesTmp = Join-Path $env:TEMP "pd_notes.md"
 $notes = @"
 ### Русский
-**PulseDrop v$Version** — нативный C# / WPF загрузчик видео и аудио с YouTube и 1000+ сайтов (~430 КБ).
-- Тёмное стекло с плавными анимациями, кнопки-«светофор» и темы **Тёмная / Светлая**
-- Вылазящая кликабельная плашка **«Инструкция по скачиванию»** + выдвижная панель с живой подсветкой кнопок
-- Переключатель **RU | EN** на лету
-- Современный выбор папки Windows, быстрые пресеты и автопоиск / 1-клик HTTPS установка `yt-dlp` и `FFmpeg`
-- Умный установщик `PulseDropSetup.exe` с проверкой SHA-256
+**PulseDrop v$Version** — обновление с полным поиском компонентов, опциями установщика и анимациями в стиле macOS.
+- Полный автопоиск всех нужд: **`yt-dlp.exe`**, **`ffmpeg.exe`**, **`ffprobe.exe`** и **YouTube JS Runtime** (`deno` / `node` / `bun` с автопередачей `--js-runtimes`)
+- Кнопка **«Установить всё недостающее»** — прямая HTTPS-загрузка (включая `Deno`) в `%APPDATA%\PulseDrop\bin` без `winget` и UAC
+- Обновлённый **`PulseDropSetup.exe`**: выбор **папки установки**, iOS-переключатели **«Ярлык на рабочем столе»**, **«Ярлык в меню Пуск»** и **«Запустить после установки»**
+- Пружинные **анимации как в macOS**: окно, модальные листы, dock-hover вкладок и скользящая подсветка шагов инструкции
 
 🌐 [Сайт и влог обновлений](https://master202p-dev.github.io/$RepoName/) · 📋 [CHANGELOG](https://github.com/$RepoOwner/$RepoName/blob/main/CHANGELOG.md)
 
 ---
 
 ### English
-**PulseDrop v$Version** — native C# / WPF desktop video & audio downloader for YouTube and 1000+ sites (~430 KB).
-- Dark glass UI with smooth animations, traffic-light controls, and **Dark / Light** themes
-- Auto-peeking clickable **Download Guide** banner + slide-out drawer with live spotlight ring
-- Live **RU | EN** language switching with zero restarts
-- Modern Windows folder picker, quick presets, and deep auto-discovery / 1-click HTTPS install for `yt-dlp` & `FFmpeg`
-- Smart `PulseDropSetup.exe` installer with SHA-256 verification and strict personal file protection
+**PulseDrop v$Version** — update with full dependency scanner, installer options & macOS-style spring animations.
+- Deep auto-discovery of all dependencies: **`yt-dlp.exe`**, **`ffmpeg.exe`**, **`ffprobe.exe`**, and **YouTube JS Runtime** (`deno` / `node` / `bun` with automatic `--js-runtimes`)
+- **Install All Missing** button — direct HTTPS download (including `Deno`) into `%APPDATA%\PulseDrop\bin` with no `winget` or admin rights
+- Upgraded **`PulseDropSetup.exe`**: interactive **install folder picker**, toggles for **Desktop shortcut**, **Start Menu shortcut**, and **Launch after installation**
+- Smooth **macOS-style spring animations**: window & modal sheets, dock-like tab hover magnification & gliding spotlight ring
 
 🌐 [Website & Devlog](https://master202p-dev.github.io/$RepoName/?lang=en) · 📋 [CHANGELOG](https://github.com/$RepoOwner/$RepoName/blob/main/CHANGELOG.en.md)
 "@

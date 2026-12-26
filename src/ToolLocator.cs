@@ -14,14 +14,49 @@ namespace PulseDrop
         public string YtDlpPath { get; set; }
         public string YtDlpVersion { get; set; }
         public string FfmpegPath { get; set; }
+        public string FfprobePath { get; set; }
+        public string JsRuntimeName { get; set; }   // "deno", "node", or "bun"
+        public string JsRuntimePath { get; set; }
+        public string JsRuntimeVersion { get; set; }
+        public bool NetworkChecked { get; set; }
+
         public bool YtDlpReady { get { return !string.IsNullOrEmpty(YtDlpPath) && File.Exists(YtDlpPath); } }
         public bool FfmpegReady { get { return !string.IsNullOrEmpty(FfmpegPath) && File.Exists(FfmpegPath); } }
+        public bool FfprobeReady { get { return !string.IsNullOrEmpty(FfprobePath) && File.Exists(FfprobePath); } }
+        public bool JsRuntimeReady { get { return !string.IsNullOrEmpty(JsRuntimePath) && File.Exists(JsRuntimePath); } }
+
+        public bool AllReady
+        {
+            get { return YtDlpReady && FfmpegReady && FfprobeReady && JsRuntimeReady; }
+        }
+
+        public int ReadyCount
+        {
+            get
+            {
+                int c = 0;
+                if (YtDlpReady) c++;
+                if (FfmpegReady) c++;
+                if (FfprobeReady) c++;
+                if (JsRuntimeReady) c++;
+                return c;
+            }
+        }
+
+        public int MissingCount
+        {
+            get { return 4 - ReadyCount; }
+        }
 
         public ToolStatus()
         {
             YtDlpPath = "";
             YtDlpVersion = "";
             FfmpegPath = "";
+            FfprobePath = "";
+            JsRuntimeName = "";
+            JsRuntimePath = "";
+            JsRuntimeVersion = "";
         }
     }
 
@@ -39,15 +74,50 @@ namespace PulseDrop
             "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
         };
 
+        private static readonly string[] DenoZipUrls = new string[]
+        {
+            "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip"
+        };
+
         public static ToolStatus Detect()
         {
             ToolStatus st = new ToolStatus();
             st.YtDlpPath = FindExecutable("yt-dlp.exe");
             st.FfmpegPath = FindExecutable("ffmpeg.exe");
+            st.FfprobePath = FindExecutable("ffprobe.exe");
+
             if (st.YtDlpReady)
+                st.YtDlpVersion = ReadFirstVersionLine(st.YtDlpPath, "--version");
+
+            // Detect YouTube JavaScript runtime (Deno preferred by yt-dlp, then Node.js, then Bun)
+            string deno = FindExecutable("deno.exe");
+            if (!string.IsNullOrEmpty(deno))
             {
-                st.YtDlpVersion = ReadYtDlpVersion(st.YtDlpPath);
+                st.JsRuntimeName = "deno";
+                st.JsRuntimePath = deno;
+                st.JsRuntimeVersion = ReadFirstVersionLine(deno, "--version");
             }
+            else
+            {
+                string node = FindExecutable("node.exe");
+                if (!string.IsNullOrEmpty(node))
+                {
+                    st.JsRuntimeName = "node";
+                    st.JsRuntimePath = node;
+                    st.JsRuntimeVersion = ReadFirstVersionLine(node, "--version");
+                }
+                else
+                {
+                    string bun = FindExecutable("bun.exe");
+                    if (!string.IsNullOrEmpty(bun))
+                    {
+                        st.JsRuntimeName = "bun";
+                        st.JsRuntimePath = bun;
+                        st.JsRuntimeVersion = ReadFirstVersionLine(bun, "--version");
+                    }
+                }
+            }
+
             return st;
         }
 
@@ -84,11 +154,18 @@ namespace PulseDrop
             }
             catch { }
 
-            // 4. Common Windows package managers & folders
+            // 4. Common Windows package managers & runtime folders (including Node / Deno / Bun / FFmpeg)
             string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             string profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            string pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+            string pf86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+
             searchDirs.Add(Path.Combine(local, @"Microsoft\WinGet\Links"));
             searchDirs.Add(Path.Combine(profile, @"scoop\shims"));
+            searchDirs.Add(Path.Combine(profile, @".deno\bin"));
+            searchDirs.Add(Path.Combine(profile, @".bun\bin"));
+            searchDirs.Add(Path.Combine(pf, "nodejs"));
+            searchDirs.Add(Path.Combine(pf86, "nodejs"));
             searchDirs.Add(@"C:\ProgramData\chocolatey\bin");
             searchDirs.Add(@"C:\ffmpeg\bin");
             searchDirs.Add(@"C:\Tools");
@@ -141,11 +218,11 @@ namespace PulseDrop
             }
         }
 
-        public static string ReadYtDlpVersion(string path)
+        public static string ReadFirstVersionLine(string path, string arg)
         {
             try
             {
-                ProcessStartInfo psi = new ProcessStartInfo(path, "--version");
+                ProcessStartInfo psi = new ProcessStartInfo(path, arg);
                 psi.UseShellExecute = false;
                 psi.RedirectStandardOutput = true;
                 psi.RedirectStandardError = true;
@@ -153,11 +230,16 @@ namespace PulseDrop
                 using (Process p = Process.Start(psi))
                 {
                     string output = p.StandardOutput.ReadToEnd();
-                    p.WaitForExit(10000);
+                    p.WaitForExit(8000);
                     if (!string.IsNullOrEmpty(output))
                     {
                         string[] lines = output.Trim().Split(new char[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-                        if (lines.Length > 0) return lines[0].Trim();
+                        if (lines.Length > 0)
+                        {
+                            string first = lines[0].Trim();
+                            if (first.Length > 36) first = first.Substring(0, 36);
+                            return first;
+                        }
                     }
                 }
             }
@@ -179,10 +261,10 @@ namespace PulseDrop
         {
             Directory.CreateDirectory(Storage.BinDir);
             string zipTmp = Path.Combine(Storage.BinDir, "ffmpeg-download.zip.part");
-            DownloadWithFallback(FfmpegZipUrls, zipTmp, Loc.T("Загрузка FFmpeg", "Downloading FFmpeg"), onProgress, token);
+            DownloadWithFallback(FfmpegZipUrls, zipTmp, Loc.T("Загрузка FFmpeg + FFprobe", "Downloading FFmpeg + FFprobe"), onProgress, token);
 
             if (onProgress != null)
-                onProgress(95, Loc.T("Распаковка ffmpeg.exe...", "Extracting ffmpeg.exe..."));
+                onProgress(95, Loc.T("Распаковка ffmpeg.exe и ffprobe.exe...", "Extracting ffmpeg.exe & ffprobe.exe..."));
 
             try
             {
@@ -208,7 +290,72 @@ namespace PulseDrop
                 try { if (File.Exists(zipTmp)) File.Delete(zipTmp); } catch { }
             }
             if (onProgress != null)
-                onProgress(100, Loc.T("FFmpeg готов!", "FFmpeg ready!"));
+                onProgress(100, Loc.T("FFmpeg и FFprobe готовы!", "FFmpeg & FFprobe ready!"));
+        }
+
+        public static void DownloadDeno(Action<double, string> onProgress, CancellationToken token)
+        {
+            Directory.CreateDirectory(Storage.BinDir);
+            string zipTmp = Path.Combine(Storage.BinDir, "deno-download.zip.part");
+            DownloadWithFallback(DenoZipUrls, zipTmp, Loc.T("Загрузка Deno (JS для YouTube)", "Downloading Deno (YouTube JS)"), onProgress, token);
+
+            if (onProgress != null)
+                onProgress(95, Loc.T("Распаковка deno.exe...", "Extracting deno.exe..."));
+
+            try
+            {
+                using (ZipArchive archive = ZipFile.OpenRead(zipTmp))
+                {
+                    foreach (ZipArchiveEntry entry in archive.Entries)
+                    {
+                        if (string.Equals(entry.Name, "deno.exe", StringComparison.OrdinalIgnoreCase))
+                        {
+                            string outPath = Path.Combine(Storage.BinDir, "deno.exe");
+                            string outTmp = outPath + ".part";
+                            entry.ExtractToFile(outTmp, true);
+                            if (File.Exists(outPath)) File.Delete(outPath);
+                            File.Move(outTmp, outPath);
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                try { if (File.Exists(zipTmp)) File.Delete(zipTmp); } catch { }
+            }
+            if (onProgress != null)
+                onProgress(100, Loc.T("Deno готов!", "Deno ready!"));
+        }
+
+        public static void DownloadAllMissing(ToolStatus current, Action<double, string> onProgress, CancellationToken token)
+        {
+            List<string> steps = new List<string>();
+            if (!current.YtDlpReady) steps.Add("ytdlp");
+            if (!current.FfmpegReady || !current.FfprobeReady) steps.Add("ffmpeg");
+            if (!current.JsRuntimeReady) steps.Add("deno");
+
+            if (steps.Count == 0)
+            {
+                if (onProgress != null) onProgress(100, Loc.T("Все компоненты уже установлены!", "All components are already installed!"));
+                return;
+            }
+
+            for (int i = 0; i < steps.Count; i++)
+            {
+                token.ThrowIfCancellationRequested();
+                double sliceStart = (i * 100.0) / steps.Count;
+                double sliceWidth = 100.0 / steps.Count;
+                Action<double, string> sub = delegate (double pct, string msg)
+                {
+                    if (onProgress != null)
+                        onProgress(sliceStart + (pct / 100.0) * sliceWidth, string.Format("[{0}/{1}] {2}", i + 1, steps.Count, msg));
+                };
+
+                if (steps[i] == "ytdlp") DownloadYtDlp(sub, token);
+                else if (steps[i] == "ffmpeg") DownloadFfmpeg(sub, token);
+                else if (steps[i] == "deno") DownloadDeno(sub, token);
+            }
+            if (onProgress != null) onProgress(100, Loc.T("Все нужные компоненты установлены!", "All required components installed!"));
         }
 
         private static void DownloadWithFallback(string[] urls, string targetPath, string label, Action<double, string> onProgress, CancellationToken token)

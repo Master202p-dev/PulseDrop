@@ -6,7 +6,7 @@
   <p><strong>Быстрый и красивый нативный загрузчик видео и аудио (C# / WPF) для YouTube и 1000+ сайтов.</strong></p>
   <p>
     <a href="https://master202p-dev.github.io/PulseDrop/"><strong>Сайт проекта и влог обновлений</strong></a> ·
-    <a href="https://github.com/Master202p-dev/PulseDrop/releases/latest"><strong>Скачать PulseDrop v1.0.0</strong></a> ·
+    <a href="https://github.com/Master202p-dev/PulseDrop/releases/latest"><strong>Скачать PulseDrop v1.1.0</strong></a> ·
     <a href="CHANGELOG.md">История версий</a>
   </p>
   <img src="docs/assets/preview-app.png" alt="PulseDrop preview" width="880" />
@@ -24,8 +24,8 @@
   - извлечение аудио (`MP3`, `M4A`, `WAV`, `FLAC`) с выбором битрейта;
   - обрезка по таймкодам, субтитры `CC`, режим плейлиста, сохранение обложки;
   - **SponsorBlock**, **cookies браузера**, предпросмотр и выбор формата, **RSS-подписки** и живая **консоль логов** `>_`.
-- **Надёжная работа на любом ПК** — глубокий автопоиск `yt-dlp.exe` и `ffmpeg.exe` (рядом с `.exe`, `%APPDATA%\PulseDrop\bin`, `PATH`, реестр Windows, WinGet/Scoop/Chocolatey) и **прямая загрузка по HTTPS в 1 клик без `winget` и UAC**.
-- **Умный open-source установщик (`PulseDropSetup.exe`)** — выбор языка `RU | EN` на первом экране, онлайн/офлайн манифест, проверка `SHA-256` и защита личных файлов.
+- **Надёжная работа на любом ПК** — глубокий автопоиск **всех 4 нужд** (`yt-dlp.exe`, `ffmpeg.exe`, `ffprobe.exe` и YouTube JS Runtime `deno`/`node`/`bun` с автопередачей `--js-runtimes`) и кнопка **«Установить всё недостающее»** по HTTPS в 1 клик без `winget` и UAC.
+- **Умный open-source установщик (`PulseDropSetup.exe`)** — выбор языка `RU | EN` на первом экране, **выбор папки установки**, переключатели создания ярлыков (**Рабочий стол** / **меню «Пуск»**) и **запуска после установки**, проверка `SHA-256` и защита личных файлов.
 
 ## 🚀 Установка
 

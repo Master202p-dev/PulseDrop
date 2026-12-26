@@ -1,8 +1,43 @@
 [
   {
-    "version": "1.0.0",
+    "version": "1.1.0",
     "date": "2026-12-26",
     "latest": true,
+    "title": "Поиск всех компонентов, опции установщика и анимации macOS",
+    "title_en": "Full Dependency Scanner, Installer Options & macOS Animations",
+    "tag": "release",
+    "categories": ["design", "perf"],
+    "releaseUrl": "https://github.com/Master202p-dev/PulseDrop/releases/tag/v1.1.0",
+    "downloadUrl": "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.1.0/PulseDropSetup.exe",
+    "story": "Теперь PulseDrop автоматически проверяет все 4 ключевых компонента (включая YouTube JS Runtime — Deno/Node.js/Bun), устанавливает недостающее в 1 клик, спрашивает папку установки/ярлыки/автозапуск в Setup и получил плавные пружинные анимации как в macOS.",
+    "story_en": "PulseDrop now auto-discovers all 4 required dependencies (including YouTube JS Runtime — Deno/Node.js/Bun), installs anything missing in 1 click, asks where to install & create shortcuts/launch in Setup, and adds smooth macOS-style spring animations.",
+    "highlights": [
+      {
+        "type": "new",
+        "text": "Сканер всех нужд приложения: yt-dlp.exe, ffmpeg.exe, ffprobe.exe и YouTube JS Runtime (Deno / Node.js / Bun) + кнопка «Установить всё недостающее»",
+        "text_en": "Full dependency scanner: yt-dlp.exe, ffmpeg.exe, ffprobe.exe & YouTube JS Runtime (Deno / Node.js / Bun) + 1-click Install All Missing"
+      },
+      {
+        "type": "new",
+        "text": "В PulseDropSetup.exe добавлены выбор папки установки (IFileOpenDialog), iOS-переключатели «Ярлык на рабочем столе», «Ярлык в меню Пуск» и «Запустить после установки»",
+        "text_en": "PulseDropSetup.exe now includes install folder picker (IFileOpenDialog) plus toggles for Desktop shortcut, Start Menu shortcut & Launch after install"
+      },
+      {
+        "type": "new",
+        "text": "Пружинные анимации в стиле macOS: открытие окна и модалок, dock-увеличение вкладок при наведении и скользящая рамка подсветки шагов",
+        "text_en": "macOS-style spring animations: window & sheet entrance, dock-like hover magnification on tabs & smoothly gliding spotlight ring"
+      },
+      {
+        "type": "perf",
+        "text": "Автопередача --js-runtimes в yt-dlp для стабильного скачивания видео с YouTube",
+        "text_en": "Automatically passes --js-runtimes to yt-dlp for reliable YouTube downloads"
+      }
+    ]
+  },
+  {
+    "version": "1.0.0",
+    "date": "2026-12-26",
+    "latest": false,
     "title": "Первый релиз PulseDrop — нативный C# загрузчик",
     "title_en": "Initial PulseDrop Release — Native C# Downloader",
     "tag": "release",
