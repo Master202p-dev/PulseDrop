@@ -1,0 +1,43 @@
+{
+    "app":  "PulseDrop",
+    "version":  "1.0.0",
+    "released":  "2026-12-26",
+    "siteUrl":  "https://Master202p-dev.github.io/PulseDrop/",
+    "repoUrl":  "https://github.com/Master202p-dev/PulseDrop",
+    "installerUrl":  "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.0.0/PulseDropSetup.exe",
+    "installerSize":  602112,
+    "installerSha256":  "056422778168ddc714b8191dfa067421e8019e7b398ac3eb5de2431baae3bf36",
+    "notes":  [
+                  "Нативное C# WPF приложение с тёмным стеклянным стилем и анимациями",
+                  "Вылазящая кликабельная плашка с инструкцией и подсветкой кнопок",
+                  "Живое переключение RU | EN и тёмной / светлой темы",
+                  "Выбор папки Windows + пресеты + автопоиск и загрузка yt-dlp/FFmpeg в 1 клик"
+              ],
+    "notes_en":  [
+                     "Native C# WPF desktop app with dark glass UI and smooth animations",
+                     "Pop-up clickable Instruction Banner \u0026 slide-out Guide Drawer with spotlight ring",
+                     "Live RU | EN language switcher and Dark / Light themes",
+                     "Native Windows folder picker + quick presets + 1-click yt-dlp/FFmpeg HTTPS install"
+                 ],
+    "files":  [
+                  {
+                      "name":  "PulseDrop.exe",
+                      "sha256":  "73e025b1338020487dcf9bc4e394737f320532e2543def96df4b87591b254bd8",
+                      "size":  432640,
+                      "url":  "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.0.0/PulseDrop.exe",
+                      "required":  true
+                  }
+              ],
+    "obsoleteFiles":  [
+                          "PulseDrop.exe.old",
+                          "PulseDrop.pdb",
+                          "PulseDrop_old.exe",
+                          "update.tmp"
+                      ],
+    "obsoletePatterns":  [
+                             "PulseDrop_*.exe",
+                             "*.pulsedrop.tmp",
+                             "*.pulsedrop.part",
+                             "*.pulsedrop.bak"
+                         ]
+}

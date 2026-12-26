@@ -1,0 +1,49 @@
+> [🇷🇺 Русский](README.md) | 🇬🇧 **English**
+
+<div align="center">
+  <img src="docs/assets/icon.png" width="96" alt="PulseDrop icon" />
+  <h1>PulseDrop</h1>
+  <p><strong>Fast, gorgeous native C# / WPF video & audio downloader for YouTube and 1000+ sites.</strong></p>
+  <p>
+    <a href="https://master202p-dev.github.io/PulseDrop/?lang=en"><strong>Project Website & Devlog</strong></a> ·
+    <a href="https://github.com/Master202p-dev/PulseDrop/releases/latest"><strong>Download PulseDrop v1.0.0</strong></a> ·
+    <a href="CHANGELOG.en.md">Changelog</a>
+  </p>
+  <img src="docs/assets/preview-app-en.png" alt="PulseDrop English preview" width="880" />
+</div>
+
+## ✨ Features
+
+- **Native C# / WPF (.NET Framework 4.8)** — tiny standalone executable (~430 KB), runs out of the box on Windows 10/11 with zero runtime downloads and no Electron bloat.
+- **Dark glass aesthetic & smooth animations** — drifting radial ambient glows, macOS-style traffic light controls, spring entrance & hover animations, live **Dark / Light** themes.
+- **Live RU | EN localization** — switch between Russian and English instantly from the top bar with no restart.
+- **Pop-up clickable Download Guide** — an animated banner slides up on startup; clicking it (or the right-edge `? Guide` tab / `F1`) opens a frosted slide-out drawer docked cleanly below the toolbar, spotlighting the exact button for every step.
+- **Enhanced Folder Picker** — modern native Windows `IFileOpenDialog` picker, quick presets (`Downloads`, `Videos`, `Music`, `Desktop`), recent folders dropdown, and 1-click Reveal in Explorer.
+- **Full `yt-dlp` & `FFmpeg` power**:
+  - Video up to **4K** (`best`, `2160p`, `1440p`, `1080p`, `720p`, `480p`, `360p`) in `MP4 / MKV / WebM`;
+  - Audio extraction (`MP3`, `M4A`, `WAV`, `FLAC`) with selectable bitrate;
+  - Time range trimming, `CC` subtitles, playlist mode, thumbnail saving;
+  - **SponsorBlock**, **browser cookies**, video preview & format picker, **RSS feeds**, and live **console logs** `>_`.
+- **Works on any Windows PC** — deep auto-discovery of `yt-dlp.exe` and `ffmpeg.exe` (next to `.exe`, `%APPDATA%\PulseDrop\bin`, `PATH`, Windows Registry PATH, WinGet/Scoop/Chocolatey) plus **1-click direct HTTPS download without `winget` or admin rights**.
+- **Smart open-source installer (`PulseDropSetup.exe`)** — Step 0 `RU | EN` language picker, online/offline manifest, `SHA-256` verification, and strict protection for personal files.
+
+## 🚀 Installation
+
+1. Download **`PulseDropSetup.exe`** (or portable **`PulseDrop.exe`**) from [Releases](https://github.com/Master202p-dev/PulseDrop/releases/latest) or the [project website](https://master202p-dev.github.io/PulseDrop/?lang=en).
+2. Choose your language (**Русский** / **English**) and click **Install & Launch**.
+3. If `yt-dlp` or `FFmpeg` is missing, click the top-right status indicator to install them directly over HTTPS into `%APPDATA%\PulseDrop\bin`.
+
+## 🛠 Build from Source
+
+Zero Visual Studio or Node.js required — builds directly with Windows' built-in `csc.exe`:
+
+```powershell
+.\build.ps1
+.\test-updater.ps1
+```
+
+Outputs are written to `dist\PulseDrop.exe` and `dist\PulseDropSetup.exe`.
+
+## 📄 License
+
+[MIT](LICENSE) · Author: `Master202p`

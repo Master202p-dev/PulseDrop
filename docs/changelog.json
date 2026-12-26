@@ -1,0 +1,42 @@
+[
+  {
+    "version": "1.0.0",
+    "date": "2026-12-26",
+    "latest": true,
+    "title": "Первый релиз PulseDrop — нативный C# загрузчик",
+    "title_en": "Initial PulseDrop Release — Native C# Downloader",
+    "tag": "release",
+    "categories": ["design", "perf", "fix"],
+    "releaseUrl": "https://github.com/Master202p-dev/PulseDrop/releases/tag/v1.0.0",
+    "downloadUrl": "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.0.0/PulseDropSetup.exe",
+    "story": "Создали лёгкое нативное приложение на C# / WPF весом ~430 КБ с эстетикой Apple, плавными анимациями, интерактивной вылазящей плашкой-инструкцией и умным установщиком с проверкой SHA-256.",
+    "story_en": "Built a lightweight native C# / WPF desktop downloader (~430 KB) blending dark glass aesthetics, smooth animations, a clickable interactive guide banner, and a smart SHA-256 verified installer.",
+    "highlights": [
+      {
+        "type": "new",
+        "text": "Вылазящая кликабельная плашка с инструкцией и выдвижная панель с подсветкой нужных кнопок",
+        "text_en": "Auto-peeking clickable Download Guide banner and slide-out drawer with live spotlight ring"
+      },
+      {
+        "type": "new",
+        "text": "Живое переключение языка RU | EN и тёмной / светлой темы без перезапуска",
+        "text_en": "Live RU | EN language switcher and Dark / Light themes with instant switching"
+      },
+      {
+        "type": "new",
+        "text": "Современный выбор папки Windows, быстрые пресеты и история недавних папок",
+        "text_en": "Native Windows folder picker, quick presets dropdown, and recent folders list"
+      },
+      {
+        "type": "perf",
+        "text": "Глубокий автопоиск yt-dlp и FFmpeg + прямая установка по HTTPS в 1 клик без winget",
+        "text_en": "Deep yt-dlp & FFmpeg auto-discovery plus 1-click direct HTTPS install without winget"
+      },
+      {
+        "type": "new",
+        "text": "Умный установщик PulseDropSetup.exe с проверкой SHA-256 и защитой личных файлов",
+        "text_en": "Smart PulseDropSetup.exe installer with SHA-256 verification and personal file protection"
+      }
+    ]
+  }
+]

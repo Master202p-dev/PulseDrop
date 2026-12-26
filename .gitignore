@@ -1,0 +1,30 @@
+# Binaries & build outputs (live exclusively in GitHub Releases)
+*.exe
+*.dll
+*.pdb
+*.zip
+*.part
+*.ytdl
+*.tmp
+dist/
+out/
+bin/
+obj/
+
+# Local private/internal files (never commit!)
+AI_MASTER_PROFILE.md
+*_HANDOFF.md
+IDEAS.txt
+backup/
+scratch/
+data/
+.venv/
+__pycache__/
+*.log
+
+# OS / IDE clutter
+.vs/
+.vscode/
+Thumbs.db
+desktop.ini
+*.user
