@@ -323,16 +323,20 @@
     }
 
     .tilt-shell {
+      position: relative;
+      z-index: 2;
       perspective: 1100px;
-      transform-style: preserve-3d;
     }
     .demo-win {
+      position: relative;
+      z-index: 2;
       border-radius: 16px;
       background: #14131A;
       border: 1px solid var(--line-strong);
       border-top-color: rgba(255, 255, 255, 0.25);
       overflow: hidden;
       transition: transform 220ms var(--ease-out);
+      backface-visibility: hidden;
     }
     .demo-topbar {
       height: 40px;
@@ -1637,10 +1641,14 @@
       var demoWin = $("demoWin");
       if (!reducedMotion && window.matchMedia("(pointer: fine)").matches) {
         $("paneDemo").addEventListener("pointermove", function (e) {
+          if (e.target && e.target.closest && e.target.closest("button, input")) {
+            demoWin.style.transform = "rotateX(0deg) rotateY(0deg)";
+            return;
+          }
           var r = demoWin.getBoundingClientRect();
-          var rx = ((e.clientY - (r.top + r.height / 2)) / (r.height / 2)) * -3.5;
-          var ry = ((e.clientX - (r.left + r.width / 2)) / (r.width / 2)) * 3.5;
-          demoWin.style.transform = "rotateX(" + rx.toFixed(2) + "deg) rotateY(" + ry.toFixed(2) + "deg)";
+          var rx = ((e.clientY - (r.top + r.height / 2)) / (r.height / 2)) * -2.8;
+          var ry = ((e.clientX - (r.left + r.width / 2)) / (r.width / 2)) * 2.8;
+          demoWin.style.transform = "perspective(1100px) rotateX(" + rx.toFixed(2) + "deg) rotateY(" + ry.toFixed(2) + "deg)";
         });
         $("paneDemo").addEventListener("pointerleave", function () { demoWin.style.transform = "rotateX(0deg) rotateY(0deg)"; });
       }
