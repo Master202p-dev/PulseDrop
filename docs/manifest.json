@@ -8,12 +8,12 @@
     "installerSize":  647168,
     "installerSha256":  "f4c392ee2ad170bcaef34a1a241e6260c3d56b302220b3f12cbdddef199edb6c",
     "notes":  [
-                  "Полный редизайн настроек и всех модальных окон по гайду Apple/macOS: кастомные стеклянные ComboBox, iOS-переключатели со скользящим кружком и скруглённые поля ввода",
+                  "Полное обновление настроек и модальных окон: кастомные стеклянные ComboBox, плавные переключатели и скруглённые поля ввода",
                   "Убрана двойная серая рамка DWM вокруг окна; обновлены векторные кнопки-«светофор» macOS (глифы наведения группой и серый неактивный режим)",
                   "Пружинные 60/120 FPS анимации с прерываемостью, табличные цифры и потряхивание поля при ошибке ввода"
               ],
     "notes_en":  [
-                     "Complete Settings \u0026 modal redesign per macOS guide: custom dark-glass ComboBoxes, animated iOS pill switches \u0026 rounded glass inputs",
+                     "Complete Settings \u0026 modal redesign: custom dark-glass ComboBoxes, smooth toggle switches \u0026 rounded glass inputs",
                      "Removed bright double DWM border around window; upgraded vector macOS traffic-light dots (group hover glyphs \u0026 inactive gray state)",
                      "Interruptible 60/120 FPS spring animations, tabular numerals \u0026 horizontal error shake"
                  ],

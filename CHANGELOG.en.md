@@ -4,7 +4,7 @@
 
 ## [1.2.0] — 2026-12-27
 ### Added & Improved
-- Complete **Settings**, options popover, console, and guide drawer redesign per macOS guide (`src/UiPrimitives.cs`):
+- Complete **Settings**, options popover, console, and guide drawer redesign (`src/UiPrimitives.cs`):
   - **Custom dark-glass `ComboBox`es** with vector chevron & dark rounded dropdown (eliminated harsh white Win32 dropdowns).
   - **Animated iOS-style pill toggle switches** (`#30D158`) replacing default square white `CheckBox`es.
   - **Rounded glass `TextBox` inputs**, concentric radii (`18 / 12 / 10 / 9`), and top specular glass rims.

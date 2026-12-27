@@ -170,20 +170,20 @@ Write-Host "[release] Configured GitHub Pages (/docs)."
 $notesTmp = Join-Path $env:TEMP "pd_notes.md"
 $notes = @"
 ### Русский
-**PulseDrop v$Version** — редизайн настроек, рамок и анимаций по стандартам Apple/macOS.
-- **Полный редизайн «Настроек» и всех модальных окон**: кастомные тёмно-стеклянные `ComboBox` (без белых Win32-списков), iOS-переключатели со скользящим кружком (`#30D158`), скруглённые стеклянные поля ввода, концентрические радиусы и верхний световой блик (specular rim)
-- **Чистые края окна и светофор macOS**: убрана двойная светло-серая рамка DWM (`GlassFrameThickness = 0` + `DWMWA_BORDER_COLOR`), обновлены векторные кнопки-«светофор» с групповым проявлением глифов и неактивным серым режимом
-- **Пружинные прерываемые анимации 60/120 FPS**: сжатие/пружина кнопок, sheet-модалки, потряхивание при ошибке URL, табличные цифры в живых счётчиках и поддержка `ClientAreaAnimation`
+**PulseDrop v$Version** — обновление интерфейса настроек, рамок окна и анимаций.
+- **Обновлённые «Настройки» и диалоговые окна**: тёмно-стеклянные выпадающие списки, плавные переключатели, скруглённые поля ввода и мягкий световой блик сверху
+- **Чистые края окна и кнопки управления**: убрана двойная светло-серая рамка вокруг окна, улучшены векторные кнопки управления с глифами при наведении и неактивным режимом
+- **Плавные прерываемые анимации**: отзывчивое нажатие кнопок, плавное открытие модальных окон, потряхивание при ошибке ссылки, табличные цифры в счётчиках и поддержка системного отключения анимаций
 
 🌐 [Сайт и влог обновлений](https://master202p-dev.github.io/$RepoName/) · 📋 [CHANGELOG](https://github.com/$RepoOwner/$RepoName/blob/main/CHANGELOG.md)
 
 ---
 
 ### English
-**PulseDrop v$Version** — macOS-grade Settings, window chrome & animation polish.
-- **Complete Settings & modal redesign**: custom dark-glass `ComboBox`es (eliminated bright white Win32 dropdowns), animated iOS green toggle switches (`#30D158`), rounded glass inputs, concentric radii & top specular glass rims
-- **Clean window border & macOS traffic lights**: removed double gray DWM border (`GlassFrameThickness = 0` + `DWMWA_BORDER_COLOR`), upgraded vector traffic-light dots with group hover glyphs & inactive gray dimming
-- **Interruptible 60/120 FPS spring animations**: tactile button press/release, modal sheets, horizontal invalid-URL shake, tabular numerals & Windows Reduced Motion support
+**PulseDrop v$Version** — Settings UI, window border & animation polish.
+- **Refined Settings & modal dialogs**: dark glass dropdown menus, smooth toggle switches, rounded input fields & subtle top glass highlights
+- **Clean window border & controls**: removed double gray window border and refined vector window control buttons with hover glyphs & inactive dimming
+- **Smooth interruptible animations**: responsive button press/release, modal transitions, invalid-URL shake, tabular numerals & Reduced Motion support
 
 🌐 [Website & Devlog](https://master202p-dev.github.io/$RepoName/?lang=en) · 📋 [CHANGELOG](https://github.com/$RepoOwner/$RepoName/blob/main/CHANGELOG.en.md)
 "@

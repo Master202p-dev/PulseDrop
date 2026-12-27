@@ -81,12 +81,12 @@ $manifestObj = [ordered]@{
     installerSize = 0
     installerSha256 = ""
     notes = @(
-        "Полный редизайн настроек и всех модальных окон по гайду Apple/macOS: кастомные стеклянные ComboBox, iOS-переключатели со скользящим кружком и скруглённые поля ввода",
+        "Полное обновление настроек и модальных окон: кастомные стеклянные ComboBox, плавные переключатели и скруглённые поля ввода",
         "Убрана двойная серая рамка DWM вокруг окна; обновлены векторные кнопки-«светофор» macOS (глифы наведения группой и серый неактивный режим)",
         "Пружинные 60/120 FPS анимации с прерываемостью, табличные цифры и потряхивание поля при ошибке ввода"
     )
     notes_en = @(
-        "Complete Settings & modal redesign per macOS guide: custom dark-glass ComboBoxes, animated iOS pill switches & rounded glass inputs",
+        "Complete Settings & modal redesign: custom dark-glass ComboBoxes, smooth toggle switches & rounded glass inputs",
         "Removed bright double DWM border around window; upgraded vector macOS traffic-light dots (group hover glyphs & inactive gray state)",
         "Interruptible 60/120 FPS spring animations, tabular numerals & horizontal error shake"
     )

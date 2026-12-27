@@ -3,29 +3,29 @@
     "version": "1.2.0",
     "date": "2026-12-27",
     "latest": true,
-    "title": "Редизайн настроек в стиле macOS, чистые края окна и живые анимации",
-    "title_en": "macOS Settings Redesign, Clean Window Edges & Spring Controls",
+    "title": "Обновлённое окно настроек, чистые края и плавные анимации",
+    "title_en": "Refined Settings UI, Clean Window Edges & Smooth Animations",
     "tag": "design",
     "categories": ["design", "fix", "perf"],
     "releaseUrl": "https://github.com/Master202p-dev/PulseDrop/releases/tag/v1.2.0",
     "downloadUrl": "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.2.0/PulseDropSetup.exe",
-    "story": "Полностью переработали окно настроек и модалки по гайду Apple/macOS: вместо стандартных белых Win32-контролов теперь тёмное стекло, анимированные iOS-переключатели, верхний световой блик и пружинные кнопки. Также убрали двойную серую рамку DWM вокруг окна и обновили векторные кнопки-«светофор».",
-    "story_en": "Redesigned Settings and all modals following our macOS guide: replaced harsh white Win32 controls with custom dark-glass ComboBoxes, animated iOS pill switches, specular top glass rims, and spring buttons. Removed the double gray DWM window border and upgraded vector traffic-light controls.",
+    "story": "Полностью обновили окно настроек и диалоговые окна: вместо стандартных белых списков и чекбоксов теперь тёмное стекло, плавные переключатели, мягкий световой блик сверху и тактильные кнопки. Также убрали двойную серую рамку вокруг окна и улучшили кнопки управления окном.",
+    "story_en": "Redesigned Settings and all modal dialogs: replaced standard white controls with dark glass dropdowns, smooth toggle switches, subtle top glass highlights, and responsive buttons. Also removed the double gray window border and refined window control buttons.",
     "highlights": [
       {
         "type": "new",
-        "text": "Кастомные стеклянные ComboBox (без белого фона и синей рамки Win32), iOS-переключатели со скользящим кружком и скруглённые поля ввода",
-        "text_en": "Custom dark-glass ComboBoxes, animated iOS green toggle switches & rounded glass TextBoxes"
+        "text": "Тёмно-стеклянные выпадающие списки, плавные переключатели и скруглённые поля ввода",
+        "text_en": "Dark glass dropdown menus, smooth toggle switches & rounded input fields"
       },
       {
         "type": "fix",
-        "text": "Убрана двойная светло-серая рамка DWM вокруг окна; векторные кнопки-«светофор» macOS с глифами при наведении и серым неактивным состоянием",
-        "text_en": "Removed double gray DWM border around window; vector macOS traffic-light dots with group hover glyphs & inactive gray state"
+        "text": "Убрана двойная светло-серая рамка вокруг окна; улучшены векторные кнопки управления окном с подсказками при наведении",
+        "text_en": "Removed double gray window border; refined vector window control buttons with hover glyphs & inactive dimming"
       },
       {
         "type": "perf",
-        "text": "Прерываемые 60/120 FPS пружинные анимации, нажатие кнопок 80 мс / возврат spring, учёт Reduced Motion, табличные цифры и потряхивание при ошибке URL",
-        "text_en": "Interruptible 60/120 FPS spring animations, tactile button press/release, Reduced Motion support, tabular numerals & invalid-URL shake"
+        "text": "Плавные прерываемые анимации кнопок и окон, табличные цифры в счётчиках, потряхивание при ошибке ссылки и поддержка системного отключения анимаций",
+        "text_en": "Smooth interruptible button & window animations, tabular numerals for live counters, invalid-URL shake & Reduced Motion support"
       }
     ]
   },
