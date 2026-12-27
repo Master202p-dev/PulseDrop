@@ -18,61 +18,6 @@ namespace PulseDrop
     public partial class MainWindow
     {
         /* ==================== INSTRUCTION BANNER & DRAWER ==================== */
-        private Border BuildEdgeTab()
-        {
-            Border tab = new Border
-            {
-                HorizontalAlignment = HorizontalAlignment.Right,
-                VerticalAlignment = VerticalAlignment.Center,
-                CornerRadius = new CornerRadius(12, 0, 0, 12),
-                BorderThickness = new Thickness(1.4, 1.4, 0, 1.4),
-                BorderBrush = new SolidColorBrush(_theme.AccentBright),
-                Background = new SolidColorBrush(_theme.BgSurface),
-                Padding = new Thickness(8, 13, 8, 14),
-                Cursor = Cursors.Hand,
-                RenderTransform = new TranslateTransform(4, 0)
-            };
-
-            StackPanel sp = new StackPanel { Orientation = Orientation.Vertical, HorizontalAlignment = HorizontalAlignment.Center };
-            TextBlock q = new TextBlock
-            {
-                Text = "?",
-                FontSize = 14,
-                FontWeight = FontWeights.Bold,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Foreground = new SolidColorBrush(_theme.AccentBright),
-                Margin = new Thickness(0, 0, 0, 6)
-            };
-            _edgeTabText = new TextBlock
-            {
-                FontSize = 11.5,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = new SolidColorBrush(_theme.AccentBright),
-                LayoutTransform = new RotateTransform(90),
-                HorizontalAlignment = HorizontalAlignment.Center
-            };
-            sp.Children.Add(q);
-            sp.Children.Add(_edgeTabText);
-            tab.Child = sp;
-
-            tab.MouseEnter += delegate
-            {
-                tab.Background = new SolidColorBrush(_theme.AccentBright);
-                q.Foreground = Brushes.White;
-                _edgeTabText.Foreground = Brushes.White;
-                ((TranslateTransform)tab.RenderTransform).BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(160)) { EasingFunction = new CubicEase() });
-            };
-            tab.MouseLeave += delegate
-            {
-                tab.Background = new SolidColorBrush(_theme.BgSurface);
-                q.Foreground = new SolidColorBrush(_theme.AccentBright);
-                _edgeTabText.Foreground = new SolidColorBrush(_theme.AccentBright);
-                ((TranslateTransform)tab.RenderTransform).BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(4, TimeSpan.FromMilliseconds(160)));
-            };
-            tab.MouseLeftButtonUp += delegate { OpenGuideDrawer(); };
-            return tab;
-        }
-
         private Border BuildInstructionBanner()
         {
             _bannerSlide = new TranslateTransform(0, 140);
@@ -2049,7 +1994,6 @@ namespace PulseDrop
             _guideDrawer.Background = new SolidColorBrush(_theme.IsDark ? Color.FromArgb(245, 22, 21, 29) : Color.FromArgb(250, 255, 255, 255));
             _drawerTitle.Foreground = new SolidColorBrush(_theme.Text);
             _drawerIntro.Foreground = new SolidColorBrush(_theme.TextMuted);
-            _edgeTab.Background = new SolidColorBrush(_theme.BgSurface);
 
             // Theme toggle highlight
             _themeDarkBtn.Background = _theme.IsDark ? new SolidColorBrush(_theme.BgElevated) : Brushes.Transparent;
@@ -2115,14 +2059,13 @@ namespace PulseDrop
             _heroCtaText.Text = Loc.T("♥  Как скачать? Инструкция", "♥  How to Download? Guide");
             _heroVerText.Text = AppInfo.Name + " v" + AppInfo.Version;
             _heroChangelogText.Text = Loc.T("список изменений", "open change log");
-            _statusGuideLabel.Text = Loc.T("Инструкция", "Guide");
-
-            _edgeTabText.Text = Loc.T("Инструкция", "Guide");
             _bannerTitle.Text = Loc.T("Инструкция по скачиванию", "Download Guide");
             _bannerSub.Text = Loc.T("Нажмите — покажем всё по шагам и подсветим кнопки", "Click to open the interactive step-by-step guide");
             _drawerKicker.Text = Loc.T("БЫСТРЫЙ ГИД", "QUICK GUIDE");
             _drawerTitle.Text = Loc.T("Как пользоваться PulseDrop", "How to use PulseDrop");
             _drawerIntro.Text = Loc.T("Нажмите на любой шаг ниже — я подсвечу нужную кнопку прямо над панелью.", "Click any step below — I'll highlight the matching button right above.");
+            if (_chkShowPopupStartup != null && _chkShowPopupStartup.LabelText != null)
+                _chkShowPopupStartup.LabelText.Text = Loc.T("Показывать плашку при запуске", "Show banner on startup");
         }
 
         private void OnMainKeyDown(object sender, KeyEventArgs e)
@@ -2234,17 +2177,39 @@ namespace PulseDrop
             DoEventsWait(650);
             SaveControlPng(System.IO.Path.Combine(outDir, "preview-guide.png"));
 
+            SwitchLanguage("en");
+            RebuildGuideDrawerSteps();
+            SelectGuideStep(2);
+            DoEventsWait(450);
+            SaveControlPng(System.IO.Path.Combine(outDir, "preview-guide-en.png"));
+
             CloseGuideDrawer();
+            SwitchLanguage("ru");
             DoEventsWait(300);
             ShowToolsInstallerModal(false);
             DoEventsWait(450);
             SaveControlPng(System.IO.Path.Combine(outDir, "preview-tools.png"));
 
             CloseModal();
+            SwitchLanguage("en");
+            DoEventsWait(260);
+            ShowToolsInstallerModal(false);
+            DoEventsWait(450);
+            SaveControlPng(System.IO.Path.Combine(outDir, "preview-tools-en.png"));
+
+            CloseModal();
+            SwitchLanguage("ru");
             DoEventsWait(260);
             ShowSettingsModal();
             DoEventsWait(450);
             SaveControlPng(System.IO.Path.Combine(outDir, "preview-settings.png"));
+
+            CloseModal();
+            SwitchLanguage("en");
+            DoEventsWait(260);
+            ShowSettingsModal();
+            DoEventsWait(450);
+            SaveControlPng(System.IO.Path.Combine(outDir, "preview-settings-en.png"));
             CloseModal();
         }
 

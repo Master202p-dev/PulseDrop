@@ -1,8 +1,48 @@
 [
   {
-    "version": "1.3.0",
+    "version": "1.3.1",
     "date": "2026-12-27",
     "latest": true,
+    "title": "Полировка физического отклика, доступности и чистый главный экран",
+    "title_en": "Motion Polish, Accessibility Fixes & Cleaner Main Window",
+    "tag": "fix",
+    "categories": ["fix", "perf"],
+    "releaseUrl": "https://github.com/Master202p-dev/PulseDrop/releases/tag/v1.3.1",
+    "downloadUrl": "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.3.1/PulseDropSetup.exe",
+    "story": "Исправили серию тонких деталей в установщике, анимациях кнопок, перетаскивании окна, главном экране и на сайте: убрали дублирующие входы в «Инструкцию», добавили английские скриншоты для всех вкладок и учли системный режим «Уменьшить движение» даже в XAML-шаблонах.",
+    "story_en": "Polished edge cases across the installer, button animations, window dragging, main window, and website: removed duplicate Guide buttons, added English screenshots for every tab, and respected Reduced Motion even inside XAML templates.",
+    "highlights": [
+      {
+        "type": "fix",
+        "text": "В PulseDropSetup.exe переключение RU | EN больше не сбрасывает прогресс установки и не теряет введённый путь; карточки языка получили захват мыши и клавиатуру (Tab / Enter / Space)",
+        "text_en": "In PulseDropSetup.exe, toggling RU | EN never resets install progress or typed folder path; language cards now support mouse capture and keyboard navigation (Tab / Enter / Space)"
+      },
+      {
+        "type": "fix",
+        "text": "Учтён системный режим «Уменьшить движение» во всех XAML-шаблонах кнопок; остановка цикла перетаскивания на закрытии окна и восстановление размера при потягивании развёрнутой шапки",
+        "text_en": "Applied Reduced Motion to all XAML button templates; stopped drag loop on window close and added drag-to-restore on maximized titlebar"
+      },
+      {
+        "type": "perf",
+        "text": "Плавные 160 мс цветовые переходы и мягкое свечение у стеклянных кнопок окна при наведении",
+        "text_en": "Smooth 160ms color transitions and soft hover glow halo on Glass Circle window controls"
+      },
+      {
+        "type": "perf",
+        "text": "Очистили главный экран от дублирующих входов в «Инструкцию» (убраны боковой ярлык и нижний бейдж)",
+        "text_en": "Removed duplicate Guide entries from the main window (edge pull tab and bottom status badge)"
+      },
+      {
+        "type": "fix",
+        "text": "На сайте добавлены EN-скриншоты для всех вкладок, мгновенный перевод очереди демо, очистка таймеров при сбросе и быстром переключении версий, исправлена опечатка «офлайн-пакет»",
+        "text_en": "Website now includes EN screenshots for every tab, live demo queue translation, timer cleanup on reset and rapid version switching"
+      }
+    ]
+  },
+  {
+    "version": "1.3.0",
+    "date": "2026-12-27",
+    "latest": false,
     "title": "Пружинная физика 144+ FPS, стеклянные кнопки окна и чистый заголовок",
     "title_en": "144+ FPS Spring Physics, Glass Circle Controls & Cleaner Header",
     "tag": "release",

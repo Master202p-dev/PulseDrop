@@ -15,8 +15,8 @@ using System.Windows.Media.Animation;
 [assembly: AssemblyDescription("Smart open-source installer and updater for PulseDrop")]
 [assembly: AssemblyCompany("Master202p")]
 [assembly: AssemblyProduct("PulseDrop")]
-[assembly: AssemblyVersion("1.3.0.0")]
-[assembly: AssemblyFileVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.3.1.0")]
+[assembly: AssemblyFileVersion("1.3.1.0")]
 
 namespace PulseDrop
 {
@@ -39,6 +39,10 @@ namespace PulseDrop
         private int _step;
         private bool _installDone;
         private bool _closingAnimated;
+        private TextBox _dirBox;
+        private TextBlock _progTitle;
+        private string _progPhase = "prep";
+        private string _progItemName = "";
 
         public SetupWindow(bool updateMode, string initialLang)
         {
@@ -89,6 +93,16 @@ namespace PulseDrop
                 delegate (int idx)
                 {
                     Loc.SetLanguage(idx == 1 ? "en" : "ru");
+                    if (_step == 1 && _dirBox != null)
+                    {
+                        string typed = (_dirBox.Text ?? "").Trim();
+                        if (!string.IsNullOrEmpty(typed)) _installDir = typed;
+                    }
+                    if (_step == 2 && !_installDone)
+                    {
+                        RefreshProgressTexts();
+                        return;
+                    }
                     RenderCurrentStep(true);
                 }
             );
@@ -229,13 +243,17 @@ namespace PulseDrop
                 BorderBrush = selected ? (Brush)new SolidColorBrush(_theme.AccentBright) : GlassUi.MakeSpecularBorderBrush(true),
                 Background = new SolidColorBrush(selected ? Color.FromArgb(34, _theme.AccentBright.R, _theme.AccentBright.G, _theme.AccentBright.B) : Color.FromArgb(18, 255, 255, 255)),
                 Cursor = Cursors.Hand,
+                Focusable = true,
+                FocusVisualStyle = null,
                 RenderTransformOrigin = new Point(0.5, 0.5),
                 RenderTransform = new ScaleTransform(1, 1),
                 ClipToBounds = true
             };
             Grid inner = new Grid();
             Border spot = new Border { CornerRadius = new CornerRadius(15), IsHitTestVisible = false };
+            Border focusRing = new Border { CornerRadius = new CornerRadius(15), BorderThickness = new Thickness(2), BorderBrush = new SolidColorBrush(Color.FromArgb(180, _theme.AccentBright.R, _theme.AccentBright.G, _theme.AccentBright.B)), Opacity = 0, IsHitTestVisible = false };
             inner.Children.Add(spot);
+            inner.Children.Add(focusRing);
 
             StackPanel sp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(20, 30, 20, 30) };
             sp.Children.Add(new TextBlock
@@ -270,19 +288,37 @@ namespace PulseDrop
                 sc.BeginAnimation(ScaleTransform.ScaleXProperty, GlassUi.MakeEase(null, 1.0, 220));
                 sc.BeginAnimation(ScaleTransform.ScaleYProperty, GlassUi.MakeEase(null, 1.0, 220));
             };
+            bool cardPressed = false;
+            b.GotKeyboardFocus += delegate { focusRing.Opacity = 1; };
+            b.LostKeyboardFocus += delegate { focusRing.Opacity = 0; };
+            b.KeyDown += delegate (object s, KeyEventArgs e)
+            {
+                if (e.Key == Key.Enter || e.Key == Key.Space)
+                {
+                    e.Handled = true;
+                    onClick();
+                }
+            };
             b.MouseLeftButtonDown += delegate
             {
+                cardPressed = true;
+                b.CaptureMouse();
+                b.Focus();
                 ScaleTransform sc = (ScaleTransform)b.RenderTransform;
                 sc.BeginAnimation(ScaleTransform.ScaleXProperty, GlassUi.MakeEase(null, 0.98, 75));
                 sc.BeginAnimation(ScaleTransform.ScaleYProperty, GlassUi.MakeEase(null, 0.98, 75));
             };
             b.MouseLeftButtonUp += delegate
             {
+                bool shouldFire = cardPressed && b.IsMouseOver;
+                cardPressed = false;
+                if (b.IsMouseCaptured) b.ReleaseMouseCapture();
                 ScaleTransform sc = (ScaleTransform)b.RenderTransform;
                 sc.BeginAnimation(ScaleTransform.ScaleXProperty, GlassUi.MakeSpring(null, 1.0, 300, 0.35));
                 sc.BeginAnimation(ScaleTransform.ScaleYProperty, GlassUi.MakeSpring(null, 1.0, 300, 0.35));
-                onClick();
+                if (shouldFire) onClick();
             };
+            b.LostMouseCapture += delegate { cardPressed = false; };
             return b;
         }
 
@@ -348,7 +384,12 @@ namespace PulseDrop
                 Margin = new Thickness(0, 0, 0, 5)
             });
             DockPanel dirRow = new DockPanel { Margin = new Thickness(0, 0, 0, 14) };
-            TextBox dirBox = GlassUi.MakeGlassTextBox(_installDir, _theme, 36);
+            _dirBox = GlassUi.MakeGlassTextBox(_installDir, _theme, 36);
+            _dirBox.TextChanged += delegate
+            {
+                string typed = (_dirBox.Text ?? "").Trim();
+                if (!string.IsNullOrEmpty(typed)) _installDir = typed;
+            };
             Button browse = GlassUi.MakeInteractiveButton(Loc.T("Обзор...", "Browse..."), "glass", _theme, 10, 36, false, delegate
             {
                 string picked = NativeDialogs.PickFolder(this, _installDir, Loc.T("Выберите папку для установки PulseDrop", "Choose PulseDrop install folder"));
@@ -362,7 +403,7 @@ namespace PulseDrop
             browse.Margin = new Thickness(8, 0, 0, 0);
             DockPanel.SetDock(browse, Dock.Right);
             dirRow.Children.Add(browse);
-            dirRow.Children.Add(dirBox);
+            dirRow.Children.Add(_dirBox);
             _contentHost.Children.Add(dirRow);
 
             Border optBox = new Border
@@ -408,7 +449,7 @@ namespace PulseDrop
             row.Children.Add(GlassUi.MakeInteractiveButton(Loc.T("← Назад", "← Back"), "glass", _theme, 12, 40, false, delegate { _step = 0; RenderCurrentStep(true); }));
             Button go = GlassUi.MakeInteractiveButton(Loc.T("Установить", "Install"), "primary", _theme, 12, 40, true, delegate
             {
-                string typed = (dirBox.Text ?? "").Trim();
+                string typed = _dirBox != null ? (_dirBox.Text ?? "").Trim() : "";
                 if (!string.IsNullOrEmpty(typed)) _installDir = typed;
                 _report = UpdaterCore.InspectDirectory(_installDir, _manifest);
                 _step = 2;
@@ -424,9 +465,22 @@ namespace PulseDrop
         private ProgressBar _pb;
         private TextBlock _progMsg;
 
+        private void RefreshProgressTexts()
+        {
+            if (_progTitle != null) _progTitle.Text = Loc.T("Установка PulseDrop...", "Installing PulseDrop...");
+            if (_progMsg != null)
+            {
+                if (_progPhase == "item") _progMsg.Text = _progItemName;
+                else if (_progPhase == "shortcut") _progMsg.Text = Loc.T("Создание ярлыков...", "Creating shortcuts...");
+                else _progMsg.Text = Loc.T("Подготовка...", "Preparing...");
+            }
+        }
+
         private void RenderProgressStep()
         {
-            _contentHost.Children.Add(new TextBlock
+            _progPhase = "prep";
+            _progItemName = "";
+            _progTitle = new TextBlock
             {
                 Text = Loc.T("Установка PulseDrop...", "Installing PulseDrop..."),
                 FontSize = 20,
@@ -434,7 +488,8 @@ namespace PulseDrop
                 Foreground = new SolidColorBrush(_theme.Text),
                 Margin = new Thickness(0, 82, 0, 22),
                 HorizontalAlignment = HorizontalAlignment.Center
-            });
+            };
+            _contentHost.Children.Add(_progTitle);
             _pb = new ProgressBar
             {
                 Height = 8,
@@ -506,7 +561,7 @@ namespace PulseDrop
                         foreach (RevisionItem item in _report.Items)
                         {
                             if (item.Action != FileActionKind.Download && item.Action != FileActionKind.Update) continue;
-                            Dispatcher.BeginInvoke(new Action(delegate () { _progMsg.Text = item.Name; GlassUi.AnimateProgress(_pb, 56, 220); }));
+                            Dispatcher.BeginInvoke(new Action(delegate () { _progPhase = "item"; _progItemName = item.Name; RefreshProgressTexts(); GlassUi.AnimateProgress(_pb, 56, 220); }));
                             string tmp = item.FullPath + ".part";
                             if (!TryDownloadFile(item.DownloadUrl, tmp))
                                 TryExtractEmbedded(item.Name, tmp);
@@ -522,7 +577,7 @@ namespace PulseDrop
                     string exePath = Path.Combine(_installDir, "PulseDrop.exe");
                     if (_createDesktopShortcut && File.Exists(exePath))
                     {
-                        Dispatcher.BeginInvoke(new Action(delegate () { _progMsg.Text = Loc.T("Создание ярлыка...", "Creating shortcuts..."); GlassUi.AnimateProgress(_pb, 84, 200); }));
+                        Dispatcher.BeginInvoke(new Action(delegate () { _progPhase = "shortcut"; RefreshProgressTexts(); GlassUi.AnimateProgress(_pb, 84, 200); }));
                         TryCreateShortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "PulseDrop.lnk"), exePath);
                     }
                     if (_createStartMenuShortcut && File.Exists(exePath))

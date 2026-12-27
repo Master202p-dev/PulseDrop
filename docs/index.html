@@ -865,7 +865,7 @@
       <a class="brand" href="#top">
         <img src="assets/icon.png" alt="PulseDrop">
         <span>PulseDrop</span>
-        <span class="ver-pill tabular" id="navVer">v1.3.0</span>
+        <span class="ver-pill tabular" id="navVer">v1.3.1</span>
       </a>
       <nav class="nav" aria-label="Primary">
         <a href="#features" data-i18n="nav_features">Возможности</a>
@@ -879,7 +879,7 @@
           <button type="button" data-set-lang="ru" aria-pressed="true">RU</button>
           <button type="button" data-set-lang="en" aria-pressed="false">EN</button>
         </div>
-        <a class="btn btn-primary btn-sm" id="navDownloadBtn" href="https://github.com/Master202p-dev/PulseDrop/releases/download/v1.3.0/PulseDropSetup.exe" data-i18n="nav_dl">Скачать</a>
+        <a class="btn btn-primary btn-sm" id="navDownloadBtn" href="https://github.com/Master202p-dev/PulseDrop/releases/download/v1.3.1/PulseDropSetup.exe" data-i18n="nav_dl">Скачать</a>
       </div>
     </div>
   </header>
@@ -896,17 +896,17 @@
         <h1 id="heroTitle">Скачивай видео без лишнего.<br><span class="accent-text">Быстро и красиво.</span></h1>
         <p class="hero-sub" data-i18n="hero_sub">Нативное приложение для Windows с тёмным матовым стеклом, пружинной физикой 144+ FPS, вылазящей инструкцией и автопоиском yt-dlp, FFmpeg и JS Runtime.</p>
         <div class="hero-cta">
-          <a class="btn btn-primary" id="heroDlBtn" href="https://github.com/Master202p-dev/PulseDrop/releases/download/v1.3.0/PulseDropSetup.exe">
+          <a class="btn btn-primary" id="heroDlBtn" href="https://github.com/Master202p-dev/PulseDrop/releases/download/v1.3.1/PulseDropSetup.exe">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
             <span id="heroDlLabel">Скачать PulseDropSetup.exe</span>
           </a>
           <a class="btn btn-glass" href="https://github.com/Master202p-dev/PulseDrop" target="_blank" rel="noopener" data-i18n="hero_gh">Открыть на GitHub ↗</a>
         </div>
         <div class="hero-meta tabular">
-          <span id="heroSizeText">PulseDropSetup.exe · ~694 КБ</span>
+          <span id="heroSizeText">PulseDropSetup.exe · ~699 КБ</span>
           <button type="button" class="hash-chip" id="copyHashBtn" title="Copy SHA-256">
             <span>SHA-256:</span>
-            <span id="heroHashShort">61873914…d505</span>
+            <span id="heroHashShort">41bd427e…250e</span>
           </button>
         </div>
       </div>
@@ -1048,7 +1048,7 @@
             </div>
             <div class="upd-point">
               <svg viewBox="0 0 24 24"><path d="m20 6-11 11-5-5"/></svg>
-              <span data-i18n="upd_p2">Атомарная замена после проверки SHA-256 и встроенный оффлайн-пакет на случай сбоев сети</span>
+              <span data-i18n="upd_p2">Атомарная замена после проверки SHA-256 и встроенный офлайн-пакет на случай сбоев сети</span>
             </div>
             <div class="upd-point">
               <svg viewBox="0 0 24 24"><path d="m20 6-11 11-5-5"/></svg>
@@ -1065,7 +1065,7 @@
           <div class="sim-rows" id="simRows"></div>
           <div class="sim-foot">
             <span id="simStatus" data-i18n="sim_wait">Готов к проверке ревизии</span>
-            <span class="tabular" id="simVer">manifest v1.3.0</span>
+            <span class="tabular" id="simVer">manifest v1.3.1</span>
           </div>
         </div>
       </div>
@@ -1081,7 +1081,7 @@
         <aside class="vlog-side">
           <div class="vlog-side-head">
             <span class="vlog-side-title" data-i18n="vlog_side_t">Версии</span>
-            <span class="vlog-count tabular" id="vlogCount">5 версий</span>
+            <span class="vlog-count tabular" id="vlogCount">6 версий</span>
           </div>
           <div class="vlog-list" id="vlogList" role="tablist" aria-label="Release versions"></div>
         </aside>
@@ -1097,7 +1097,7 @@
           <p data-i18n="cta_desc">Весь исходный код PulseDrop, установщика и скрипта публикации открыт на GitHub. Проверяйте сборку, предлагайте идеи или собирайте самостоятельно через встроенный csc.exe.</p>
         </div>
         <div class="cta-btns">
-          <a class="btn btn-primary" id="ctaDlBtn" href="https://github.com/Master202p-dev/PulseDrop/releases/download/v1.3.0/PulseDropSetup.exe" data-i18n="cta_dl">Скачать релиз</a>
+          <a class="btn btn-primary" id="ctaDlBtn" href="https://github.com/Master202p-dev/PulseDrop/releases/download/v1.3.1/PulseDropSetup.exe" data-i18n="cta_dl">Скачать релиз</a>
           <a class="btn btn-glass" href="https://github.com/Master202p-dev/PulseDrop" target="_blank" rel="noopener" data-i18n="cta_src">Исходный код ↗</a>
         </div>
       </div>
@@ -1123,20 +1123,38 @@
 
       var FALLBACK_MANIFEST = {
         app: "PulseDrop",
-        version: "1.3.0",
+        version: "1.3.1",
         released: "2026-12-27",
         repoUrl: "https://github.com/Master202p-dev/PulseDrop",
-        installerUrl: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.3.0/PulseDropSetup.exe",
-        installerSize: 710656,
-        installerSha256: "618739145675bd27640a432e9726eb43846e552efa1eb0219a15f6f27418d505",
-        files: [{ name: "PulseDrop.exe", size: 486912, sha256: "e89ce756dccd79a187832ff719942384fb945e820e490748d4495c365df3d5c6" }]
+        installerUrl: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.3.1/PulseDropSetup.exe",
+        installerSize: 715264,
+        installerSha256: "41bd427e980cd8fac0cd25f415dddd7c3585e0e5f790299e634e70f0a8c4250e",
+        files: [{ name: "PulseDrop.exe", size: 487424, sha256: "8295fdc8056ef85a6a1871bb35863e082e042c887da970c2dc85a0f2ae3caa45" }]
       };
 
       var FALLBACK_VLOG = [
         {
-          version: "1.3.0",
+          version: "1.3.1",
           date: "2026-12-27",
           latest: true,
+          title: "Полировка физического отклика, доступности и чистый главный экран",
+          title_en: "Motion Polish, Accessibility Fixes & Cleaner Main Window",
+          releaseUrl: "https://github.com/Master202p-dev/PulseDrop/releases/tag/v1.3.1",
+          downloadUrl: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.3.1/PulseDropSetup.exe",
+          story: "Исправили серию тонких деталей в установщике, анимациях кнопок, перетаскивании окна, главном экране и на сайте: убрали дублирующие входы в «Инструкцию», добавили английские скриншоты для всех вкладок и учли системный режим «Уменьшить движение» даже в XAML-шаблонах.",
+          story_en: "Polished edge cases across the installer, button animations, window dragging, main window, and website: removed duplicate Guide buttons, added English screenshots for every tab, and respected Reduced Motion even inside XAML templates.",
+          highlights: [
+            { type: "fix", text: "В PulseDropSetup.exe переключение RU | EN больше не сбрасывает прогресс установки и не теряет введённый путь; карточки языка получили захват мыши и клавиатуру (Tab / Enter / Space)", text_en: "In PulseDropSetup.exe, toggling RU | EN never resets install progress or typed folder path; language cards now support mouse capture and keyboard navigation (Tab / Enter / Space)" },
+            { type: "fix", text: "Учтён системный режим «Уменьшить движение» во всех XAML-шаблонах кнопок; остановка цикла перетаскивания на закрытии окна и восстановление размера при потягивании развёрнутой шапки", text_en: "Applied Reduced Motion to all XAML button templates; stopped drag loop on window close and added drag-to-restore on maximized titlebar" },
+            { type: "perf", text: "Плавные 160 мс цветовые переходы и мягкое свечение у стеклянных кнопок окна при наведении", text_en: "Smooth 160ms color transitions and soft hover glow halo on Glass Circle window controls" },
+            { type: "perf", text: "Очистили главный экран от дублирующих входов в «Инструкцию» (убраны боковой ярлык и нижний бейдж)", text_en: "Removed duplicate Guide entries from the main window (edge pull tab and bottom status badge)" },
+            { type: "fix", text: "На сайте добавлены EN-скриншоты для всех вкладок, мгновенный перевод очереди демо, очистка таймеров при сбросе и быстром переключении версий, исправлена опечатка «офлайн-пакет»", text_en: "Website now includes EN screenshots for every tab, live demo queue translation, timer cleanup on reset and rapid version switching" }
+          ]
+        },
+        {
+          version: "1.3.0",
+          date: "2026-12-27",
+          latest: false,
           title: "Пружинная физика 144+ FPS, стеклянные кнопки окна и чистый заголовок",
           title_en: "144+ FPS Spring Physics, Glass Circle Controls & Cleaner Header",
           releaseUrl: "https://github.com/Master202p-dev/PulseDrop/releases/tag/v1.3.0",
@@ -1254,7 +1272,7 @@
           upd_title: "Обновляет только нужное, не трогая ваши файлы",
           upd_desc: "PulseDropSetup.exe проверяет папку установки по манифесту, удаляет устаревшие хвосты прошлых версий и никогда не перезаписывает ваши видео и заметки.",
           upd_p1: "Выбор папки установки, ярлыки Рабочего стола и «Пуск», автозапуск после установки",
-          upd_p2: "Атомарная замена после проверки SHA-256 и встроенный оффлайн-пакет на случай сбоев сети",
+          upd_p2: "Атомарная замена после проверки SHA-256 и встроенный офлайн-пакет на случай сбоев сети",
           upd_p3: "Автоматическая очистка старых .old и .tmp артефактов при сохранении пользовательских данных",
           sim_replay: "↻ Повторить проверку",
           sim_scanning: "Проверка хэшей SHA-256...",
@@ -1372,6 +1390,8 @@
         quality: "1080p",
         sb: true,
         queue: [],
+        demoTimers: [],
+        vlogSwapTimer: null,
         simTimer: null
       };
 
@@ -1410,10 +1430,11 @@
 
       function updateShotSrc() {
         var img = $("shotImg");
-        if (state.shot === "app") img.src = state.lang === "en" ? "assets/preview-app-en.png" : "assets/preview-app.png";
-        else if (state.shot === "settings") img.src = "assets/preview-settings.png";
-        else if (state.shot === "guide") img.src = "assets/preview-guide.png";
-        else img.src = "assets/preview-tools.png";
+        var suffix = state.lang === "en" ? "-en.png" : ".png";
+        if (state.shot === "app") img.src = "assets/preview-app" + suffix;
+        else if (state.shot === "settings") img.src = "assets/preview-settings" + suffix;
+        else if (state.shot === "guide") img.src = "assets/preview-guide" + suffix;
+        else img.src = "assets/preview-tools" + suffix;
       }
 
       function applyLang() {
@@ -1441,10 +1462,17 @@
       }
 
       /* Interactive Demo */
+      function clearDemoTimers() {
+        while (state.demoTimers.length) {
+          clearInterval(state.demoTimers.pop());
+        }
+      }
+
       function seedDemoQueue() {
+        clearDemoTimers();
         state.queue = [
-          { id: 1, title: state.lang === "en" ? "Ambient Rain — 4K HDR Loop" : "Ночной город — 4K HDR", q: "4K", p: 100, done: true },
-          { id: 2, title: state.lang === "en" ? "Deep Focus Synth Mix" : "Микс для работы · FLAC", q: "1080p", p: 68, done: false }
+          { id: 1, titleRu: "Ночной город — 4K HDR", titleEn: "Ambient Rain — 4K HDR Loop", q: "4K", p: 100, done: true },
+          { id: 2, titleRu: "Микс для работы · FLAC", titleEn: "Deep Focus Synth Mix", q: "1080p", p: 68, done: false }
         ];
         renderQueue();
       }
@@ -1452,8 +1480,9 @@
       function renderQueue() {
         var box = $("demoQueue");
         box.innerHTML = state.queue.map(function (item) {
+          var title = item.titleRu ? (state.lang === "en" ? item.titleEn : item.titleRu) : item.title;
           return '<div class="q-item">' +
-            '<div class="q-top"><span class="q-title">' + esc(item.title) + '</span>' +
+            '<div class="q-top"><span class="q-title">' + esc(title) + '</span>' +
             '<span class="q-meta tabular">' + esc(item.q) + ' · ' + (item.done ? t("done") : (Math.round(item.p) + "%")) + '</span></div>' +
             '<div class="q-bar"><div class="q-fill' + (item.done ? " done" : "") + '" style="width:' + Math.min(100, item.p) + '%"></div></div>' +
           '</div>';
@@ -1464,9 +1493,12 @@
         var raw = $("demoInput").value.trim() || "https://youtube.com/watch?v=clip";
         var id = Date.now();
         var label = raw.replace(/^https?:\/\/(www\.)?/, "").slice(0, 32);
-        var entry = { id: id, title: label + (state.sb ? " · clean" : ""), q: state.quality, p: 8, done: false };
+        var entry = { id: id, title: label + (state.sb ? " · clean" : ""), q: state.quality, p: 8, done: false, timer: null };
         state.queue.unshift(entry);
-        if (state.queue.length > 3) state.queue.pop();
+        if (state.queue.length > 3) {
+          var removed = state.queue.pop();
+          if (removed && removed.timer) clearInterval(removed.timer);
+        }
         renderQueue();
         showToast(t("demo_added") + " · " + state.quality);
         var timer = setInterval(function () {
@@ -1475,9 +1507,12 @@
             entry.p = 100;
             entry.done = true;
             clearInterval(timer);
+            entry.timer = null;
           }
           renderQueue();
         }, 210);
+        entry.timer = timer;
+        state.demoTimers.push(timer);
       }
 
       /* Smart Updater Simulation */
@@ -1601,13 +1636,16 @@
           if (hasOlder) $("vdOlder").addEventListener("click", function () { selectVersion(state.vlog[idx + 1].version, true); });
         }
 
+        clearTimeout(state.vlogSwapTimer);
         if (animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
           box.classList.add("swapping");
-          setTimeout(function () {
+          state.vlogSwapTimer = setTimeout(function () {
             fill();
             box.classList.remove("swapping");
+            state.vlogSwapTimer = null;
           }, 120);
         } else {
+          box.classList.remove("swapping");
           fill();
         }
       }
@@ -1728,7 +1766,7 @@
       runSim();
 
       if (location.protocol === "http:" || location.protocol === "https:") {
-        var bust = "?v=1.3.0&t=" + Date.now();
+        var bust = "?v=1.3.1&t=" + Date.now();
         fetch("manifest.json" + bust, { cache: "no-store" })
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (data) { if (data && data.version) { state.manifest = data; applyManifestUI(); } })

@@ -116,14 +116,11 @@ namespace PulseDrop
         private TextBlock _statusYtDlpText;
         private Border _ffmpegBadge;
         private TextBlock _ffmpegBadgeText;
-        private TextBlock _statusGuideLabel;
         private TextBlock _heroCtaText;
         private TextBlock _heroVerText;
         private TextBlock _heroChangelogText;
 
-        // Instruction banner, edge tab, drawer & spotlight ring
-        private Border _edgeTab;
-        private TextBlock _edgeTabText;
+        // Instruction banner, drawer & spotlight ring
         private Border _instructionBanner;
         private TranslateTransform _bannerSlide;
         private TextBlock _bannerTitle;
@@ -382,11 +379,7 @@ namespace PulseDrop
 
             _rootOverlayHost.Children.Add(mainDock);
 
-            // 3. Edge pull-out instruction tab
-            _edgeTab = BuildEdgeTab();
-            _rootOverlayHost.Children.Add(_edgeTab);
-
-            // 4. Auto-peeking clickable instruction banner
+            // 4. Auto-peeking clickable instruction banner (edge tab & status pill removed to reduce duplicate entries)
             _instructionBanner = BuildInstructionBanner();
             _rootOverlayHost.Children.Add(_instructionBanner);
 
@@ -1364,27 +1357,6 @@ namespace PulseDrop
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
             StackPanel left = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            Border guidePill = new Border
-            {
-                CornerRadius = new CornerRadius(10),
-                Padding = new Thickness(9, 2, 10, 3),
-                Margin = new Thickness(0, 0, 12, 0),
-                VerticalAlignment = VerticalAlignment.Center,
-                BorderThickness = new Thickness(1),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(110, 255, 59, 115)),
-                Background = new SolidColorBrush(Color.FromArgb(36, 255, 59, 115)),
-                Cursor = Cursors.Hand
-            };
-            StackPanel gpInner = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            Ellipse pDot = new Ellipse { Width = 6, Height = 6, Fill = new SolidColorBrush(Color.FromRgb(255, 59, 115)), Margin = new Thickness(0, 0, 6, 0) };
-            pDot.BeginAnimation(OpacityProperty, new DoubleAnimation(0.45, 1.0, TimeSpan.FromSeconds(1.3)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever });
-            _statusGuideLabel = new TextBlock { FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(Color.FromRgb(255, 59, 115)) };
-            gpInner.Children.Add(pDot);
-            gpInner.Children.Add(_statusGuideLabel);
-            guidePill.Child = gpInner;
-            guidePill.MouseLeftButtonUp += delegate { OpenGuideDrawer(); };
-            left.Children.Add(guidePill);
-
             _statActive = new TextBlock { FontSize = 11, Margin = new Thickness(0, 0, 10, 0) };
             _statDone = new TextBlock { FontSize = 11, Margin = new Thickness(0, 0, 10, 0) };
             _statErr = new TextBlock { FontSize = 11, Visibility = Visibility.Collapsed };

@@ -2,6 +2,13 @@
 
 # PulseDrop Changelog
 
+## [1.3.1] — 2026-12-27
+### Fixed & Improved
+- **Installer (`PulseDropSetup.exe`)**: switching `RU | EN` during installation updates texts in-place without resetting progress; manually typed install path is preserved across language changes; language cards now include `CaptureMouse`, keyboard focus ring, and `Tab / Enter / Space` activation.
+- **Animations & window physics (`UiPrimitives.cs`, `SmoothWindowPhysics.cs`)**: Reduced Motion (`ClientAreaAnimation`) now applies inside all XAML button templates; Glass Circle window buttons now animate color smoothly over `160ms` with a soft hover glow halo; drag loop stops on `Closed`, and maximized titlebars support drag-to-restore.
+- **Cleaner main window**: removed duplicate Guide entry points (right edge pull tab and bottom pulsing status badge), leaving the top menu, center button, optional startup banner, and `F1`.
+- **Website (`docs/index.html`)**: added English screenshots for every tab (`Main Window`, `Settings`, `Guide`, `Dependencies`), live translation of seeded demo queue rows on `RU ↔ EN` switch, interval cleanup on demo reset (`×`) and timeout cancellation on rapid version clicks.
+
 ## [1.3.0] — 2026-12-27
 ### Added & Improved
 - **Glass Circle window controls (`28×28 px`) on the right** (`−`, `⤢`, `×`): crisp vector glyphs, colored hover glow (`#FEBC2E` / `#28C840` / `#FF5F57`), tactile press squeeze (`0.88`), and inactive window dimming (`0.45`).

@@ -1,28 +1,28 @@
 {
     "app":  "PulseDrop",
-    "version":  "1.3.0",
+    "version":  "1.3.1",
     "released":  "2026-12-27",
     "siteUrl":  "https://Master202p-dev.github.io/PulseDrop/",
     "repoUrl":  "https://github.com/Master202p-dev/PulseDrop",
-    "installerUrl":  "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.3.0/PulseDropSetup.exe",
-    "installerSize":  710656,
-    "installerSha256":  "618739145675bd27640a432e9726eb43846e552efa1eb0219a15f6f27418d505",
+    "installerUrl":  "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.3.1/PulseDropSetup.exe",
+    "installerSize":  715264,
+    "installerSha256":  "41bd427e980cd8fac0cd25f415dddd7c3585e0e5f790299e634e70f0a8c4250e",
     "notes":  [
-                  "Стеклянные кнопки окна 28×28 px справа, переключатель языка перенесён в «Настройки» и определяется автоматически при первом запуске",
-                  "Разблокирована частота ≥ 144 FPS и добавлена пружинная физика перетаскивания окна Spring Follow (0% CPU в покое)",
-                  "Полная тактильная реакция кнопок с бликом за курсором и обновлённый установщик PulseDropSetup.exe"
+                  "Установщик PulseDropSetup.exe: переключение RU | EN не сбрасывает прогресс установки и не теряет введённый путь; карточки языка поддерживают клавиатуру (Tab / Enter) и захват мыши",
+                  "Учтён режим «Уменьшить движение» во всех XAML-шаблонах кнопок, плавные 160 мс цветовые переходы и мягкое свечение у стеклянных кнопок окна, восстановление размера при потягивании развёрнутой шапки",
+                  "Очищен главный экран от дублирующих входов в «Инструкцию»; на сайте добавлены EN-скриншоты для всех вкладок и живой перевод очереди демо"
               ],
     "notes_en":  [
-                     "28×28 px Glass Circle window controls on the right; language switcher moved into Settings with first-run auto-detection",
-                     "Unlocked ≥ 144 FPS animation rate and added Spring Follow window drag physics (0% idle CPU)",
-                     "Full tactile button response with pointer spotlight glare and redesigned PulseDropSetup.exe"
+                     "PulseDropSetup.exe: RU | EN switching preserves live install progress and typed folder path; language cards add mouse capture and Tab/Enter/Space keyboard support",
+                     "Reduced Motion applied to all XAML button templates, smooth 160ms color transitions with soft hover glow on Glass Circles, and drag-to-restore on maximized titlebar",
+                     "Removed duplicate Guide entries from the main window; website now includes EN screenshots for every tab and live demo queue translation"
                  ],
     "files":  [
                   {
                       "name":  "PulseDrop.exe",
-                      "sha256":  "e89ce756dccd79a187832ff719942384fb945e820e490748d4495c365df3d5c6",
-                      "size":  486912,
-                      "url":  "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.3.0/PulseDrop.exe",
+                      "sha256":  "8295fdc8056ef85a6a1871bb35863e082e042c887da970c2dc85a0f2ae3caa45",
+                      "size":  487424,
+                      "url":  "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.3.1/PulseDrop.exe",
                       "required":  true
                   }
               ],

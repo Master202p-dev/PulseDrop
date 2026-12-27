@@ -35,6 +35,25 @@ namespace PulseDrop
             return TimeSpan.FromMilliseconds(ReduceMotion ? 1 : Math.Max(1, ms));
         }
 
+        private static string XamlDur(int ms)
+        {
+            int actual = ReduceMotion ? 1 : Math.Max(1, ms);
+            return "0:0:" + (actual / 1000.0).ToString("0.###", CultureInfo.InvariantCulture);
+        }
+
+        private static string SpringEaseXml(double amplitude)
+        {
+            if (ReduceMotion) return "";
+            return "<DoubleAnimation.EasingFunction><BackEase EasingMode='EaseOut' Amplitude='" +
+                amplitude.ToString("0.##", CultureInfo.InvariantCulture) + "'/></DoubleAnimation.EasingFunction>";
+        }
+
+        private static string CubicEaseOutXml()
+        {
+            if (ReduceMotion) return "";
+            return "<DoubleAnimation.EasingFunction><CubicEase EasingMode='EaseOut'/></DoubleAnimation.EasingFunction>";
+        }
+
         public static DoubleAnimation MakeEase(double? from, double to, int ms)
         {
             DoubleAnimation a = new DoubleAnimation();
@@ -224,11 +243,22 @@ namespace PulseDrop
                 Margin = new Thickness(6, 0, 0, 0)
             };
 
+            string glowHex = ToHex(Color.FromArgb(140, hoverBg.R, hoverBg.G, hoverBg.B));
+            string glowZeroHex = ToHex(Color.FromArgb(0, hoverBg.R, hoverBg.G, hoverBg.B));
+            string dHover = XamlDur(160);
+            string dPress = XamlDur(75);
+            string dRelease = XamlDur(280);
+            string springXml = SpringEaseXml(0.45);
+            string cubicColorXml = ReduceMotion ? "" : "<ColorAnimation.EasingFunction><CubicEase EasingMode='EaseOut'/></ColorAnimation.EasingFunction>";
+
             string xaml =
                 "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' " +
                 "xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='Button'>" +
                 "  <Grid RenderTransformOrigin='0.5,0.5' Background='Transparent'>" +
                 "    <Grid.RenderTransform><ScaleTransform x:Name='sc' ScaleX='1' ScaleY='1'/></Grid.RenderTransform>" +
+                "    <Border x:Name='halo' Margin='-4' CornerRadius='18' Opacity='0' IsHitTestVisible='False'>" +
+                "      <Border.Background><RadialGradientBrush><GradientStop Color='" + glowHex + "' Offset='0'/><GradientStop Color='" + glowZeroHex + "' Offset='1'/></RadialGradientBrush></Border.Background>" +
+                "    </Border>" +
                 "    <Border x:Name='bg' CornerRadius='14' Background='{TemplateBinding Background}' " +
                 "            BorderThickness='1' BorderBrush='{TemplateBinding BorderBrush}'>" +
                 "      <Canvas Width='12' Height='12' HorizontalAlignment='Center' VerticalAlignment='Center'>" +
@@ -239,22 +269,27 @@ namespace PulseDrop
                 "  </Grid>" +
                 "  <ControlTemplate.Triggers>" +
                 "    <Trigger Property='IsMouseOver' Value='True'>" +
-                "      <Setter TargetName='bg' Property='Background' Value='" + ToHex(hoverBg) + "'/>" +
-                "      <Setter TargetName='bg' Property='BorderBrush' Value='" + ToHex(hoverBorder) + "'/>" +
-                "      <Setter TargetName='glyph' Property='Stroke' Value='" + ToHex(hoverFg) + "'/>" +
+                "      <Trigger.EnterActions><BeginStoryboard><Storyboard>" +
+                "        <DoubleAnimation Storyboard.TargetName='halo' Storyboard.TargetProperty='Opacity' To='1' Duration='" + dHover + "'>" + CubicEaseOutXml() + "</DoubleAnimation>" +
+                "        <ColorAnimation Storyboard.TargetName='bg' Storyboard.TargetProperty='(Border.Background).(SolidColorBrush.Color)' To='" + ToHex(hoverBg) + "' Duration='" + dHover + "'>" + cubicColorXml + "</ColorAnimation>" +
+                "        <ColorAnimation Storyboard.TargetName='bg' Storyboard.TargetProperty='(Border.BorderBrush).(SolidColorBrush.Color)' To='" + ToHex(hoverBorder) + "' Duration='" + dHover + "'>" + cubicColorXml + "</ColorAnimation>" +
+                "        <ColorAnimation Storyboard.TargetName='glyph' Storyboard.TargetProperty='(Shape.Stroke).(SolidColorBrush.Color)' To='" + ToHex(hoverFg) + "' Duration='" + dHover + "'>" + cubicColorXml + "</ColorAnimation>" +
+                "      </Storyboard></BeginStoryboard></Trigger.EnterActions>" +
+                "      <Trigger.ExitActions><BeginStoryboard><Storyboard>" +
+                "        <DoubleAnimation Storyboard.TargetName='halo' Storyboard.TargetProperty='Opacity' To='0' Duration='" + dHover + "'>" + CubicEaseOutXml() + "</DoubleAnimation>" +
+                "        <ColorAnimation Storyboard.TargetName='bg' Storyboard.TargetProperty='(Border.Background).(SolidColorBrush.Color)' Duration='" + dHover + "'>" + cubicColorXml + "</ColorAnimation>" +
+                "        <ColorAnimation Storyboard.TargetName='bg' Storyboard.TargetProperty='(Border.BorderBrush).(SolidColorBrush.Color)' Duration='" + dHover + "'>" + cubicColorXml + "</ColorAnimation>" +
+                "        <ColorAnimation Storyboard.TargetName='glyph' Storyboard.TargetProperty='(Shape.Stroke).(SolidColorBrush.Color)' Duration='" + dHover + "'>" + cubicColorXml + "</ColorAnimation>" +
+                "      </Storyboard></BeginStoryboard></Trigger.ExitActions>" +
                 "    </Trigger>" +
                 "    <Trigger Property='IsPressed' Value='True'>" +
                 "      <Trigger.EnterActions><BeginStoryboard><Storyboard>" +
-                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleX' To='0.88' Duration='0:0:0.075'/>" +
-                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleY' To='0.88' Duration='0:0:0.075'/>" +
+                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleX' To='0.88' Duration='" + dPress + "'/>" +
+                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleY' To='0.88' Duration='" + dPress + "'/>" +
                 "      </Storyboard></BeginStoryboard></Trigger.EnterActions>" +
                 "      <Trigger.ExitActions><BeginStoryboard><Storyboard>" +
-                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleX' To='1' Duration='0:0:0.28'>" +
-                "          <DoubleAnimation.EasingFunction><BackEase EasingMode='EaseOut' Amplitude='0.45'/></DoubleAnimation.EasingFunction>" +
-                "        </DoubleAnimation>" +
-                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleY' To='1' Duration='0:0:0.28'>" +
-                "          <DoubleAnimation.EasingFunction><BackEase EasingMode='EaseOut' Amplitude='0.45'/></DoubleAnimation.EasingFunction>" +
-                "        </DoubleAnimation>" +
+                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleX' To='1' Duration='" + dRelease + "'>" + springXml + "</DoubleAnimation>" +
+                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleY' To='1' Duration='" + dRelease + "'>" + springXml + "</DoubleAnimation>" +
                 "      </Storyboard></BeginStoryboard></Trigger.ExitActions>" +
                 "    </Trigger>" +
                 "  </ControlTemplate.Triggers>" +
@@ -314,6 +349,16 @@ namespace PulseDrop
             string hlColor = theme.IsDark ? "#FFFFFF" : "#000000";
             string hlOp = isPrimary ? "0.14" : "0.10";
 
+            string dHIn = XamlDur(150);
+            string dHInY = XamlDur(160);
+            string dHOut = XamlDur(240);
+            string dPIn = XamlDur(75);
+            string dPOut = XamlDur(320);
+            string dPOutY = XamlDur(260);
+            string dPOutOp = XamlDur(200);
+            string cubicXml = CubicEaseOutXml();
+            string springXml = SpringEaseXml(0.45);
+
             string xaml =
                 "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' " +
                 "xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='Button'>" +
@@ -331,26 +376,26 @@ namespace PulseDrop
                 "  <ControlTemplate.Triggers>" +
                 "    <Trigger Property='IsMouseOver' Value='True'>" +
                 "      <Trigger.EnterActions><BeginStoryboard><Storyboard>" +
-                "        <DoubleAnimation Storyboard.TargetName='hl' Storyboard.TargetProperty='Opacity' To='" + hlOp + "' Duration='0:0:0.15'/>" +
-                "        <DoubleAnimation Storyboard.TargetName='tr' Storyboard.TargetProperty='Y' To='-1' Duration='0:0:0.16'><DoubleAnimation.EasingFunction><CubicEase EasingMode='EaseOut'/></DoubleAnimation.EasingFunction></DoubleAnimation>" +
+                "        <DoubleAnimation Storyboard.TargetName='hl' Storyboard.TargetProperty='Opacity' To='" + hlOp + "' Duration='" + dHIn + "'/>" +
+                "        <DoubleAnimation Storyboard.TargetName='tr' Storyboard.TargetProperty='Y' To='-1' Duration='" + dHInY + "'>" + cubicXml + "</DoubleAnimation>" +
                 "      </Storyboard></BeginStoryboard></Trigger.EnterActions>" +
                 "      <Trigger.ExitActions><BeginStoryboard><Storyboard>" +
-                "        <DoubleAnimation Storyboard.TargetName='hl' Storyboard.TargetProperty='Opacity' To='0' Duration='0:0:0.24'/>" +
-                "        <DoubleAnimation Storyboard.TargetName='tr' Storyboard.TargetProperty='Y' To='0' Duration='0:0:0.24'><DoubleAnimation.EasingFunction><CubicEase EasingMode='EaseOut'/></DoubleAnimation.EasingFunction></DoubleAnimation>" +
+                "        <DoubleAnimation Storyboard.TargetName='hl' Storyboard.TargetProperty='Opacity' To='0' Duration='" + dHOut + "'/>" +
+                "        <DoubleAnimation Storyboard.TargetName='tr' Storyboard.TargetProperty='Y' To='0' Duration='" + dHOut + "'>" + cubicXml + "</DoubleAnimation>" +
                 "      </Storyboard></BeginStoryboard></Trigger.ExitActions>" +
                 "    </Trigger>" +
                 "    <Trigger Property='IsPressed' Value='True'>" +
                 "      <Trigger.EnterActions><BeginStoryboard><Storyboard>" +
-                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleX' To='0.955' Duration='0:0:0.075'/>" +
-                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleY' To='0.955' Duration='0:0:0.075'/>" +
-                "        <DoubleAnimation Storyboard.TargetName='tr' Storyboard.TargetProperty='Y' To='0.5' Duration='0:0:0.075'/>" +
-                "        <DoubleAnimation Storyboard.TargetName='ps' Storyboard.TargetProperty='Opacity' To='0.12' Duration='0:0:0.075'/>" +
+                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleX' To='0.955' Duration='" + dPIn + "'/>" +
+                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleY' To='0.955' Duration='" + dPIn + "'/>" +
+                "        <DoubleAnimation Storyboard.TargetName='tr' Storyboard.TargetProperty='Y' To='0.5' Duration='" + dPIn + "'/>" +
+                "        <DoubleAnimation Storyboard.TargetName='ps' Storyboard.TargetProperty='Opacity' To='0.12' Duration='" + dPIn + "'/>" +
                 "      </Storyboard></BeginStoryboard></Trigger.EnterActions>" +
                 "      <Trigger.ExitActions><BeginStoryboard><Storyboard>" +
-                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleX' To='1' Duration='0:0:0.32'><DoubleAnimation.EasingFunction><BackEase EasingMode='EaseOut' Amplitude='0.45'/></DoubleAnimation.EasingFunction></DoubleAnimation>" +
-                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleY' To='1' Duration='0:0:0.32'><DoubleAnimation.EasingFunction><BackEase EasingMode='EaseOut' Amplitude='0.45'/></DoubleAnimation.EasingFunction></DoubleAnimation>" +
-                "        <DoubleAnimation Storyboard.TargetName='tr' Storyboard.TargetProperty='Y' To='0' Duration='0:0:0.26'/>" +
-                "        <DoubleAnimation Storyboard.TargetName='ps' Storyboard.TargetProperty='Opacity' To='0' Duration='0:0:0.20'/>" +
+                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleX' To='1' Duration='" + dPOut + "'>" + springXml + "</DoubleAnimation>" +
+                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleY' To='1' Duration='" + dPOut + "'>" + springXml + "</DoubleAnimation>" +
+                "        <DoubleAnimation Storyboard.TargetName='tr' Storyboard.TargetProperty='Y' To='0' Duration='" + dPOutY + "'/>" +
+                "        <DoubleAnimation Storyboard.TargetName='ps' Storyboard.TargetProperty='Opacity' To='0' Duration='" + dPOutOp + "'/>" +
                 "      </Storyboard></BeginStoryboard></Trigger.ExitActions>" +
                 "    </Trigger>" +
                 "    <Trigger Property='IsKeyboardFocused' Value='True'>" +
@@ -390,6 +435,11 @@ namespace PulseDrop
             string r = radius.ToString(CultureInfo.InvariantCulture);
             string hl = theme.IsDark ? "#1CFFFFFF" : "#14000000";
             string fgHover = ToHex(theme.Text);
+            string diIn = XamlDur(140);
+            string diOut = XamlDur(220);
+            string diPIn = XamlDur(75);
+            string diPOut = XamlDur(280);
+            string diSpring = SpringEaseXml(0.45);
             string xaml =
                 "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' " +
                 "xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='Button'>" +
@@ -402,17 +452,17 @@ namespace PulseDrop
                 "  <ControlTemplate.Triggers>" +
                 "    <Trigger Property='IsMouseOver' Value='True'>" +
                 "      <Setter Property='Foreground' Value='" + fgHover + "'/>" +
-                "      <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName='hl' Storyboard.TargetProperty='Opacity' To='1' Duration='0:0:0.14'/></Storyboard></BeginStoryboard></Trigger.EnterActions>" +
-                "      <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName='hl' Storyboard.TargetProperty='Opacity' To='0' Duration='0:0:0.22'/></Storyboard></BeginStoryboard></Trigger.ExitActions>" +
+                "      <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName='hl' Storyboard.TargetProperty='Opacity' To='1' Duration='" + diIn + "'/></Storyboard></BeginStoryboard></Trigger.EnterActions>" +
+                "      <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName='hl' Storyboard.TargetProperty='Opacity' To='0' Duration='" + diOut + "'/></Storyboard></BeginStoryboard></Trigger.ExitActions>" +
                 "    </Trigger>" +
                 "    <Trigger Property='IsPressed' Value='True'>" +
                 "      <Trigger.EnterActions><BeginStoryboard><Storyboard>" +
-                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleX' To='0.90' Duration='0:0:0.075'/>" +
-                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleY' To='0.90' Duration='0:0:0.075'/>" +
+                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleX' To='0.90' Duration='" + diPIn + "'/>" +
+                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleY' To='0.90' Duration='" + diPIn + "'/>" +
                 "      </Storyboard></BeginStoryboard></Trigger.EnterActions>" +
                 "      <Trigger.ExitActions><BeginStoryboard><Storyboard>" +
-                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleX' To='1' Duration='0:0:0.28'><DoubleAnimation.EasingFunction><BackEase EasingMode='EaseOut' Amplitude='0.45'/></DoubleAnimation.EasingFunction></DoubleAnimation>" +
-                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleY' To='1' Duration='0:0:0.28'><DoubleAnimation.EasingFunction><BackEase EasingMode='EaseOut' Amplitude='0.45'/></DoubleAnimation.EasingFunction></DoubleAnimation>" +
+                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleX' To='1' Duration='" + diPOut + "'>" + diSpring + "</DoubleAnimation>" +
+                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleY' To='1' Duration='" + diPOut + "'>" + diSpring + "</DoubleAnimation>" +
                 "      </Storyboard></BeginStoryboard></Trigger.ExitActions>" +
                 "    </Trigger>" +
                 "  </ControlTemplate.Triggers>" +
@@ -633,6 +683,7 @@ namespace PulseDrop
         public class GlassSwitchControl
         {
             public Grid Root;
+            public TextBlock LabelText;
             public bool IsChecked;
             private Border _track;
             private TranslateTransform _knobSlide;
@@ -658,11 +709,13 @@ namespace PulseDrop
                 TextBlock tb = new TextBlock
                 {
                     Text = label,
+                    Tag = "text",
                     FontSize = 12.6,
                     Foreground = new SolidColorBrush(theme.Text),
                     VerticalAlignment = VerticalAlignment.Center,
                     TextWrapping = TextWrapping.Wrap
                 };
+                LabelText = tb;
                 Grid.SetColumn(tb, 0);
                 Root.Children.Add(tb);
 

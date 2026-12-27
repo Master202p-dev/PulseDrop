@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$Version = "1.3.0",
+    [string]$Version = "1.3.1",
     [switch]$CaptureScreenshots
 )
 
@@ -83,14 +83,14 @@ $manifestObj = [ordered]@{
     installerSize = 0
     installerSha256 = ""
     notes = @(
-        "Стеклянные кнопки окна 28×28 px справа, переключатель языка перенесён в «Настройки» и определяется автоматически при первом запуске",
-        "Разблокирована частота ≥ 144 FPS и добавлена пружинная физика перетаскивания окна Spring Follow (0% CPU в покое)",
-        "Полная тактильная реакция кнопок с бликом за курсором и обновлённый установщик PulseDropSetup.exe"
+        "Установщик PulseDropSetup.exe: переключение RU | EN не сбрасывает прогресс установки и не теряет введённый путь; карточки языка поддерживают клавиатуру (Tab / Enter) и захват мыши",
+        "Учтён режим «Уменьшить движение» во всех XAML-шаблонах кнопок, плавные 160 мс цветовые переходы и мягкое свечение у стеклянных кнопок окна, восстановление размера при потягивании развёрнутой шапки",
+        "Очищен главный экран от дублирующих входов в «Инструкцию»; на сайте добавлены EN-скриншоты для всех вкладок и живой перевод очереди демо"
     )
     notes_en = @(
-        "28×28 px Glass Circle window controls on the right; language switcher moved into Settings with first-run auto-detection",
-        "Unlocked ≥ 144 FPS animation rate and added Spring Follow window drag physics (0% idle CPU)",
-        "Full tactile button response with pointer spotlight glare and redesigned PulseDropSetup.exe"
+        "PulseDropSetup.exe: RU | EN switching preserves live install progress and typed folder path; language cards add mouse capture and Tab/Enter/Space keyboard support",
+        "Reduced Motion applied to all XAML button templates, smooth 160ms color transitions with soft hover glow on Glass Circles, and drag-to-restore on maximized titlebar",
+        "Removed duplicate Guide entries from the main window; website now includes EN screenshots for every tab and live demo queue translation"
     )
     files = @(
         [ordered]@{

@@ -79,6 +79,8 @@ namespace PulseDrop
         private readonly Stopwatch _sw = new Stopwatch();
         private IntPtr _hwnd;
         private bool _dragging;
+        private bool _pendingRestore;
+        private POINT _restoreStartPt;
         private bool _loopActive;
         private double _x, _y, _vx, _vy, _tx, _ty, _offX, _offY, _lastSec;
 
@@ -88,10 +90,11 @@ namespace PulseDrop
             _dragHandle = dragHandle;
             _onDoubleClick = onDoubleClick;
             _win.SourceInitialized += delegate { _hwnd = new WindowInteropHelper(_win).Handle; };
+            _win.Closed += delegate { _dragging = false; _pendingRestore = false; StopLoop(); };
             _dragHandle.MouseLeftButtonDown += OnDown;
             _dragHandle.MouseMove += OnMove;
             _dragHandle.MouseLeftButtonUp += OnUp;
-            _dragHandle.LostMouseCapture += delegate { _dragging = false; };
+            _dragHandle.LostMouseCapture += delegate { _dragging = false; _pendingRestore = false; };
         }
 
         private void OnDown(object sender, MouseButtonEventArgs e)
@@ -102,16 +105,23 @@ namespace PulseDrop
                 return;
             }
             if (e.LeftButton != MouseButtonState.Pressed) return;
-            if (_win.WindowState == WindowState.Maximized) return;
+            if (_hwnd == IntPtr.Zero) _hwnd = new WindowInteropHelper(_win).Handle;
+            POINT pt;
+            RECT rc;
+            if (!GetCursorPos(out pt) || !GetWindowRect(_hwnd, out rc)) return;
+
+            if (_win.WindowState == WindowState.Maximized)
+            {
+                _pendingRestore = true;
+                _restoreStartPt = pt;
+                _dragHandle.CaptureMouse();
+                return;
+            }
             if (!SystemParameters.ClientAreaAnimation)
             {
                 try { _win.DragMove(); } catch { }
                 return;
             }
-            if (_hwnd == IntPtr.Zero) _hwnd = new WindowInteropHelper(_win).Handle;
-            POINT pt;
-            RECT rc;
-            if (!GetCursorPos(out pt) || !GetWindowRect(_hwnd, out rc)) return;
 
             _x = _tx = rc.Left;
             _y = _ty = rc.Top;
@@ -125,6 +135,50 @@ namespace PulseDrop
 
         private void OnMove(object sender, MouseEventArgs e)
         {
+            if (_pendingRestore)
+            {
+                if (e.LeftButton != MouseButtonState.Pressed)
+                {
+                    _pendingRestore = false;
+                    if (_dragHandle.IsMouseCaptured) _dragHandle.ReleaseMouseCapture();
+                    return;
+                }
+                POINT cur;
+                if (!GetCursorPos(out cur)) return;
+                if (Math.Abs(cur.X - _restoreStartPt.X) < 6 && Math.Abs(cur.Y - _restoreStartPt.Y) < 6) return;
+
+                _pendingRestore = false;
+                RECT maxRc;
+                GetWindowRect(_hwnd, out maxRc);
+                double maxW = Math.Max(1.0, maxRc.Right - maxRc.Left);
+                double ratio = Math.Max(0.1, Math.Min(0.9, (cur.X - maxRc.Left) / maxW));
+
+                _win.WindowState = WindowState.Normal;
+                RECT normRc;
+                if (!GetWindowRect(_hwnd, out normRc)) return;
+                double normW = Math.Max(1.0, normRc.Right - normRc.Left);
+                double newOffX = normW * ratio;
+                double newOffY = Math.Min(42.0, Math.Max(12.0, cur.Y - maxRc.Top));
+                double targetLeft = cur.X - newOffX;
+                double targetTop = cur.Y - newOffY;
+                SetWindowPos(_hwnd, IntPtr.Zero, (int)Math.Round(targetLeft), (int)Math.Round(targetTop), 0, 0,
+                    SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+
+                if (!SystemParameters.ClientAreaAnimation)
+                {
+                    if (_dragHandle.IsMouseCaptured) _dragHandle.ReleaseMouseCapture();
+                    try { _win.DragMove(); } catch { }
+                    return;
+                }
+                _x = _tx = targetLeft;
+                _y = _ty = targetTop;
+                _vx = _vy = 0;
+                _offX = newOffX;
+                _offY = newOffY;
+                _dragging = true;
+                StartLoop();
+                return;
+            }
             if (!_dragging) return;
             POINT pt;
             if (GetCursorPos(out pt))
@@ -136,7 +190,12 @@ namespace PulseDrop
 
         private void OnUp(object sender, MouseButtonEventArgs e)
         {
-            if (!_dragging) return;
+            _pendingRestore = false;
+            if (!_dragging)
+            {
+                if (_dragHandle.IsMouseCaptured) _dragHandle.ReleaseMouseCapture();
+                return;
+            }
             _dragging = false;
             if (_dragHandle.IsMouseCaptured) _dragHandle.ReleaseMouseCapture();
         }

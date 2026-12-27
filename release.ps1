@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$Version = "1.3.0",
+    [string]$Version = "1.3.1",
     [string]$RepoOwner = "Master202p-dev",
     [string]$RepoName = "PulseDrop",
     [switch]$SkipBuild
@@ -57,8 +57,11 @@ $relFiles = @(
     "docs/assets/preview-app.png",
     "docs/assets/preview-app-en.png",
     "docs/assets/preview-guide.png",
+    "docs/assets/preview-guide-en.png",
     "docs/assets/preview-tools.png",
-    "docs/assets/preview-settings.png"
+    "docs/assets/preview-tools-en.png",
+    "docs/assets/preview-settings.png",
+    "docs/assets/preview-settings-en.png"
 )
 
 # 3. Privacy check on all text files before publishing (skip self-check for patterns list)
@@ -172,22 +175,22 @@ Write-Host "[release] Configured GitHub Pages (/docs)."
 $notesTmp = Join-Path $env:TEMP "pd_notes.md"
 $notes = @"
 ### Русский
-**PulseDrop v$Version** — пружинная физика 144+ FPS, стеклянные кнопки окна и обновлённый установщик.
-- **Стеклянные кнопки окна (`28×28 px`) справа**: векторные глифы, цветная подсветка при наведении, пружинное нажатие и затухание неактивного окна
-- **Чистый заголовок и автоопределение языка**: переключатель `Русский | English` перенесён в «Настройки» с мгновенным переводом открытого окна и автоопределением при первом запуске
-- **Пружинная физика ≥ 144 FPS (`Spring Follow`)**: разблокировка высокой частоты кадров, плавное перетаскивание окна с 0% CPU в покое и пятифазная тактильная реакция кнопок с бликом за курсором
-- **Обновлённый `PulseDropSetup.exe`**: стеклянные карточки выбора языка, синхронизированные с компактным переключателем `RU | EN` в шапке
+**PulseDrop v$Version** — полировка анимаций, доступности, установщика, главного экрана и сайта.
+- **Установщик `PulseDropSetup.exe`**: переключение `RU | EN` во время установки больше не сбрасывает прогресс и не теряет введённый путь; карточки языка поддерживают захват мыши и клавиатуру (`Tab / Enter / Space`)
+- **Анимации и физика окна**: учтён системный режим «Уменьшить движение» во всех XAML-шаблонах кнопок; плавные `160 мс` цветовые переходы и мягкое свечение у стеклянных кнопок окна; остановка цикла перетаскивания на закрытии и восстановление размера при потягивании развёрнутой шапки
+- **Чище главный экран**: убраны дублирующие входы в «Инструкцию» (боковой ярлык и нижний бейдж), остались аккуратные пункты в верхнем меню и центре
+- **Сайт и журнал релизов**: английские скриншоты для всех вкладок (`Main Window`, `Settings`, `Guide`, `Dependencies`), живой перевод очереди демо, очистка таймеров при сбросе и быстром переключении версий, исправлена опечатка «офлайн-пакет»
 
 🌐 [Сайт и журнал обновлений](https://master202p-dev.github.io/$RepoName/) · 📋 [CHANGELOG](https://github.com/$RepoOwner/$RepoName/blob/main/CHANGELOG.md)
 
 ---
 
 ### English
-**PulseDrop v$Version** — 144+ FPS spring physics, Glass Circle window controls & redesigned installer.
-- **`28×28 px` Glass Circle controls on the right**: vector glyphs, colored hover glow, spring press feedback & inactive window dimming
-- **Cleaner header & first-run language detection**: `Русский | English` moved into Settings with instant live re-translation and automatic system language detection
-- **≥ 144 FPS spring physics (`Spring Follow`)**: unlocked monitor refresh rate, smooth window dragging with 0% idle CPU & five-phase tactile buttons with pointer spotlight glare
-- **Redesigned `PulseDropSetup.exe`**: large glass language cards synced 2-way with a compact header `RU | EN` switch
+**PulseDrop v$Version** — motion polish, accessibility fixes, cleaner main window & website upgrades.
+- **`PulseDropSetup.exe`**: switching `RU | EN` during install no longer resets progress or overwrites typed paths; language cards add mouse capture and keyboard navigation (`Tab / Enter / Space`)
+- **Animations & window physics**: Reduced Motion now applies inside all XAML button templates; smooth `160ms` color transitions and soft hover glow halo on Glass Circles; drag loop stops on window close and maximized titlebars support drag-to-restore
+- **Cleaner main window**: removed duplicate Guide entries (right edge pull tab and bottom status badge)
+- **Website & changelog**: added English screenshots for every tab (`Main Window`, `Settings`, `Guide`, `Dependencies`), live demo queue translation, timer cleanup on demo reset and rapid version switching
 
 🌐 [Website & Changelog](https://master202p-dev.github.io/$RepoName/?lang=en) · 📋 [CHANGELOG](https://github.com/$RepoOwner/$RepoName/blob/main/CHANGELOG.en.md)
 "@
