@@ -2,6 +2,17 @@
 
 # PulseDrop Changelog
 
+## [1.2.0] — 2026-12-27
+### Added & Improved
+- Complete **Settings**, options popover, console, and guide drawer redesign per macOS guide (`src/UiPrimitives.cs`):
+  - **Custom dark-glass `ComboBox`es** with vector chevron & dark rounded dropdown (eliminated harsh white Win32 dropdowns).
+  - **Animated iOS-style pill toggle switches** (`#30D158`) replacing default square white `CheckBox`es.
+  - **Rounded glass `TextBox` inputs**, concentric radii (`18 / 12 / 10 / 9`), and top specular glass rims.
+  - All 5 Settings switches now fit cleanly without scrolling.
+- Eliminated bright double gray DWM window border (`GlassFrameThickness = 0`, `DWMWA_BORDER_COLOR`).
+- Upgraded vector macOS traffic-light dots: group-hover vector glyphs, tactile press feedback, and inactive gray dimming.
+- Interruptible spring animations (button press 80ms / release 360ms spring, sheet modal 290ms spring / close 145ms ease-in), tabular numerals for live counters, horizontal error shake on invalid URL, and `ClientAreaAnimation` (Reduced Motion) support.
+
 ## [1.1.1] — 2026-12-26
 ### Fixed & Improved
 - Fixed file-lock error (`process cannot access the file`) while downloading `FFmpeg` / `Deno` / `yt-dlp`: unique temp `.part` filenames, single-flight install guard, and antivirus-safe retries.

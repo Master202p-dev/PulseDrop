@@ -232,6 +232,7 @@
     <section class="showcase">
       <div class="tab-bar">
         <button class="tab-btn active" id="shot-tab-main" onclick="setShot('main')">Главное окно</button>
+        <button class="tab-btn" id="shot-tab-settings" onclick="setShot('settings')">Настройки macOS</button>
         <button class="tab-btn" id="shot-tab-guide" onclick="setShot('guide')">Вылазящая инструкция</button>
         <button class="tab-btn" id="shot-tab-tools" onclick="setShot('tools')">Поиск компонентов</button>
       </div>
@@ -269,16 +270,30 @@
 
   <script>
     const FALLBACK_MANIFEST = {
-      app: "PulseDrop", version: "1.1.1", released: "2026-12-26",
-      installerUrl: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.1.1/PulseDropSetup.exe",
-      installerSize: 626688,
+      app: "PulseDrop", version: "1.2.0", released: "2026-12-27",
+      installerUrl: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.2.0/PulseDropSetup.exe",
+      installerSize: 647168,
       installerSha256: "",
-      files: [{ name: "PulseDrop.exe", url: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.1.1/PulseDrop.exe", size: 443904 }]
+      files: [{ name: "PulseDrop.exe", url: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.2.0/PulseDrop.exe", size: 463872 }]
     };
 
     const FALLBACK_VLOG = [
       {
-        version: "1.1.1", date: "2026-12-26", latest: true,
+        version: "1.2.0", date: "2026-12-27", latest: true,
+        title: "Редизайн настроек в стиле macOS, чистые края окна и живые анимации",
+        title_en: "macOS Settings Redesign, Clean Window Edges & Spring Controls",
+        categories: ["design", "fix", "perf"],
+        releaseUrl: "https://github.com/Master202p-dev/PulseDrop/releases/tag/v1.2.0",
+        downloadUrl: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.2.0/PulseDropSetup.exe",
+        story: "Полностью переработали окно настроек и модалки по гайду Apple/macOS: тёмное стекло, анимированные iOS-переключатели, верхний блик и чистая рамка DWM.",
+        story_en: "Redesigned Settings and all modals per macOS guide: dark-glass ComboBoxes, animated iOS pill switches, specular rims & clean DWM window border.",
+        highlights: [
+          { type: "new", text: "Кастомные стеклянные ComboBox, iOS-переключатели и скруглённые поля ввода", text_en: "Custom dark-glass ComboBoxes, iOS switches & rounded glass inputs" },
+          { type: "fix", text: "Убрана двойная серая рамка DWM и обновлены векторные кнопки-«светофор» macOS", text_en: "Removed double DWM border & upgraded vector macOS traffic lights" }
+        ]
+      },
+      {
+        version: "1.1.1", date: "2026-12-26", latest: false,
         title: "Фикс блокировки файлов, чистые края окна и 60/120 FPS анимации",
         title_en: "File-Lock Fix, Clean Window Edges & 60/120 FPS GPU Animations",
         categories: ["fix", "perf", "design"],
@@ -328,7 +343,7 @@
         heroTitle: "Загрузка видео,<br/>которой приятно пользоваться",
         heroSub: "Нативное C# / WPF приложение с тёмным стеклом, плавными анимациями, интерактивной вылазящей инструкцией, современным выбором папки и 1-клик установкой yt-dlp и FFmpeg.",
         ctaDl: "Скачать PulseDropSetup.exe", ctaPortable: "Портативный .exe",
-        shotMain: "Главное окно", shotGuide: "Вылазящая инструкция", shotTools: "Поиск компонентов",
+        shotMain: "Главное окно", shotSettings: "Настройки macOS", shotGuide: "Вылазящая инструкция", shotTools: "Поиск компонентов",
         featTitle: "Всё нужное — в лёгком нативном окне",
         featSub: "Никакого тяжёлого Electron и ручной настройки PATH. Работает из коробки у вас и ваших друзей.",
         vlogTitle: "Влог обновлений", vlogSub: "Полная история релизов PulseDrop с прямыми ссылками на скачивание.",
@@ -349,7 +364,7 @@
         heroTitle: "Video downloading<br/>crafted to feel effortless",
         heroSub: "Native C# / WPF desktop app with dark glass visuals, smooth animations, an interactive pop-up guide, modern folder presets, and 1-click yt-dlp & FFmpeg setup.",
         ctaDl: "Download PulseDropSetup.exe", ctaPortable: "Portable .exe",
-        shotMain: "Main Window", shotGuide: "Pop-up Guide", shotTools: "Components Scanner",
+        shotMain: "Main Window", shotSettings: "macOS Settings", shotGuide: "Pop-up Guide", shotTools: "Components Scanner",
         featTitle: "Everything you need, feather-light & native",
         featSub: "No bloated Electron and no manual PATH tweaks. Works out of the box on any Windows 10/11 PC.",
         vlogTitle: "Release Devlog", vlogSub: "Full history of PulseDrop releases with direct downloads.",
@@ -391,6 +406,7 @@
       document.getElementById("cta-dl").textContent = c.ctaDl;
       document.getElementById("cta-portable").textContent = c.ctaPortable;
       document.getElementById("shot-tab-main").textContent = c.shotMain;
+      document.getElementById("shot-tab-settings").textContent = c.shotSettings;
       document.getElementById("shot-tab-guide").textContent = c.shotGuide;
       document.getElementById("shot-tab-tools").textContent = c.shotTools;
       document.getElementById("feat-title").textContent = c.featTitle;
@@ -419,7 +435,7 @@
       };
 
       const img = document.getElementById("preview-img");
-      img.src = shot === "guide" ? "assets/preview-guide.png" : shot === "tools" ? "assets/preview-tools.png" : (lang === "en" ? "assets/preview-app-en.png" : "assets/preview-app.png");
+      img.src = shot === "guide" ? "assets/preview-guide.png" : shot === "tools" ? "assets/preview-tools.png" : shot === "settings" ? "assets/preview-settings.png" : (lang === "en" ? "assets/preview-app-en.png" : "assets/preview-app.png");
 
       const fg = document.getElementById("features-grid");
       fg.innerHTML = c.features.map(([ico, t, d]) =>
@@ -464,6 +480,7 @@
     function setShot(s) {
       shot = s;
       document.getElementById("shot-tab-main").classList.toggle("active", s === "main");
+      document.getElementById("shot-tab-settings").classList.toggle("active", s === "settings");
       document.getElementById("shot-tab-guide").classList.toggle("active", s === "guide");
       document.getElementById("shot-tab-tools").classList.toggle("active", s === "tools");
       applyUI();

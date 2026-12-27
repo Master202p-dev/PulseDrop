@@ -17,8 +17,8 @@ using System.Windows.Media.Effects;
 [assembly: AssemblyDescription("Smart open-source installer and updater for PulseDrop")]
 [assembly: AssemblyCompany("Master202p")]
 [assembly: AssemblyProduct("PulseDrop")]
-[assembly: AssemblyVersion("1.1.1.0")]
-[assembly: AssemblyFileVersion("1.1.1.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 
 namespace PulseDrop
 {

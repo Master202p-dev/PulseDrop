@@ -143,7 +143,6 @@ namespace PulseDrop
         private Grid _consoleView;
         private ScrollViewer _consoleScroll;
         private StackPanel _consolePanel;
-        private CheckBox _consoleAutoScroll;
         private StackPanel _chipsPanel;
 
         // View tabs
@@ -200,7 +199,13 @@ namespace PulseDrop
         private TextBlock _drawerIntro;
         private StackPanel _stepsPanel;
         private StackPanel _faqPanel;
-        private CheckBox _chkShowPopupStartup;
+        private MacUi.MacSwitchControl _chkShowPopupStartup;
+        private MacUi.MacSwitchControl _consoleAutoScrollSwitch;
+        private Border _tlRed;
+        private Border _tlYellow;
+        private Border _tlGreen;
+        private List<UIElement> _tlGlyphs = new List<UIElement>();
+        private SolidColorBrush _tlGrayBrush = new SolidColorBrush(Color.FromRgb(78, 78, 86));
         private Border _spotlightRing;
         private Border _modalOverlay;
         private Border _modalCard;
@@ -245,6 +250,8 @@ namespace PulseDrop
             RenderFeeds();
 
             SourceInitialized += delegate { DwmHelper.ApplyNativeRoundedCorners(this, _theme.IsDark); };
+            Activated += delegate { UpdateTrafficLightActiveState(true); };
+            Deactivated += delegate { UpdateTrafficLightActiveState(false); };
             StateChanged += OnWindowStateChanged;
             Loaded += OnMainLoaded;
             Closing += OnMainClosing;
@@ -467,11 +474,11 @@ namespace PulseDrop
             _modalCard = new Border();
             _modalCard.HorizontalAlignment = HorizontalAlignment.Center;
             _modalCard.VerticalAlignment = VerticalAlignment.Center;
-            _modalCard.CornerRadius = new CornerRadius(14);
+            _modalCard.CornerRadius = new CornerRadius(18);
             _modalCard.BorderThickness = new Thickness(1);
-            _modalCard.MaxWidth = 700;
+            _modalCard.MaxWidth = 720;
             _modalCard.MinWidth = 420;
-            _modalCard.MaxHeight = 640;
+            _modalCard.MaxHeight = 720;
             _modalOverlay.Child = _modalCard;
             _rootOverlayHost.Children.Add(_modalOverlay);
 
@@ -648,40 +655,92 @@ namespace PulseDrop
 
         private StackPanel BuildTrafficLights()
         {
-            StackPanel sp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            sp.Children.Add(MakeTrafficDot(Color.FromRgb(255, 95, 86), "×", delegate { Close(); }));
-            sp.Children.Add(MakeTrafficDot(Color.FromRgb(255, 189, 46), "–", delegate { WindowState = WindowState.Minimized; }));
-            sp.Children.Add(MakeTrafficDot(Color.FromRgb(39, 201, 63), "+", delegate { ToggleMaximize(); }));
+            StackPanel sp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Background = Brushes.Transparent };
+            _tlGlyphs.Clear();
+            _tlRed = MakeTrafficDot(Color.FromRgb(255, 95, 87), Color.FromRgb(224, 68, 62), "M 0 0 L 5 5 M 5 0 L 0 5", delegate { Close(); });
+            _tlYellow = MakeTrafficDot(Color.FromRgb(254, 188, 46), Color.FromRgb(222, 161, 35), "M 0 2.5 L 5.5 2.5", delegate { WindowState = WindowState.Minimized; });
+            _tlGreen = MakeTrafficDot(Color.FromRgb(40, 200, 64), Color.FromRgb(26, 171, 41), "M 0 2.5 L 5 2.5 M 2.5 0 L 2.5 5", delegate { ToggleMaximize(); });
+            sp.Children.Add(_tlRed);
+            sp.Children.Add(_tlYellow);
+            sp.Children.Add(_tlGreen);
+
+            sp.MouseEnter += delegate
+            {
+                foreach (UIElement g in _tlGlyphs)
+                    g.BeginAnimation(OpacityProperty, MacUi.MakeEase(null, 0.85, 120));
+            };
+            sp.MouseLeave += delegate
+            {
+                foreach (UIElement g in _tlGlyphs)
+                    g.BeginAnimation(OpacityProperty, MacUi.MakeEase(null, 0.0, 140));
+            };
             return sp;
         }
 
-        private Border MakeTrafficDot(Color c, string glyph, Action onClick)
+        private Border MakeTrafficDot(Color fill, Color rim, string vectorData, Action onClick)
         {
             Border dot = new Border
             {
-                Width = 12,
-                Height = 12,
-                CornerRadius = new CornerRadius(6),
-                Background = new SolidColorBrush(c),
-                Margin = new Thickness(0, 0, 7, 0),
-                Cursor = Cursors.Hand
+                Width = 12.5,
+                Height = 12.5,
+                CornerRadius = new CornerRadius(6.25),
+                BorderThickness = new Thickness(0.7),
+                BorderBrush = new SolidColorBrush(rim),
+                Background = new SolidColorBrush(fill),
+                Margin = new Thickness(0, 0, 8, 0),
+                Cursor = Cursors.Hand,
+                Tag = fill,
+                RenderTransformOrigin = new Point(0.5, 0.5),
+                RenderTransform = new ScaleTransform(1, 1)
             };
-            TextBlock tb = new TextBlock
+            System.Windows.Shapes.Path glyph = new System.Windows.Shapes.Path
             {
-                Text = glyph,
-                FontSize = 8.5,
-                FontWeight = FontWeights.Bold,
-                Foreground = new SolidColorBrush(Color.FromArgb(200, 40, 10, 10)),
+                Data = Geometry.Parse(vectorData),
+                Stroke = new SolidColorBrush(Color.FromRgb(64, 18, 12)),
+                StrokeThickness = 1.25,
+                StrokeStartLineCap = PenLineCap.Round,
+                StrokeEndLineCap = PenLineCap.Round,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, -1, 0, 0),
                 Opacity = 0
             };
-            dot.Child = tb;
-            dot.MouseEnter += delegate { tb.Opacity = 1; };
-            dot.MouseLeave += delegate { tb.Opacity = 0; };
-            dot.MouseLeftButtonUp += delegate { onClick(); };
+            dot.Child = glyph;
+            _tlGlyphs.Add(glyph);
+
+            dot.MouseLeftButtonDown += delegate (object s, MouseButtonEventArgs e)
+            {
+                e.Handled = true;
+                ScaleTransform sc = (ScaleTransform)dot.RenderTransform;
+                sc.BeginAnimation(ScaleTransform.ScaleXProperty, MacUi.MakeEase(null, 0.88, 70));
+                sc.BeginAnimation(ScaleTransform.ScaleYProperty, MacUi.MakeEase(null, 0.88, 70));
+            };
+            dot.MouseLeftButtonUp += delegate (object s, MouseButtonEventArgs e)
+            {
+                e.Handled = true;
+                ScaleTransform sc = (ScaleTransform)dot.RenderTransform;
+                sc.BeginAnimation(ScaleTransform.ScaleXProperty, MacUi.MakeSpring(null, 1.0, 260, 0.4));
+                sc.BeginAnimation(ScaleTransform.ScaleYProperty, MacUi.MakeSpring(null, 1.0, 260, 0.4));
+                onClick();
+            };
+            dot.MouseLeave += delegate
+            {
+                ScaleTransform sc = (ScaleTransform)dot.RenderTransform;
+                sc.BeginAnimation(ScaleTransform.ScaleXProperty, MacUi.MakeEase(null, 1.0, 140));
+                sc.BeginAnimation(ScaleTransform.ScaleYProperty, MacUi.MakeEase(null, 1.0, 140));
+            };
             return dot;
+        }
+
+        private void UpdateTrafficLightActiveState(bool active)
+        {
+            Border[] dots = new Border[] { _tlRed, _tlYellow, _tlGreen };
+            foreach (Border d in dots)
+            {
+                if (d == null) continue;
+                Color c = (Color)d.Tag;
+                d.Background = active ? new SolidColorBrush(c) : _tlGrayBrush;
+                d.BorderBrush = active ? new SolidColorBrush(Color.FromArgb(140, (byte)(c.R * 0.8), (byte)(c.G * 0.8), (byte)(c.B * 0.8))) : new SolidColorBrush(Color.FromArgb(80, 0, 0, 0));
+            }
         }
 
         private Border BuildLangSwitcher()
@@ -1119,15 +1178,8 @@ namespace PulseDrop
                 Visibility = Visibility.Collapsed
             };
             StackPanel sp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            _filterInput = new TextBox
-            {
-                Width = 300,
-                Height = 30,
-                FontSize = 12.5,
-                Padding = new Thickness(9, 4, 9, 4),
-                VerticalContentAlignment = VerticalAlignment.Center,
-                BorderThickness = new Thickness(1)
-            };
+            _filterInput = MacUi.MakeGlassTextBox("", _theme, 32);
+            _filterInput.Width = 300;
             _filterInput.TextChanged += delegate
             {
                 _filterText = _filterInput.Text ?? "";
@@ -1232,16 +1284,11 @@ namespace PulseDrop
             DockPanel.SetDock(clrLog, Dock.Right);
             cHead.Children.Add(clrLog);
 
-            _consoleAutoScroll = new CheckBox
-            {
-                Content = Loc.T("Автопрокрутка", "Auto-scroll"),
-                IsChecked = true,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 12, 0),
-                Foreground = new SolidColorBrush(_theme.TextMuted)
-            };
-            DockPanel.SetDock(_consoleAutoScroll, Dock.Right);
-            cHead.Children.Add(_consoleAutoScroll);
+            _consoleAutoScrollSwitch = new MacUi.MacSwitchControl(Loc.T("Автопрокрутка", "Auto-scroll"), true, _theme, Color.FromRgb(48, 209, 88), null);
+            _consoleAutoScrollSwitch.Root.Margin = new Thickness(0, 0, 14, 0);
+            _consoleAutoScrollSwitch.Root.VerticalAlignment = VerticalAlignment.Center;
+            DockPanel.SetDock(_consoleAutoScrollSwitch.Root, Dock.Right);
+            cHead.Children.Add(_consoleAutoScrollSwitch.Root);
 
             TextBlock cTitle = new TextBlock { Text = Loc.T("Консоль yt-dlp", "yt-dlp Console"), FontWeight = FontWeights.SemiBold, FontSize = 14, VerticalAlignment = VerticalAlignment.Center };
             cTitle.Tag = "text";
@@ -1400,6 +1447,9 @@ namespace PulseDrop
             _statActive = new TextBlock { FontSize = 11, Margin = new Thickness(0, 0, 10, 0) };
             _statDone = new TextBlock { FontSize = 11, Margin = new Thickness(0, 0, 10, 0) };
             _statErr = new TextBlock { FontSize = 11, Visibility = Visibility.Collapsed };
+            System.Windows.Documents.Typography.SetNumeralAlignment(_statActive, FontNumeralAlignment.Tabular);
+            System.Windows.Documents.Typography.SetNumeralAlignment(_statDone, FontNumeralAlignment.Tabular);
+            System.Windows.Documents.Typography.SetNumeralAlignment(_statErr, FontNumeralAlignment.Tabular);
             left.Children.Add(_statActive);
             left.Children.Add(_statDone);
             left.Children.Add(_statErr);

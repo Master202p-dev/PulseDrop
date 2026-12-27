@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$Version = "1.1.1",
+    [string]$Version = "1.2.0",
     [string]$RepoOwner = "Master202p-dev",
     [string]$RepoName = "PulseDrop",
     [switch]$SkipBuild
@@ -37,6 +37,7 @@ $relFiles = @(
     "src/Models.cs",
     "src/Storage.cs",
     "src/DwmHelper.cs",
+    "src/UiPrimitives.cs",
     "src/NativeDialogs.cs",
     "src/ToolLocator.cs",
     "src/FeedsService.cs",
@@ -54,7 +55,8 @@ $relFiles = @(
     "docs/assets/preview-app.png",
     "docs/assets/preview-app-en.png",
     "docs/assets/preview-guide.png",
-    "docs/assets/preview-tools.png"
+    "docs/assets/preview-tools.png",
+    "docs/assets/preview-settings.png"
 )
 
 # 3. Privacy check on all text files before publishing (skip self-check for patterns list)
@@ -168,20 +170,20 @@ Write-Host "[release] Configured GitHub Pages (/docs)."
 $notesTmp = Join-Path $env:TEMP "pd_notes.md"
 $notes = @"
 ### Русский
-**PulseDrop v$Version** — срочный патч стабильности и производительности.
-- Исправлена ошибка **`«Процесс не может получить доступ к файлу»`** при скачивании `FFmpeg` / `Deno` / `yt-dlp`: уникальные временные `.part` файлы, блокировка повторного запуска и автоповторы при проверке Windows Defender
-- Полный переход на **аппаратный GPU `WindowChrome` + нативные скруглённые углы DWM Windows 11**: убраны видимые края/обрезанные тени и треугольник ресайза
-- Мгновенный запуск окна без задержки и **плавные 60/120 FPS анимации** без тормозов программного блюра
+**PulseDrop v$Version** — редизайн настроек, рамок и анимаций по стандартам Apple/macOS.
+- **Полный редизайн «Настроек» и всех модальных окон**: кастомные тёмно-стеклянные `ComboBox` (без белых Win32-списков), iOS-переключатели со скользящим кружком (`#30D158`), скруглённые стеклянные поля ввода, концентрические радиусы и верхний световой блик (specular rim)
+- **Чистые края окна и светофор macOS**: убрана двойная светло-серая рамка DWM (`GlassFrameThickness = 0` + `DWMWA_BORDER_COLOR`), обновлены векторные кнопки-«светофор» с групповым проявлением глифов и неактивным серым режимом
+- **Пружинные прерываемые анимации 60/120 FPS**: сжатие/пружина кнопок, sheet-модалки, потряхивание при ошибке URL, табличные цифры в живых счётчиках и поддержка `ClientAreaAnimation`
 
 🌐 [Сайт и влог обновлений](https://master202p-dev.github.io/$RepoName/) · 📋 [CHANGELOG](https://github.com/$RepoOwner/$RepoName/blob/main/CHANGELOG.md)
 
 ---
 
 ### English
-**PulseDrop v$Version** — stability & performance hotfix.
-- Fixed **`process cannot access the file`** error while installing `FFmpeg` / `Deno` / `yt-dlp` (unique temp `.part` filenames, single-flight guard & antivirus-safe retries)
-- Switched to **hardware-accelerated GPU `WindowChrome` + native Windows 11 DWM rounded corners**: eliminated clipped edges/shadows and resize grip
-- Instant window launch with zero startup delay and **silky-smooth 60/120 FPS animations** without software blur lag
+**PulseDrop v$Version** — macOS-grade Settings, window chrome & animation polish.
+- **Complete Settings & modal redesign**: custom dark-glass `ComboBox`es (eliminated bright white Win32 dropdowns), animated iOS green toggle switches (`#30D158`), rounded glass inputs, concentric radii & top specular glass rims
+- **Clean window border & macOS traffic lights**: removed double gray DWM border (`GlassFrameThickness = 0` + `DWMWA_BORDER_COLOR`), upgraded vector traffic-light dots with group hover glyphs & inactive gray dimming
+- **Interruptible 60/120 FPS spring animations**: tactile button press/release, modal sheets, horizontal invalid-URL shake, tabular numerals & Windows Reduced Motion support
 
 🌐 [Website & Devlog](https://master202p-dev.github.io/$RepoName/?lang=en) · 📋 [CHANGELOG](https://github.com/$RepoOwner/$RepoName/blob/main/CHANGELOG.en.md)
 "@

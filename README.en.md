@@ -6,7 +6,7 @@
   <p><strong>Fast, gorgeous native C# / WPF video & audio downloader for YouTube and 1000+ sites.</strong></p>
   <p>
     <a href="https://master202p-dev.github.io/PulseDrop/?lang=en"><strong>Project Website & Devlog</strong></a> ·
-    <a href="https://github.com/Master202p-dev/PulseDrop/releases/latest"><strong>Download PulseDrop v1.1.1</strong></a> ·
+    <a href="https://github.com/Master202p-dev/PulseDrop/releases/latest"><strong>Download PulseDrop v1.2.0</strong></a> ·
     <a href="CHANGELOG.en.md">Changelog</a>
   </p>
   <img src="docs/assets/preview-app-en.png" alt="PulseDrop English preview" width="880" />

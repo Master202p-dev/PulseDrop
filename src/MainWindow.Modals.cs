@@ -221,15 +221,16 @@ namespace PulseDrop
             DockPanel.SetDock(updTools, Dock.Right);
             fDock.Children.Add(updTools);
 
-            _chkShowPopupStartup = new CheckBox
-            {
-                IsChecked = _settings.ShowInstructionPopup,
-                VerticalAlignment = VerticalAlignment.Center,
-                FontSize = 11.5
-            };
-            _chkShowPopupStartup.Checked += delegate { _settings.ShowInstructionPopup = true; Storage.SaveSettings(_settings); };
-            _chkShowPopupStartup.Unchecked += delegate { _settings.ShowInstructionPopup = false; Storage.SaveSettings(_settings); };
-            fDock.Children.Add(_chkShowPopupStartup);
+            _chkShowPopupStartup = new MacUi.MacSwitchControl(
+                Loc.T("Показывать плашку при запуске", "Show banner on startup"),
+                _settings.ShowInstructionPopup,
+                _theme,
+                Color.FromRgb(48, 209, 88),
+                delegate (bool v) { _settings.ShowInstructionPopup = v; Storage.SaveSettings(_settings); }
+            );
+            _chkShowPopupStartup.Root.VerticalAlignment = VerticalAlignment.Center;
+            _chkShowPopupStartup.Root.Margin = new Thickness(0, 0, 12, 0);
+            fDock.Children.Add(_chkShowPopupStartup.Root);
             footer.Child = fDock;
             DockPanel.SetDock(footer, Dock.Bottom);
             dock.Children.Add(footer);
@@ -787,27 +788,21 @@ namespace PulseDrop
 
         private void ShowMoreOptionsPopover(FrameworkElement anchor)
         {
-            StackPanel sp = new StackPanel { Width = 280, Margin = new Thickness(6) };
+            StackPanel sp = new StackPanel { Width = 290, Margin = new Thickness(8) };
             sp.Children.Add(MakePopoverHeader(Loc.T("ОПЦИИ ЗАГРУЗКИ", "DOWNLOAD OPTIONS")));
 
-            CheckBox cThumb = new CheckBox { Content = Loc.T("Встроить обложку", "Embed thumbnail"), IsChecked = _draftEmbedThumb, Foreground = new SolidColorBrush(_theme.Text), Margin = new Thickness(0, 4, 0, 6) };
-            cThumb.Checked += delegate { _draftEmbedThumb = true; };
-            cThumb.Unchecked += delegate { _draftEmbedThumb = false; };
-            CheckBox cMeta = new CheckBox { Content = Loc.T("Встроить метаданные", "Embed metadata"), IsChecked = _draftEmbedMeta, Foreground = new SolidColorBrush(_theme.Text), Margin = new Thickness(0, 0, 0, 6) };
-            cMeta.Checked += delegate { _draftEmbedMeta = true; };
-            cMeta.Unchecked += delegate { _draftEmbedMeta = false; };
-            CheckBox cSb = new CheckBox { Content = Loc.T("Вырезать рекламу (SponsorBlock)", "Remove sponsors (SponsorBlock)"), IsChecked = _draftSponsorBlock, Foreground = new SolidColorBrush(_theme.Text), Margin = new Thickness(0, 0, 0, 10) };
-            cSb.Checked += delegate { _draftSponsorBlock = true; RenderDraftChips(); };
-            cSb.Unchecked += delegate { _draftSponsorBlock = false; RenderDraftChips(); };
-            sp.Children.Add(cThumb); sp.Children.Add(cMeta); sp.Children.Add(cSb);
+            Color okGreen = Color.FromRgb(48, 209, 88);
+            sp.Children.Add(new MacUi.MacSwitchControl(Loc.T("Встроить обложку", "Embed thumbnail"), _draftEmbedThumb, _theme, okGreen, delegate (bool v) { _draftEmbedThumb = v; }).Root);
+            sp.Children.Add(new MacUi.MacSwitchControl(Loc.T("Встроить метаданные", "Embed metadata"), _draftEmbedMeta, _theme, okGreen, delegate (bool v) { _draftEmbedMeta = v; }).Root);
+            sp.Children.Add(new MacUi.MacSwitchControl(Loc.T("Вырезать рекламу (SponsorBlock)", "Remove sponsors (SponsorBlock)"), _draftSponsorBlock, _theme, okGreen, delegate (bool v) { _draftSponsorBlock = v; RenderDraftChips(); }).Root);
 
-            sp.Children.Add(new TextBlock { Text = Loc.T("Контейнер", "Container"), FontSize = 11, Foreground = new SolidColorBrush(_theme.TextMuted), Margin = new Thickness(0, 0, 0, 3) });
-            ComboBox cbCont = new ComboBox { ItemsSource = new string[] { "mp4", "mkv", "webm" }, SelectedItem = _draftContainer, Margin = new Thickness(0, 0, 0, 8) };
+            sp.Children.Add(new TextBlock { Text = Loc.T("Контейнер", "Container"), FontSize = 11, Foreground = new SolidColorBrush(_theme.TextMuted), Margin = new Thickness(0, 8, 0, 4) });
+            ComboBox cbCont = MacUi.MakeGlassComboBox(new string[] { "mp4", "mkv", "webm" }, _draftContainer, _theme);
             cbCont.SelectionChanged += delegate { if (cbCont.SelectedItem != null) _draftContainer = cbCont.SelectedItem.ToString(); };
             sp.Children.Add(cbCont);
 
-            sp.Children.Add(new TextBlock { Text = Loc.T("Cookies браузера", "Browser cookies"), FontSize = 11, Foreground = new SolidColorBrush(_theme.TextMuted), Margin = new Thickness(0, 0, 0, 3) });
-            ComboBox cbCook = new ComboBox { ItemsSource = new string[] { "none", "edge", "chrome", "firefox", "brave", "opera", "vivaldi" }, SelectedItem = _draftCookies };
+            sp.Children.Add(new TextBlock { Text = Loc.T("Cookies браузера", "Browser cookies"), FontSize = 11, Foreground = new SolidColorBrush(_theme.TextMuted), Margin = new Thickness(0, 8, 0, 4) });
+            ComboBox cbCook = MacUi.MakeGlassComboBox(new string[] { "none", "edge", "chrome", "firefox", "brave", "opera", "vivaldi" }, _draftCookies, _theme);
             cbCook.SelectionChanged += delegate { if (cbCook.SelectedItem != null) { _draftCookies = cbCook.SelectedItem.ToString(); RenderDraftChips(); } };
             sp.Children.Add(cbCook);
 
@@ -828,8 +823,8 @@ namespace PulseDrop
         private void OpenModal(string title, UIElement body, UIElement footer)
         {
             CloseActivePopup();
-            _modalCard.Background = new SolidColorBrush(_theme.BgSurface);
-            _modalCard.BorderBrush = new SolidColorBrush(_theme.BorderStrong);
+            _modalCard.Background = new SolidColorBrush(_theme.IsDark ? Color.FromRgb(26, 25, 35) : Color.FromRgb(255, 255, 255));
+            _modalCard.BorderBrush = MacUi.MakeSpecularBorderBrush(_theme.IsDark);
 
             DockPanel dp = new DockPanel();
             Border hdr = new Border { Padding = new Thickness(20, 14, 16, 12), BorderThickness = new Thickness(0, 0, 0, 1), BorderBrush = new SolidColorBrush(_theme.Border) };
@@ -838,7 +833,7 @@ namespace PulseDrop
             x.MouseLeftButtonUp += delegate { CloseModal(); };
             DockPanel.SetDock(x, Dock.Right);
             hd.Children.Add(x);
-            hd.Children.Add(new TextBlock { Text = title, FontSize = 15, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(_theme.Text), VerticalAlignment = VerticalAlignment.Center });
+            hd.Children.Add(new TextBlock { Text = title, FontSize = 15.5, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(_theme.Text), VerticalAlignment = VerticalAlignment.Center });
             hdr.Child = hd;
             DockPanel.SetDock(hdr, Dock.Top);
             dp.Children.Add(hdr);
@@ -854,28 +849,37 @@ namespace PulseDrop
             dp.Children.Add(sv);
             _modalCard.Child = dp;
 
+            _modalOverlay.BeginAnimation(UIElement.OpacityProperty, null);
             _modalOverlay.Visibility = Visibility.Visible;
-            _modalOverlay.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180)));
+            _modalOverlay.BeginAnimation(UIElement.OpacityProperty, MacUi.MakeEase(0, 1, 180));
             TransformGroup mtg = new TransformGroup();
-            ScaleTransform st = new ScaleTransform(0.93, 0.93);
-            TranslateTransform mtr = new TranslateTransform(0, 16);
+            ScaleTransform st = new ScaleTransform(0.92, 0.92);
+            TranslateTransform mtr = new TranslateTransform(0, 14);
             mtg.Children.Add(st);
             mtg.Children.Add(mtr);
             _modalCard.RenderTransformOrigin = new Point(0.5, 0.5);
             _modalCard.RenderTransform = mtg;
-            st.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.93, 1, TimeSpan.FromMilliseconds(280)) { EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.2 } });
-            st.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.93, 1, TimeSpan.FromMilliseconds(280)) { EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.2 } });
-            mtr.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(16, 0, TimeSpan.FromMilliseconds(260)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+            st.BeginAnimation(ScaleTransform.ScaleXProperty, MacUi.MakeSpring(0.92, 1, 290, 0.32));
+            st.BeginAnimation(ScaleTransform.ScaleYProperty, MacUi.MakeSpring(0.92, 1, 290, 0.32));
+            mtr.BeginAnimation(TranslateTransform.YProperty, MacUi.MakeEase(14, 0, 260));
         }
 
         private void CloseModal()
         {
-            DoubleAnimation fadeOut = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(150));
+            DoubleAnimation fadeOut = MacUi.MakeEaseIn(null, 0, 145);
             fadeOut.Completed += delegate
             {
-                _modalOverlay.Visibility = Visibility.Collapsed;
+                if (_modalOverlay.Opacity <= 0.02)
+                    _modalOverlay.Visibility = Visibility.Collapsed;
             };
-            _modalOverlay.BeginAnimation(OpacityProperty, fadeOut);
+            _modalOverlay.BeginAnimation(UIElement.OpacityProperty, fadeOut);
+            TransformGroup tg = _modalCard.RenderTransform as TransformGroup;
+            if (tg != null && tg.Children.Count > 0 && tg.Children[0] is ScaleTransform)
+            {
+                ScaleTransform sc = (ScaleTransform)tg.Children[0];
+                sc.BeginAnimation(ScaleTransform.ScaleXProperty, MacUi.MakeEaseIn(null, 0.95, 145));
+                sc.BeginAnimation(ScaleTransform.ScaleYProperty, MacUi.MakeEaseIn(null, 0.95, 145));
+            }
         }
 
         private void ShowBatchModal()
@@ -913,9 +917,9 @@ namespace PulseDrop
 
         private void ShowSettingsModal()
         {
-            StackPanel sp = new StackPanel { Width = 540 };
+            StackPanel sp = new StackPanel { Width = 548 };
             sp.Children.Add(MakeFieldLabel(Loc.T("Папка сохранения по умолчанию", "Default download folder")));
-            DockPanel dirRow = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+            DockPanel dirRow = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
             TextBox dirBox = MakeStyledTextBox(_settings.DownloadDir, "");
             Button pickBtn = MakeGhostButton(Loc.T("Обзор...", "Browse..."), delegate
             {
@@ -928,27 +932,29 @@ namespace PulseDrop
             dirRow.Children.Add(dirBox);
             sp.Children.Add(dirRow);
 
-            Grid twoCol = new Grid { Margin = new Thickness(0, 0, 0, 10) };
+            Grid twoCol = new Grid { Margin = new Thickness(0, 0, 0, 12) };
             twoCol.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            twoCol.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(14) });
+            twoCol.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) });
             twoCol.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
             StackPanel left = new StackPanel();
             left.Children.Add(MakeFieldLabel(Loc.T("Качество по умолчанию", "Default quality")));
-            ComboBox qBox = new ComboBox { ItemsSource = new string[] { "best", "2160p", "1440p", "1080p", "720p", "480p", "360p", "mp3", "m4a", "wav", "flac" }, SelectedItem = _settings.Quality, Margin = new Thickness(0, 0, 0, 8) };
+            ComboBox qBox = MacUi.MakeGlassComboBox(new string[] { "best", "2160p", "1440p", "1080p", "720p", "480p", "360p", "mp3", "m4a", "wav", "flac" }, _settings.Quality, _theme);
+            qBox.Margin = new Thickness(0, 0, 0, 10);
             left.Children.Add(qBox);
             left.Children.Add(MakeFieldLabel(Loc.T("Битрейт аудио", "Audio bitrate")));
-            ComboBox brBox = new ComboBox { ItemsSource = new string[] { "320", "256", "192", "128" }, SelectedItem = _settings.AudioBitrate };
+            ComboBox brBox = MacUi.MakeGlassComboBox(new string[] { "320", "256", "192", "128" }, _settings.AudioBitrate, _theme);
             left.Children.Add(brBox);
             Grid.SetColumn(left, 0);
             twoCol.Children.Add(left);
 
             StackPanel right = new StackPanel();
             right.Children.Add(MakeFieldLabel(Loc.T("Контейнер видео", "Video container")));
-            ComboBox cBox = new ComboBox { ItemsSource = new string[] { "mp4", "mkv", "webm" }, SelectedItem = _settings.Container, Margin = new Thickness(0, 0, 0, 8) };
+            ComboBox cBox = MacUi.MakeGlassComboBox(new string[] { "mp4", "mkv", "webm" }, _settings.Container, _theme);
+            cBox.Margin = new Thickness(0, 0, 0, 10);
             right.Children.Add(cBox);
             right.Children.Add(MakeFieldLabel(Loc.T("Cookies браузера", "Browser cookies")));
-            ComboBox ckBox = new ComboBox { ItemsSource = new string[] { "none", "edge", "chrome", "firefox", "brave", "opera", "vivaldi" }, SelectedItem = _settings.CookiesBrowser };
+            ComboBox ckBox = MacUi.MakeGlassComboBox(new string[] { "none", "edge", "chrome", "firefox", "brave", "opera", "vivaldi" }, _settings.CookiesBrowser, _theme);
             right.Children.Add(ckBox);
             Grid.SetColumn(right, 2);
             twoCol.Children.Add(right);
@@ -956,20 +962,41 @@ namespace PulseDrop
 
             sp.Children.Add(MakeFieldLabel(Loc.T("Шаблон имени файла", "Filename template")));
             TextBox tmplBox = MakeStyledTextBox(_settings.FilenameTemplate, "");
-            tmplBox.Margin = new Thickness(0, 0, 0, 10);
+            tmplBox.Margin = new Thickness(0, 0, 0, 12);
             sp.Children.Add(tmplBox);
 
             sp.Children.Add(MakeFieldLabel(Loc.T("Доп. аргументы yt-dlp", "Extra yt-dlp arguments")));
             TextBox extraBox = MakeStyledTextBox(_settings.CustomArgs, "--limit-rate 5M");
-            extraBox.Margin = new Thickness(0, 0, 0, 12);
+            extraBox.Margin = new Thickness(0, 0, 0, 14);
             sp.Children.Add(extraBox);
 
-            CheckBox cbThumb = new CheckBox { Content = Loc.T("Встраивать обложку", "Embed thumbnail"), IsChecked = _settings.EmbedThumbnail, Foreground = new SolidColorBrush(_theme.Text), Margin = new Thickness(0, 0, 0, 5) };
-            CheckBox cbMeta = new CheckBox { Content = Loc.T("Встраивать метаданные", "Embed metadata"), IsChecked = _settings.EmbedMetadata, Foreground = new SolidColorBrush(_theme.Text), Margin = new Thickness(0, 0, 0, 5) };
-            CheckBox cbSb = new CheckBox { Content = Loc.T("Удалять рекламу (SponsorBlock)", "Remove sponsors (SponsorBlock)"), IsChecked = _settings.SponsorBlockRemove, Foreground = new SolidColorBrush(_theme.Text), Margin = new Thickness(0, 0, 0, 5) };
-            CheckBox cbPopup = new CheckBox { Content = Loc.T("Показывать вылазящую плашку инструкции при запуске", "Show instruction pop-up banner on startup"), IsChecked = _settings.ShowInstructionPopup, Foreground = new SolidColorBrush(_theme.Text), Margin = new Thickness(0, 0, 0, 5) };
-            CheckBox cbOpen = new CheckBox { Content = Loc.T("Открывать папку после завершения", "Reveal file when done"), IsChecked = _settings.AutoOpenFolder, Foreground = new SolidColorBrush(_theme.Text) };
-            sp.Children.Add(cbThumb); sp.Children.Add(cbMeta); sp.Children.Add(cbSb); sp.Children.Add(cbPopup); sp.Children.Add(cbOpen);
+            // Glass card holding iOS-style animated toggle switches (zero harsh white Win32 checkboxes!)
+            Border togglesCard = new Border
+            {
+                CornerRadius = new CornerRadius(12),
+                BorderThickness = new Thickness(1),
+                BorderBrush = new SolidColorBrush(_theme.Border),
+                Background = new SolidColorBrush(_theme.IsDark ? Color.FromArgb(20, 255, 255, 255) : Color.FromArgb(10, 0, 0, 0)),
+                Padding = new Thickness(14, 6, 14, 6)
+            };
+            StackPanel tgStack = new StackPanel();
+            Color okGreen = Color.FromRgb(48, 209, 88);
+            MacUi.MacSwitchControl swThumb = new MacUi.MacSwitchControl(Loc.T("Встраивать обложку в файл", "Embed cover thumbnail"), _settings.EmbedThumbnail, _theme, okGreen, null);
+            MacUi.MacSwitchControl swMeta = new MacUi.MacSwitchControl(Loc.T("Встраивать метаданные (автор, название)", "Embed metadata (artist, title)"), _settings.EmbedMetadata, _theme, okGreen, null);
+            MacUi.MacSwitchControl swSb = new MacUi.MacSwitchControl(Loc.T("Удалять рекламу (SponsorBlock)", "Remove sponsors (SponsorBlock)"), _settings.SponsorBlockRemove, _theme, okGreen, null);
+            MacUi.MacSwitchControl swPopup = new MacUi.MacSwitchControl(Loc.T("Показывать вылазящую плашку инструкции при запуске", "Show instruction pop-up banner on startup"), _settings.ShowInstructionPopup, _theme, okGreen, null);
+            MacUi.MacSwitchControl swOpen = new MacUi.MacSwitchControl(Loc.T("Открывать папку после завершения", "Reveal file in Explorer when done"), _settings.AutoOpenFolder, _theme, okGreen, null);
+            tgStack.Children.Add(swThumb.Root);
+            tgStack.Children.Add(MakeMenuSep());
+            tgStack.Children.Add(swMeta.Root);
+            tgStack.Children.Add(MakeMenuSep());
+            tgStack.Children.Add(swSb.Root);
+            tgStack.Children.Add(MakeMenuSep());
+            tgStack.Children.Add(swPopup.Root);
+            tgStack.Children.Add(MakeMenuSep());
+            tgStack.Children.Add(swOpen.Root);
+            togglesCard.Child = tgStack;
+            sp.Children.Add(togglesCard);
 
             StackPanel ftr = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
             ftr.Children.Add(MakeGhostButton(Loc.T("Отмена", "Cancel"), CloseModal));
@@ -982,17 +1009,17 @@ namespace PulseDrop
                 if (ckBox.SelectedItem != null) _settings.CookiesBrowser = ckBox.SelectedItem.ToString();
                 _settings.FilenameTemplate = string.IsNullOrEmpty(tmplBox.Text) ? "%(title).150s [%(id)s].%(ext)s" : tmplBox.Text.Trim();
                 _settings.CustomArgs = (extraBox.Text ?? "").Trim();
-                _settings.EmbedThumbnail = cbThumb.IsChecked == true;
-                _settings.EmbedMetadata = cbMeta.IsChecked == true;
-                _settings.SponsorBlockRemove = cbSb.IsChecked == true;
-                _settings.ShowInstructionPopup = cbPopup.IsChecked == true;
-                _settings.AutoOpenFolder = cbOpen.IsChecked == true;
+                _settings.EmbedThumbnail = swThumb.IsChecked;
+                _settings.EmbedMetadata = swMeta.IsChecked;
+                _settings.SponsorBlockRemove = swSb.IsChecked;
+                _settings.ShowInstructionPopup = swPopup.IsChecked;
+                _settings.AutoOpenFolder = swOpen.IsChecked;
                 Storage.SaveSettings(_settings);
                 SyncDraftFromSettings();
                 UpdateLocalizedTexts();
                 RefreshInlineToolStates();
                 RenderDraftChips();
-                if (_chkShowPopupStartup != null) _chkShowPopupStartup.IsChecked = _settings.ShowInstructionPopup;
+                if (_chkShowPopupStartup != null) _chkShowPopupStartup.SetValue(_settings.ShowInstructionPopup, false);
                 CloseModal();
                 ShowToast(Loc.T("Настройки сохранены", "Settings saved"), "success");
             });
@@ -1421,6 +1448,7 @@ namespace PulseDrop
             string raw = (_urlInput.Text ?? "").Trim();
             if (!YtDlpService.IsValidUrl(raw))
             {
+                MacUi.ShakeElement(_urlBarBorder);
                 _urlInput.Focus();
                 ShowToast(Loc.T("Вставьте корректную ссылку http:// или https://", "Paste a valid http:// or https:// link"), "warn");
                 return;
@@ -1801,7 +1829,7 @@ namespace PulseDrop
             TextBlock tb = new TextBlock { FontFamily = new FontFamily("Consolas"), FontSize = 11.8, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(c), Text = "[" + entry.Time + "] " + entry.Message };
             _consolePanel.Children.Add(tb);
             while (_consolePanel.Children.Count > 500) _consolePanel.Children.RemoveAt(0);
-            if (_consoleAutoScroll != null && _consoleAutoScroll.IsChecked == true && _activeView == "console")
+            if (_consoleAutoScrollSwitch != null && _consoleAutoScrollSwitch.IsChecked && _activeView == "console")
                 _consoleScroll.ScrollToEnd();
         }
 
@@ -1944,7 +1972,6 @@ namespace PulseDrop
             _guideDrawer.Background = new SolidColorBrush(_theme.IsDark ? Color.FromArgb(245, 22, 21, 29) : Color.FromArgb(250, 255, 255, 255));
             _drawerTitle.Foreground = new SolidColorBrush(_theme.Text);
             _drawerIntro.Foreground = new SolidColorBrush(_theme.TextMuted);
-            _chkShowPopupStartup.Foreground = new SolidColorBrush(_theme.TextMuted);
             _edgeTab.Background = new SolidColorBrush(_theme.BgSurface);
 
             // Language switcher colors
@@ -2031,7 +2058,6 @@ namespace PulseDrop
             _drawerKicker.Text = Loc.T("БЫСТРЫЙ ГИД", "QUICK GUIDE");
             _drawerTitle.Text = Loc.T("Как пользоваться PulseDrop", "How to use PulseDrop");
             _drawerIntro.Text = Loc.T("Нажмите на любой шаг ниже — я подсвечу нужную кнопку прямо над панелью.", "Click any step below — I'll highlight the matching button right above.");
-            _chkShowPopupStartup.Content = Loc.T("Показывать плашку при запуске", "Show banner on startup");
         }
 
         private void OnMainKeyDown(object sender, KeyEventArgs e)
@@ -2074,56 +2100,17 @@ namespace PulseDrop
 
         private TextBox MakeStyledTextBox(string text, string tag)
         {
-            return new TextBox
-            {
-                Text = text ?? "",
-                Height = 32,
-                Padding = new Thickness(9, 4, 9, 4),
-                FontSize = 12.4,
-                Background = new SolidColorBrush(_theme.BgInput),
-                Foreground = new SolidColorBrush(_theme.Text),
-                BorderBrush = new SolidColorBrush(_theme.BorderStrong),
-                BorderThickness = new Thickness(1),
-                VerticalContentAlignment = VerticalAlignment.Center,
-                CaretBrush = new SolidColorBrush(_theme.AccentBright)
-            };
+            return MacUi.MakeGlassTextBox(text, _theme, 34);
         }
 
         private Button MakeAccentButton(string text, Action onClick)
         {
-            Button b = new Button
-            {
-                Content = text,
-                Height = 30,
-                Padding = new Thickness(13, 0, 13, 0),
-                Background = new SolidColorBrush(_theme.AccentBright),
-                Foreground = Brushes.White,
-                FontSize = 12,
-                FontWeight = FontWeights.SemiBold,
-                Cursor = Cursors.Hand,
-                Template = MakeFlatButtonTemplate(7)
-            };
-            if (onClick != null) b.Click += delegate { onClick(); };
-            return b;
+            return MacUi.MakeMacButton(text, true, _theme, 10, 32, onClick);
         }
 
         private Button MakeGhostButton(string text, Action onClick)
         {
-            Button b = new Button
-            {
-                Content = text,
-                Height = 30,
-                Padding = new Thickness(12, 0, 12, 0),
-                Background = Brushes.Transparent,
-                Foreground = new SolidColorBrush(_theme.TextMuted),
-                BorderBrush = new SolidColorBrush(_theme.BorderStrong),
-                BorderThickness = new Thickness(1),
-                FontSize = 12,
-                Cursor = Cursors.Hand,
-                Template = MakeOutlinedGlowButtonTemplate(7)
-            };
-            if (onClick != null) b.Click += delegate { onClick(); };
-            return b;
+            return MacUi.MakeMacButton(text, false, _theme, 10, 32, onClick);
         }
 
         private ControlTemplate MakeFlatButtonTemplate(double radius)
@@ -2184,6 +2171,12 @@ namespace PulseDrop
             ShowToolsInstallerModal(false);
             DoEventsWait(450);
             SaveControlPng(System.IO.Path.Combine(outDir, "preview-tools.png"));
+
+            CloseModal();
+            DoEventsWait(260);
+            ShowSettingsModal();
+            DoEventsWait(450);
+            SaveControlPng(System.IO.Path.Combine(outDir, "preview-settings.png"));
             CloseModal();
         }
 

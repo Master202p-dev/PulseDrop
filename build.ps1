@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$Version = "1.1.1",
+    [string]$Version = "1.2.0",
     [switch]$CaptureScreenshots
 )
 
@@ -48,6 +48,7 @@ $appSources = @(
     (Join-Path $src "Models.cs"),
     (Join-Path $src "Storage.cs"),
     (Join-Path $src "DwmHelper.cs"),
+    (Join-Path $src "UiPrimitives.cs"),
     (Join-Path $src "NativeDialogs.cs"),
     (Join-Path $src "ToolLocator.cs"),
     (Join-Path $src "FeedsService.cs"),
@@ -80,14 +81,14 @@ $manifestObj = [ordered]@{
     installerSize = 0
     installerSha256 = ""
     notes = @(
-        "Исправлена ошибка «Процесс не может получить доступ к файлу» при установке FFmpeg/Deno/yt-dlp (уникальные temp-файлы, блокировка повторных запусков и автоповторы против Windows Defender)",
-        "Переход на нативный GPU WindowChrome + скругление DWM Windows 11: убраны видимые обрезанные края окна и задержки при запуске",
-        "Плавные 60/120 FPS анимации как в macOS без программного блюра"
+        "Полный редизайн настроек и всех модальных окон по гайду Apple/macOS: кастомные стеклянные ComboBox, iOS-переключатели со скользящим кружком и скруглённые поля ввода",
+        "Убрана двойная серая рамка DWM вокруг окна; обновлены векторные кнопки-«светофор» macOS (глифы наведения группой и серый неактивный режим)",
+        "Пружинные 60/120 FPS анимации с прерываемостью, табличные цифры и потряхивание поля при ошибке ввода"
     )
     notes_en = @(
-        "Fixed file-lock error when downloading FFmpeg/Deno/yt-dlp (unique temp files, single-flight guard & antivirus-safe retries)",
-        "Switched to hardware-accelerated WindowChrome + DWM rounded corners: removed clipped edges & startup delay",
-        "Silky-smooth 60/120 FPS macOS-style animations with zero software blur lag"
+        "Complete Settings & modal redesign per macOS guide: custom dark-glass ComboBoxes, animated iOS pill switches & rounded glass inputs",
+        "Removed bright double DWM border around window; upgraded vector macOS traffic-light dots (group hover glyphs & inactive gray state)",
+        "Interruptible 60/120 FPS spring animations, tabular numerals & horizontal error shake"
     )
     files = @(
         [ordered]@{
