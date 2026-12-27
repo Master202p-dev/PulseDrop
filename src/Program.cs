@@ -8,8 +8,8 @@ using System.Windows;
 [assembly: AssemblyDescription("Fast native YouTube & media downloader with animated glass UI")]
 [assembly: AssemblyCompany("Master202p")]
 [assembly: AssemblyProduct("PulseDrop")]
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: AssemblyFileVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyFileVersion("1.3.0.0")]
 
 namespace PulseDrop
 {
@@ -18,8 +18,9 @@ namespace PulseDrop
         [STAThread]
         public static void Main(string[] args)
         {
-            // Enforce TLS 1.2 for GitHub Pages / GitHub Releases / yt-dlp downloads
+            // Enforce TLS 1.2 & unlock 144+ FPS animations before creating any WPF window
             ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls;
+            SmoothWindowPhysics.UnlockHighRefreshRate();
 
             string langArg = null;
             string screenshotDir = null;

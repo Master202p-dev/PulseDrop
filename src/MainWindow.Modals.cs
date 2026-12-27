@@ -221,7 +221,7 @@ namespace PulseDrop
             DockPanel.SetDock(updTools, Dock.Right);
             fDock.Children.Add(updTools);
 
-            _chkShowPopupStartup = new MacUi.MacSwitchControl(
+            _chkShowPopupStartup = new GlassUi.GlassSwitchControl(
                 Loc.T("Показывать плашку при запуске", "Show banner on startup"),
                 _settings.ShowInstructionPopup,
                 _theme,
@@ -465,7 +465,7 @@ namespace PulseDrop
 
                 if (_spotlightRing.Visibility == Visibility.Visible && _spotlightRing.Width > 0)
                 {
-                    // macOS smooth spring glide from previous target to next target
+                    // Smooth spring glide from previous target to next target
                     CubicEase ease = new CubicEase { EasingMode = EasingMode.EaseOut };
                     _spotlightRing.BeginAnimation(MarginProperty, new ThicknessAnimation(destMargin, TimeSpan.FromMilliseconds(260)) { EasingFunction = ease });
                     _spotlightRing.BeginAnimation(WidthProperty, new DoubleAnimation(destW, TimeSpan.FromMilliseconds(260)) { EasingFunction = ease });
@@ -792,17 +792,17 @@ namespace PulseDrop
             sp.Children.Add(MakePopoverHeader(Loc.T("ОПЦИИ ЗАГРУЗКИ", "DOWNLOAD OPTIONS")));
 
             Color okGreen = Color.FromRgb(48, 209, 88);
-            sp.Children.Add(new MacUi.MacSwitchControl(Loc.T("Встроить обложку", "Embed thumbnail"), _draftEmbedThumb, _theme, okGreen, delegate (bool v) { _draftEmbedThumb = v; }).Root);
-            sp.Children.Add(new MacUi.MacSwitchControl(Loc.T("Встроить метаданные", "Embed metadata"), _draftEmbedMeta, _theme, okGreen, delegate (bool v) { _draftEmbedMeta = v; }).Root);
-            sp.Children.Add(new MacUi.MacSwitchControl(Loc.T("Вырезать рекламу (SponsorBlock)", "Remove sponsors (SponsorBlock)"), _draftSponsorBlock, _theme, okGreen, delegate (bool v) { _draftSponsorBlock = v; RenderDraftChips(); }).Root);
+            sp.Children.Add(new GlassUi.GlassSwitchControl(Loc.T("Встроить обложку", "Embed thumbnail"), _draftEmbedThumb, _theme, okGreen, delegate (bool v) { _draftEmbedThumb = v; }).Root);
+            sp.Children.Add(new GlassUi.GlassSwitchControl(Loc.T("Встроить метаданные", "Embed metadata"), _draftEmbedMeta, _theme, okGreen, delegate (bool v) { _draftEmbedMeta = v; }).Root);
+            sp.Children.Add(new GlassUi.GlassSwitchControl(Loc.T("Вырезать рекламу (SponsorBlock)", "Remove sponsors (SponsorBlock)"), _draftSponsorBlock, _theme, okGreen, delegate (bool v) { _draftSponsorBlock = v; RenderDraftChips(); }).Root);
 
             sp.Children.Add(new TextBlock { Text = Loc.T("Контейнер", "Container"), FontSize = 11, Foreground = new SolidColorBrush(_theme.TextMuted), Margin = new Thickness(0, 8, 0, 4) });
-            ComboBox cbCont = MacUi.MakeGlassComboBox(new string[] { "mp4", "mkv", "webm" }, _draftContainer, _theme);
+            ComboBox cbCont = GlassUi.MakeGlassComboBox(new string[] { "mp4", "mkv", "webm" }, _draftContainer, _theme);
             cbCont.SelectionChanged += delegate { if (cbCont.SelectedItem != null) _draftContainer = cbCont.SelectedItem.ToString(); };
             sp.Children.Add(cbCont);
 
             sp.Children.Add(new TextBlock { Text = Loc.T("Cookies браузера", "Browser cookies"), FontSize = 11, Foreground = new SolidColorBrush(_theme.TextMuted), Margin = new Thickness(0, 8, 0, 4) });
-            ComboBox cbCook = MacUi.MakeGlassComboBox(new string[] { "none", "edge", "chrome", "firefox", "brave", "opera", "vivaldi" }, _draftCookies, _theme);
+            ComboBox cbCook = GlassUi.MakeGlassComboBox(new string[] { "none", "edge", "chrome", "firefox", "brave", "opera", "vivaldi" }, _draftCookies, _theme);
             cbCook.SelectionChanged += delegate { if (cbCook.SelectedItem != null) { _draftCookies = cbCook.SelectedItem.ToString(); RenderDraftChips(); } };
             sp.Children.Add(cbCook);
 
@@ -824,7 +824,7 @@ namespace PulseDrop
         {
             CloseActivePopup();
             _modalCard.Background = new SolidColorBrush(_theme.IsDark ? Color.FromRgb(26, 25, 35) : Color.FromRgb(255, 255, 255));
-            _modalCard.BorderBrush = MacUi.MakeSpecularBorderBrush(_theme.IsDark);
+            _modalCard.BorderBrush = GlassUi.MakeSpecularBorderBrush(_theme.IsDark);
 
             DockPanel dp = new DockPanel();
             Border hdr = new Border { Padding = new Thickness(20, 14, 16, 12), BorderThickness = new Thickness(0, 0, 0, 1), BorderBrush = new SolidColorBrush(_theme.Border) };
@@ -851,7 +851,7 @@ namespace PulseDrop
 
             _modalOverlay.BeginAnimation(UIElement.OpacityProperty, null);
             _modalOverlay.Visibility = Visibility.Visible;
-            _modalOverlay.BeginAnimation(UIElement.OpacityProperty, MacUi.MakeEase(0, 1, 180));
+            _modalOverlay.BeginAnimation(UIElement.OpacityProperty, GlassUi.MakeEase(0, 1, 180));
             TransformGroup mtg = new TransformGroup();
             ScaleTransform st = new ScaleTransform(0.92, 0.92);
             TranslateTransform mtr = new TranslateTransform(0, 14);
@@ -859,14 +859,14 @@ namespace PulseDrop
             mtg.Children.Add(mtr);
             _modalCard.RenderTransformOrigin = new Point(0.5, 0.5);
             _modalCard.RenderTransform = mtg;
-            st.BeginAnimation(ScaleTransform.ScaleXProperty, MacUi.MakeSpring(0.92, 1, 290, 0.32));
-            st.BeginAnimation(ScaleTransform.ScaleYProperty, MacUi.MakeSpring(0.92, 1, 290, 0.32));
-            mtr.BeginAnimation(TranslateTransform.YProperty, MacUi.MakeEase(14, 0, 260));
+            st.BeginAnimation(ScaleTransform.ScaleXProperty, GlassUi.MakeSpring(0.92, 1, 290, 0.32));
+            st.BeginAnimation(ScaleTransform.ScaleYProperty, GlassUi.MakeSpring(0.92, 1, 290, 0.32));
+            mtr.BeginAnimation(TranslateTransform.YProperty, GlassUi.MakeEase(14, 0, 260));
         }
 
         private void CloseModal()
         {
-            DoubleAnimation fadeOut = MacUi.MakeEaseIn(null, 0, 145);
+            DoubleAnimation fadeOut = GlassUi.MakeEaseIn(null, 0, 145);
             fadeOut.Completed += delegate
             {
                 if (_modalOverlay.Opacity <= 0.02)
@@ -877,8 +877,8 @@ namespace PulseDrop
             if (tg != null && tg.Children.Count > 0 && tg.Children[0] is ScaleTransform)
             {
                 ScaleTransform sc = (ScaleTransform)tg.Children[0];
-                sc.BeginAnimation(ScaleTransform.ScaleXProperty, MacUi.MakeEaseIn(null, 0.95, 145));
-                sc.BeginAnimation(ScaleTransform.ScaleYProperty, MacUi.MakeEaseIn(null, 0.95, 145));
+                sc.BeginAnimation(ScaleTransform.ScaleXProperty, GlassUi.MakeEaseIn(null, 0.95, 145));
+                sc.BeginAnimation(ScaleTransform.ScaleYProperty, GlassUi.MakeEaseIn(null, 0.95, 145));
             }
         }
 
@@ -917,10 +917,78 @@ namespace PulseDrop
 
         private void ShowSettingsModal()
         {
+            ShowSettingsModal(null, null, null, null, null, null, null, null, null, null, null, null);
+        }
+
+        private void ShowSettingsModal(
+            string dDir, string dQ, string dC, string dBr, string dCk, string dTmpl, string dExtra,
+            bool? dThumb, bool? dMeta, bool? dSb, bool? dPopup, bool? dOpen)
+        {
             StackPanel sp = new StackPanel { Width = 548 };
+
+            string curDir = dDir ?? _settings.DownloadDir;
+            string curQ = dQ ?? _settings.Quality;
+            string curC = dC ?? _settings.Container;
+            string curBr = dBr ?? _settings.AudioBitrate;
+            string curCk = dCk ?? _settings.CookiesBrowser;
+            string curTmpl = dTmpl ?? _settings.FilenameTemplate;
+            string curExtra = dExtra ?? _settings.CustomArgs;
+            bool curThumb = dThumb.HasValue ? dThumb.Value : _settings.EmbedThumbnail;
+            bool curMeta = dMeta.HasValue ? dMeta.Value : _settings.EmbedMetadata;
+            bool curSb = dSb.HasValue ? dSb.Value : _settings.SponsorBlockRemove;
+            bool curPopup = dPopup.HasValue ? dPopup.Value : _settings.ShowInstructionPopup;
+            bool curOpen = dOpen.HasValue ? dOpen.Value : _settings.AutoOpenFolder;
+
+            TextBox dirBox = MakeStyledTextBox(curDir, "");
+            ComboBox qBox = GlassUi.MakeGlassComboBox(new string[] { "best", "2160p", "1440p", "1080p", "720p", "480p", "360p", "mp3", "m4a", "wav", "flac" }, curQ, _theme);
+            ComboBox brBox = GlassUi.MakeGlassComboBox(new string[] { "320", "256", "192", "128" }, curBr, _theme);
+            ComboBox cBox = GlassUi.MakeGlassComboBox(new string[] { "mp4", "mkv", "webm" }, curC, _theme);
+            ComboBox ckBox = GlassUi.MakeGlassComboBox(new string[] { "none", "edge", "chrome", "firefox", "brave", "opera", "vivaldi" }, curCk, _theme);
+            TextBox tmplBox = MakeStyledTextBox(curTmpl, "");
+            TextBox extraBox = MakeStyledTextBox(curExtra, "--limit-rate 5M");
+            Color okGreen = Color.FromRgb(48, 209, 88);
+            GlassUi.GlassSwitchControl swThumb = new GlassUi.GlassSwitchControl(Loc.T("Встраивать обложку в файл", "Embed cover thumbnail"), curThumb, _theme, okGreen, null);
+            GlassUi.GlassSwitchControl swMeta = new GlassUi.GlassSwitchControl(Loc.T("Встраивать метаданные (автор, название)", "Embed metadata (artist, title)"), curMeta, _theme, okGreen, null);
+            GlassUi.GlassSwitchControl swSb = new GlassUi.GlassSwitchControl(Loc.T("Удалять рекламу (SponsorBlock)", "Remove sponsors (SponsorBlock)"), curSb, _theme, okGreen, null);
+            GlassUi.GlassSwitchControl swPopup = new GlassUi.GlassSwitchControl(Loc.T("Показывать вылазящую плашку инструкции при запуске", "Show instruction pop-up banner on startup"), curPopup, _theme, okGreen, null);
+            GlassUi.GlassSwitchControl swOpen = new GlassUi.GlassSwitchControl(Loc.T("Открывать папку после завершения", "Reveal file in Explorer when done"), curOpen, _theme, okGreen, null);
+
+            // Language selector lives cleanly inside Settings (NOT crowding the main window header!)
+            DockPanel langRow = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+            GlassUi.GlassSegmentedSwitch langSw = new GlassUi.GlassSegmentedSwitch(
+                "Русский",
+                "English",
+                Loc.IsEn ? 1 : 0,
+                84,
+                _theme,
+                delegate (int idx)
+                {
+                    SwitchLanguage(idx == 1 ? "en" : "ru");
+                    ShowSettingsModal(
+                        dirBox.Text,
+                        qBox.SelectedItem != null ? qBox.SelectedItem.ToString() : curQ,
+                        cBox.SelectedItem != null ? cBox.SelectedItem.ToString() : curC,
+                        brBox.SelectedItem != null ? brBox.SelectedItem.ToString() : curBr,
+                        ckBox.SelectedItem != null ? ckBox.SelectedItem.ToString() : curCk,
+                        tmplBox.Text,
+                        extraBox.Text,
+                        swThumb.IsChecked, swMeta.IsChecked, swSb.IsChecked, swPopup.IsChecked, swOpen.IsChecked);
+                }
+            );
+            DockPanel.SetDock(langSw.Root, Dock.Right);
+            langRow.Children.Add(langSw.Root);
+            langRow.Children.Add(new TextBlock
+            {
+                Text = Loc.T("Язык интерфейса", "Interface language"),
+                FontSize = 12.6,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = new SolidColorBrush(_theme.Text),
+                VerticalAlignment = VerticalAlignment.Center
+            });
+            sp.Children.Add(langRow);
+
             sp.Children.Add(MakeFieldLabel(Loc.T("Папка сохранения по умолчанию", "Default download folder")));
-            DockPanel dirRow = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
-            TextBox dirBox = MakeStyledTextBox(_settings.DownloadDir, "");
+            DockPanel dirRow = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
             Button pickBtn = MakeGhostButton(Loc.T("Обзор...", "Browse..."), delegate
             {
                 string picked = NativeDialogs.PickFolder(this, dirBox.Text, Loc.T("Выберите папку сохранения", "Select output folder"));
@@ -932,60 +1000,47 @@ namespace PulseDrop
             dirRow.Children.Add(dirBox);
             sp.Children.Add(dirRow);
 
-            Grid twoCol = new Grid { Margin = new Thickness(0, 0, 0, 12) };
+            Grid twoCol = new Grid { Margin = new Thickness(0, 0, 0, 8) };
             twoCol.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             twoCol.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) });
             twoCol.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
             StackPanel left = new StackPanel();
             left.Children.Add(MakeFieldLabel(Loc.T("Качество по умолчанию", "Default quality")));
-            ComboBox qBox = MacUi.MakeGlassComboBox(new string[] { "best", "2160p", "1440p", "1080p", "720p", "480p", "360p", "mp3", "m4a", "wav", "flac" }, _settings.Quality, _theme);
-            qBox.Margin = new Thickness(0, 0, 0, 10);
+            qBox.Margin = new Thickness(0, 0, 0, 6);
             left.Children.Add(qBox);
             left.Children.Add(MakeFieldLabel(Loc.T("Битрейт аудио", "Audio bitrate")));
-            ComboBox brBox = MacUi.MakeGlassComboBox(new string[] { "320", "256", "192", "128" }, _settings.AudioBitrate, _theme);
             left.Children.Add(brBox);
             Grid.SetColumn(left, 0);
             twoCol.Children.Add(left);
 
             StackPanel right = new StackPanel();
             right.Children.Add(MakeFieldLabel(Loc.T("Контейнер видео", "Video container")));
-            ComboBox cBox = MacUi.MakeGlassComboBox(new string[] { "mp4", "mkv", "webm" }, _settings.Container, _theme);
-            cBox.Margin = new Thickness(0, 0, 0, 10);
+            cBox.Margin = new Thickness(0, 0, 0, 6);
             right.Children.Add(cBox);
             right.Children.Add(MakeFieldLabel(Loc.T("Cookies браузера", "Browser cookies")));
-            ComboBox ckBox = MacUi.MakeGlassComboBox(new string[] { "none", "edge", "chrome", "firefox", "brave", "opera", "vivaldi" }, _settings.CookiesBrowser, _theme);
             right.Children.Add(ckBox);
             Grid.SetColumn(right, 2);
             twoCol.Children.Add(right);
             sp.Children.Add(twoCol);
 
             sp.Children.Add(MakeFieldLabel(Loc.T("Шаблон имени файла", "Filename template")));
-            TextBox tmplBox = MakeStyledTextBox(_settings.FilenameTemplate, "");
-            tmplBox.Margin = new Thickness(0, 0, 0, 12);
+            tmplBox.Margin = new Thickness(0, 0, 0, 8);
             sp.Children.Add(tmplBox);
 
             sp.Children.Add(MakeFieldLabel(Loc.T("Доп. аргументы yt-dlp", "Extra yt-dlp arguments")));
-            TextBox extraBox = MakeStyledTextBox(_settings.CustomArgs, "--limit-rate 5M");
-            extraBox.Margin = new Thickness(0, 0, 0, 14);
+            extraBox.Margin = new Thickness(0, 0, 0, 10);
             sp.Children.Add(extraBox);
 
-            // Glass card holding iOS-style animated toggle switches (zero harsh white Win32 checkboxes!)
             Border togglesCard = new Border
             {
                 CornerRadius = new CornerRadius(12),
                 BorderThickness = new Thickness(1),
                 BorderBrush = new SolidColorBrush(_theme.Border),
                 Background = new SolidColorBrush(_theme.IsDark ? Color.FromArgb(20, 255, 255, 255) : Color.FromArgb(10, 0, 0, 0)),
-                Padding = new Thickness(14, 6, 14, 6)
+                Padding = new Thickness(14, 4, 14, 4)
             };
             StackPanel tgStack = new StackPanel();
-            Color okGreen = Color.FromRgb(48, 209, 88);
-            MacUi.MacSwitchControl swThumb = new MacUi.MacSwitchControl(Loc.T("Встраивать обложку в файл", "Embed cover thumbnail"), _settings.EmbedThumbnail, _theme, okGreen, null);
-            MacUi.MacSwitchControl swMeta = new MacUi.MacSwitchControl(Loc.T("Встраивать метаданные (автор, название)", "Embed metadata (artist, title)"), _settings.EmbedMetadata, _theme, okGreen, null);
-            MacUi.MacSwitchControl swSb = new MacUi.MacSwitchControl(Loc.T("Удалять рекламу (SponsorBlock)", "Remove sponsors (SponsorBlock)"), _settings.SponsorBlockRemove, _theme, okGreen, null);
-            MacUi.MacSwitchControl swPopup = new MacUi.MacSwitchControl(Loc.T("Показывать вылазящую плашку инструкции при запуске", "Show instruction pop-up banner on startup"), _settings.ShowInstructionPopup, _theme, okGreen, null);
-            MacUi.MacSwitchControl swOpen = new MacUi.MacSwitchControl(Loc.T("Открывать папку после завершения", "Reveal file in Explorer when done"), _settings.AutoOpenFolder, _theme, okGreen, null);
             tgStack.Children.Add(swThumb.Root);
             tgStack.Children.Add(MakeMenuSep());
             tgStack.Children.Add(swMeta.Root);
@@ -1448,7 +1503,7 @@ namespace PulseDrop
             string raw = (_urlInput.Text ?? "").Trim();
             if (!YtDlpService.IsValidUrl(raw))
             {
-                MacUi.ShakeElement(_urlBarBorder);
+                GlassUi.ShakeElement(_urlBarBorder);
                 _urlInput.Focus();
                 ShowToast(Loc.T("Вставьте корректную ссылку http:// или https://", "Paste a valid http:// or https:// link"), "warn");
                 return;
@@ -1956,10 +2011,32 @@ namespace PulseDrop
             ((TextBlock)_btnFilter.Child).Foreground = new SolidColorBrush(_theme.AccentBright);
 
             _heroCtaText.Foreground = new SolidColorBrush(_theme.AccentBright);
-            ((Border)_heroCtaText.Parent).BorderBrush = new SolidColorBrush(_theme.AccentBright);
-            ((Border)_heroCtaText.Parent).Background = new SolidColorBrush(Color.FromArgb(18, 255, 59, 115));
+            DependencyObject ctaParent = _heroCtaText.Parent;
+            Border ctaBorder = ctaParent as Border;
+            if (ctaBorder == null && ctaParent is FrameworkElement)
+                ctaBorder = ((FrameworkElement)ctaParent).Parent as Border;
+            if (ctaBorder != null)
+            {
+                ctaBorder.BorderBrush = new SolidColorBrush(_theme.AccentBright);
+                ctaBorder.Background = new SolidColorBrush(Color.FromArgb(18, 255, 59, 115));
+            }
             _heroVerText.Foreground = new SolidColorBrush(_theme.TextMuted);
             _heroChangelogText.Foreground = new SolidColorBrush(_theme.TextDim);
+
+            Color restBg = _theme.IsDark ? Color.FromArgb(20, 255, 255, 255) : Color.FromArgb(16, 0, 0, 0);
+            Color restBorder = _theme.IsDark ? Color.FromArgb(38, 255, 255, 255) : Color.FromArgb(28, 0, 0, 0);
+            Color restFg = _theme.IsDark ? Color.FromArgb(218, 245, 247, 250) : Color.FromArgb(210, 32, 34, 42);
+            Button[] winBtns = new Button[] { _winBtnMin, _winBtnMax, _winBtnClose };
+            foreach (Button wb in winBtns)
+            {
+                if (wb == null) continue;
+                wb.Background = new SolidColorBrush(restBg);
+                wb.BorderBrush = new SolidColorBrush(restBorder);
+                wb.Foreground = new SolidColorBrush(restFg);
+            }
+            if (_themeDarkBtn != null) _themeDarkBtn.Foreground = new SolidColorBrush(_theme.TextMuted);
+            if (_themeLightBtn != null) _themeLightBtn.Foreground = new SolidColorBrush(_theme.TextMuted);
+            if (_gearBtn != null) _gearBtn.Foreground = new SolidColorBrush(_theme.TextMuted);
 
             _statActive.Foreground = new SolidColorBrush(_theme.TextMuted);
             _statDone.Foreground = new SolidColorBrush(_theme.TextMuted);
@@ -1973,13 +2050,6 @@ namespace PulseDrop
             _drawerTitle.Foreground = new SolidColorBrush(_theme.Text);
             _drawerIntro.Foreground = new SolidColorBrush(_theme.TextMuted);
             _edgeTab.Background = new SolidColorBrush(_theme.BgSurface);
-
-            // Language switcher colors
-            bool isEn = Loc.IsEn;
-            _langPillRu.Background = !isEn ? new SolidColorBrush(_theme.AccentBright) : Brushes.Transparent;
-            _langTextRu.Foreground = !isEn ? Brushes.White : new SolidColorBrush(_theme.TextMuted);
-            _langPillEn.Background = isEn ? new SolidColorBrush(_theme.AccentBright) : Brushes.Transparent;
-            _langTextEn.Foreground = isEn ? Brushes.White : new SolidColorBrush(_theme.TextMuted);
 
             // Theme toggle highlight
             _themeDarkBtn.Background = _theme.IsDark ? new SolidColorBrush(_theme.BgElevated) : Brushes.Transparent;
@@ -2021,11 +2091,6 @@ namespace PulseDrop
                         ((TextBlock)b.Child).Foreground = new SolidColorBrush(_theme.TextMuted);
                     else if (tag == "menuAccent" && b.Child is TextBlock)
                         ((TextBlock)b.Child).Foreground = new SolidColorBrush(_theme.AccentBright);
-                    else if (tag == "langWrap")
-                    {
-                        b.BorderBrush = new SolidColorBrush(_theme.BorderStrong);
-                        b.Background = new SolidColorBrush(_theme.BgInput);
-                    }
                     else if (tag != null && tag.StartsWith("filter_"))
                     {
                         bool act = tag == ("filter_" + _filterStatus);
@@ -2100,17 +2165,17 @@ namespace PulseDrop
 
         private TextBox MakeStyledTextBox(string text, string tag)
         {
-            return MacUi.MakeGlassTextBox(text, _theme, 34);
+            return GlassUi.MakeGlassTextBox(text, _theme, 34);
         }
 
         private Button MakeAccentButton(string text, Action onClick)
         {
-            return MacUi.MakeMacButton(text, true, _theme, 10, 32, onClick);
+            return GlassUi.MakeInteractiveButton(text, "primary", _theme, 12, 36, true, onClick);
         }
 
         private Button MakeGhostButton(string text, Action onClick)
         {
-            return MacUi.MakeMacButton(text, false, _theme, 10, 32, onClick);
+            return GlassUi.MakeInteractiveButton(text, "glass", _theme, 11, 34, false, onClick);
         }
 
         private ControlTemplate MakeFlatButtonTemplate(double radius)
@@ -2147,6 +2212,9 @@ namespace PulseDrop
 
         public void RenderScreenshots(string outDir)
         {
+            _skipEntranceAnim = true;
+            _rootOverlayHost.BeginAnimation(OpacityProperty, null);
+            _rootOverlayHost.Opacity = 1;
             if (!Directory.Exists(outDir)) Directory.CreateDirectory(outDir);
             UpdateLayout();
             ShowInstructionBanner();

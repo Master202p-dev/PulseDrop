@@ -16,73 +16,6 @@ using System.Windows.Threading;
 
 namespace PulseDrop
 {
-    public class ThemePalette
-    {
-        public bool IsDark;
-        public Color BgOuter;
-        public Color BgTopbar;
-        public Color BgCanvas;
-        public Color BgSurface;
-        public Color BgElevated;
-        public Color BgInput;
-        public Color Border;
-        public Color BorderStrong;
-        public Color Text;
-        public Color TextMuted;
-        public Color TextDim;
-        public Color Accent;
-        public Color AccentBright;
-        public Color Success;
-        public Color Warn;
-        public Color Danger;
-
-        public static ThemePalette Dark()
-        {
-            ThemePalette p = new ThemePalette();
-            p.IsDark = true;
-            p.BgOuter = Color.FromRgb(18, 17, 24);
-            p.BgTopbar = Color.FromArgb(232, 22, 21, 29);
-            p.BgCanvas = Color.FromRgb(23, 22, 29);
-            p.BgSurface = Color.FromArgb(242, 31, 30, 39);
-            p.BgElevated = Color.FromRgb(42, 41, 52);
-            p.BgInput = Color.FromArgb(230, 27, 26, 35);
-            p.Border = Color.FromArgb(255, 48, 46, 60);
-            p.BorderStrong = Color.FromArgb(255, 68, 65, 84);
-            p.Text = Color.FromRgb(245, 245, 249);
-            p.TextMuted = Color.FromRgb(166, 165, 184);
-            p.TextDim = Color.FromRgb(115, 114, 134);
-            p.Accent = Color.FromRgb(225, 29, 88);
-            p.AccentBright = Color.FromRgb(255, 59, 115);
-            p.Success = Color.FromRgb(52, 211, 153);
-            p.Warn = Color.FromRgb(251, 191, 36);
-            p.Danger = Color.FromRgb(248, 113, 113);
-            return p;
-        }
-
-        public static ThemePalette Light()
-        {
-            ThemePalette p = new ThemePalette();
-            p.IsDark = false;
-            p.BgOuter = Color.FromRgb(238, 239, 245);
-            p.BgTopbar = Color.FromArgb(245, 255, 255, 255);
-            p.BgCanvas = Color.FromRgb(245, 246, 251);
-            p.BgSurface = Color.FromArgb(252, 255, 255, 255);
-            p.BgElevated = Color.FromRgb(234, 235, 242);
-            p.BgInput = Color.FromRgb(255, 255, 255);
-            p.Border = Color.FromRgb(218, 220, 232);
-            p.BorderStrong = Color.FromRgb(196, 199, 214);
-            p.Text = Color.FromRgb(24, 24, 30);
-            p.TextMuted = Color.FromRgb(88, 90, 108);
-            p.TextDim = Color.FromRgb(136, 138, 156);
-            p.Accent = Color.FromRgb(217, 20, 80);
-            p.AccentBright = Color.FromRgb(235, 36, 98);
-            p.Success = Color.FromRgb(16, 158, 108);
-            p.Warn = Color.FromRgb(214, 134, 0);
-            p.Danger = Color.FromRgb(220, 53, 69);
-            return p;
-        }
-    }
-
     public partial class MainWindow : Window
     {
         private AppSettings _settings;
@@ -165,14 +98,18 @@ namespace PulseDrop
         private TextBlock _lblMenuDownloads;
         private TextBlock _lblMenuTools;
         private TextBlock _lblMenuGuide;
-        private Border _langPillRu;
-        private Border _langPillEn;
-        private TextBlock _langTextRu;
-        private TextBlock _langTextEn;
+        private StackPanel _glassControlsPanel;
+        private Button _winBtnMin;
+        private Button _winBtnMax;
+        private Button _winBtnClose;
         private Border _statusCheckDot;
         private TextBlock _statusCheckGlyph;
-        private Border _themeDarkBtn;
-        private Border _themeLightBtn;
+        private Button _themeDarkBtn;
+        private Button _themeLightBtn;
+        private Button _gearBtn;
+        private bool _closingAnimated;
+        private bool _skipEntranceAnim;
+        private SmoothWindowPhysics _windowPhysics;
         private TextBlock _statActive;
         private TextBlock _statDone;
         private TextBlock _statErr;
@@ -199,13 +136,8 @@ namespace PulseDrop
         private TextBlock _drawerIntro;
         private StackPanel _stepsPanel;
         private StackPanel _faqPanel;
-        private MacUi.MacSwitchControl _chkShowPopupStartup;
-        private MacUi.MacSwitchControl _consoleAutoScrollSwitch;
-        private Border _tlRed;
-        private Border _tlYellow;
-        private Border _tlGreen;
-        private List<UIElement> _tlGlyphs = new List<UIElement>();
-        private SolidColorBrush _tlGrayBrush = new SolidColorBrush(Color.FromRgb(78, 78, 86));
+        private GlassUi.GlassSwitchControl _chkShowPopupStartup;
+        private GlassUi.GlassSwitchControl _consoleAutoScrollSwitch;
         private Border _spotlightRing;
         private Border _modalOverlay;
         private Border _modalCard;
@@ -232,6 +164,7 @@ namespace PulseDrop
             _service.LogAdded += OnLogAdded;
             _service.ToolsUpdated += OnToolsUpdated;
 
+            SmoothWindowPhysics.UnlockHighRefreshRate();
             Title = AppInfo.Name;
             Width = 1280;
             Height = 780;
@@ -239,6 +172,8 @@ namespace PulseDrop
             MinHeight = 640;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             ResizeMode = ResizeMode.CanResize;
+            UseLayoutRounding = true;
+            SnapsToDevicePixels = true;
             Background = new SolidColorBrush(_theme.BgCanvas);
             DwmHelper.ApplyChrome(this, 12, 6);
 
@@ -250,8 +185,8 @@ namespace PulseDrop
             RenderFeeds();
 
             SourceInitialized += delegate { DwmHelper.ApplyNativeRoundedCorners(this, _theme.IsDark); };
-            Activated += delegate { UpdateTrafficLightActiveState(true); };
-            Deactivated += delegate { UpdateTrafficLightActiveState(false); };
+            Activated += delegate { UpdateWindowControlsActive(true); };
+            Deactivated += delegate { UpdateWindowControlsActive(false); };
             StateChanged += OnWindowStateChanged;
             Loaded += OnMainLoaded;
             Closing += OnMainClosing;
@@ -355,6 +290,21 @@ namespace PulseDrop
             if (_service != null) _service.StopAll();
             Storage.SaveHistory(_tasks);
             Storage.SaveSettings(_settings);
+            if (!_closingAnimated && !_skipEntranceAnim && !GlassUi.ReduceMotion && IsVisible)
+            {
+                e.Cancel = true;
+                _closingAnimated = true;
+                DoubleAnimation fade = GlassUi.MakeEaseIn(null, 0, 150);
+                TransformGroup tg = _rootOverlayHost.RenderTransform as TransformGroup;
+                if (tg != null && tg.Children.Count > 0 && tg.Children[0] is ScaleTransform)
+                {
+                    ScaleTransform sc = (ScaleTransform)tg.Children[0];
+                    sc.BeginAnimation(ScaleTransform.ScaleXProperty, GlassUi.MakeEaseIn(null, 0.93, 150));
+                    sc.BeginAnimation(ScaleTransform.ScaleYProperty, GlassUi.MakeEaseIn(null, 0.93, 150));
+                }
+                fade.Completed += delegate { Close(); };
+                _rootOverlayHost.BeginAnimation(OpacityProperty, fade);
+            }
         }
 
         private void OnLanguageChanged()
@@ -551,23 +501,31 @@ namespace PulseDrop
 
         private void PlayEntranceAnimations()
         {
-            // Instant visible GPU entrance — zero startup opacity lag!
-            _shellBorder.Opacity = 1;
+            TransformGroup tg = new TransformGroup();
+            ScaleTransform st = new ScaleTransform(1, 1);
+            TranslateTransform tr = new TranslateTransform(0, 0);
+            tg.Children.Add(st);
+            tg.Children.Add(tr);
             _rootOverlayHost.RenderTransformOrigin = new Point(0.5, 0.5);
-            TranslateTransform tr = new TranslateTransform(0, 10);
-            _rootOverlayHost.RenderTransform = tr;
-            tr.BeginAnimation(TranslateTransform.YProperty,
-                new DoubleAnimation(10, 0, TimeSpan.FromMilliseconds(220))
-                {
-                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-                });
+            _rootOverlayHost.RenderTransform = tg;
+
+            if (_skipEntranceAnim || GlassUi.ReduceMotion) return;
+
+            st.ScaleX = 0.93;
+            st.ScaleY = 0.93;
+            tr.Y = 20;
+            _rootOverlayHost.Opacity = 0.08;
+            _rootOverlayHost.BeginAnimation(OpacityProperty, GlassUi.MakeEase(0.08, 1.0, 240));
+            st.BeginAnimation(ScaleTransform.ScaleXProperty, GlassUi.MakeSpring(0.93, 1.0, 310, 0.25));
+            st.BeginAnimation(ScaleTransform.ScaleYProperty, GlassUi.MakeSpring(0.93, 1.0, 310, 0.25));
+            tr.BeginAnimation(TranslateTransform.YProperty, GlassUi.MakeEase(20, 0, 290));
         }
 
         private Border BuildTopBar()
         {
             Border bar = new Border();
-            bar.Height = 40;
-            bar.Padding = new Thickness(12, 0, 10, 0);
+            bar.Height = 46;
+            bar.Padding = new Thickness(14, 0, 12, 0);
             bar.BorderThickness = new Thickness(0, 0, 0, 1);
 
             Grid g = new Grid();
@@ -575,19 +533,18 @@ namespace PulseDrop
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            // Left: macOS traffic lights + brand icon + menus
+            // Left: Brand icon + wordmark + clean menu items (NO cramped dots on left!)
             StackPanel left = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            left.Children.Add(BuildTrafficLights());
 
-            StackPanel brand = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 10, 0), Cursor = Cursors.Hand };
+            StackPanel brand = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0), Cursor = Cursors.Hand };
             ImageSource brandSrc = LoadBrandImage();
             if (brandSrc != null)
             {
-                Image img = new Image { Source = brandSrc, Width = 20, Height = 20, Margin = new Thickness(0, 0, 6, 0) };
+                Image img = new Image { Source = brandSrc, Width = 22, Height = 22, Margin = new Thickness(0, 0, 7, 0) };
                 RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
                 brand.Children.Add(img);
             }
-            TextBlock brandName = new TextBlock { Text = AppInfo.Name, FontWeight = FontWeights.SemiBold, FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
+            TextBlock brandName = new TextBlock { Text = AppInfo.Name, FontWeight = FontWeights.SemiBold, FontSize = 13.5, VerticalAlignment = VerticalAlignment.Center };
             brandName.Tag = "text";
             brand.Children.Add(brandName);
             brand.MouseLeftButtonUp += delegate { ShowChangelogModal(); };
@@ -601,28 +558,23 @@ namespace PulseDrop
             Grid.SetColumn(left, 0);
             g.Children.Add(left);
 
-            // Center draggable region
+            // Center Spring Follow draggable region (144+ FPS SetWindowPos physics!)
             Border drag = new Border { Background = Brushes.Transparent };
-            drag.MouseLeftButtonDown += delegate (object s, MouseButtonEventArgs e)
-            {
-                if (e.ClickCount == 2) ToggleMaximize();
-                else if (e.ButtonState == MouseButtonState.Pressed) DragMove();
-            };
+            _windowPhysics = new SmoothWindowPhysics(this, drag, ToggleMaximize);
             Grid.SetColumn(drag, 1);
             g.Children.Add(drag);
 
-            // Right: RU | EN pill + tool status check + theme toggle + settings gear
+            // Right: Tools status dot + theme toggles + settings gear + divider + Glass Circles (28x28 px)
             StackPanel right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            right.Children.Add(BuildLangSwitcher());
 
             _statusCheckDot = new Border
             {
-                Width = 26,
-                Height = 26,
-                CornerRadius = new CornerRadius(13),
-                Margin = new Thickness(8, 0, 4, 0),
+                Width = 28,
+                Height = 28,
+                CornerRadius = new CornerRadius(14),
+                Margin = new Thickness(0, 0, 4, 0),
                 Cursor = Cursors.Hand,
-                Background = new SolidColorBrush(Color.FromArgb(30, 52, 211, 153))
+                Background = new SolidColorBrush(Color.FromArgb(30, 48, 209, 88))
             };
             _statusCheckGlyph = new TextBlock
             {
@@ -637,14 +589,18 @@ namespace PulseDrop
             _statusCheckDot.MouseLeftButtonUp += delegate { ShowToolsInstallerModal(false); };
             right.Children.Add(_statusCheckDot);
 
-            _themeDarkBtn = BuildIconPill("☾", delegate { SetTheme("dark"); });
-            _themeLightBtn = BuildIconPill("☀", delegate { SetTheme("light"); });
+            _themeDarkBtn = GlassUi.MakeGlassIconButton("☾", 28, 9, _theme, Loc.T("Тёмная тема", "Dark theme"), delegate { SetTheme("dark"); });
+            _themeLightBtn = GlassUi.MakeGlassIconButton("☀", 28, 9, _theme, Loc.T("Светлая тема", "Light theme"), delegate { SetTheme("light"); });
+            _gearBtn = GlassUi.MakeGlassIconButton("⚙", 28, 9, _theme, Loc.T("Настройки и язык (Ctrl+,)", "Settings & Language (Ctrl+,)"), delegate { ShowSettingsModal(); });
             right.Children.Add(_themeDarkBtn);
             right.Children.Add(_themeLightBtn);
+            right.Children.Add(_gearBtn);
 
-            Border gearBtn = BuildIconPill("⚙", delegate { ShowSettingsModal(); });
-            gearBtn.Margin = new Thickness(4, 0, 0, 0);
-            right.Children.Add(gearBtn);
+            Border sep = new Border { Width = 1, Height = 16, Background = new SolidColorBrush(_theme.IsDark ? Color.FromArgb(36, 255, 255, 255) : Color.FromArgb(26, 0, 0, 0)), Margin = new Thickness(12, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
+            right.Children.Add(sep);
+
+            _glassControlsPanel = BuildGlassWindowControls();
+            right.Children.Add(_glassControlsPanel);
 
             Grid.SetColumn(right, 2);
             g.Children.Add(right);
@@ -653,120 +609,60 @@ namespace PulseDrop
             return bar;
         }
 
-        private StackPanel BuildTrafficLights()
+        private StackPanel BuildGlassWindowControls()
         {
-            StackPanel sp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Background = Brushes.Transparent };
-            _tlGlyphs.Clear();
-            _tlRed = MakeTrafficDot(Color.FromRgb(255, 95, 87), Color.FromRgb(224, 68, 62), "M 0 0 L 5 5 M 5 0 L 0 5", delegate { Close(); });
-            _tlYellow = MakeTrafficDot(Color.FromRgb(254, 188, 46), Color.FromRgb(222, 161, 35), "M 0 2.5 L 5.5 2.5", delegate { WindowState = WindowState.Minimized; });
-            _tlGreen = MakeTrafficDot(Color.FromRgb(40, 200, 64), Color.FromRgb(26, 171, 41), "M 0 2.5 L 5 2.5 M 2.5 0 L 2.5 5", delegate { ToggleMaximize(); });
-            sp.Children.Add(_tlRed);
-            sp.Children.Add(_tlYellow);
-            sp.Children.Add(_tlGreen);
-
-            sp.MouseEnter += delegate
-            {
-                foreach (UIElement g in _tlGlyphs)
-                    g.BeginAnimation(OpacityProperty, MacUi.MakeEase(null, 0.85, 120));
-            };
-            sp.MouseLeave += delegate
-            {
-                foreach (UIElement g in _tlGlyphs)
-                    g.BeginAnimation(OpacityProperty, MacUi.MakeEase(null, 0.0, 140));
-            };
+            StackPanel sp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            _winBtnMin = GlassUi.MakeGlassCircleWindowBtn(GlassWinBtnKind.Minimize, _theme.IsDark, MinimizeSmoothly);
+            _winBtnMax = GlassUi.MakeGlassCircleWindowBtn(GlassWinBtnKind.Maximize, _theme.IsDark, ToggleMaximize);
+            _winBtnClose = GlassUi.MakeGlassCircleWindowBtn(GlassWinBtnKind.Close, _theme.IsDark, Close);
+            sp.Children.Add(_winBtnMin);
+            sp.Children.Add(_winBtnMax);
+            sp.Children.Add(_winBtnClose);
             return sp;
         }
 
-        private Border MakeTrafficDot(Color fill, Color rim, string vectorData, Action onClick)
+        private void MinimizeSmoothly()
         {
-            Border dot = new Border
+            if (GlassUi.ReduceMotion) { WindowState = WindowState.Minimized; return; }
+            DoubleAnimation fade = GlassUi.MakeEaseIn(null, 0.25, 140);
+            fade.Completed += delegate
             {
-                Width = 12.5,
-                Height = 12.5,
-                CornerRadius = new CornerRadius(6.25),
-                BorderThickness = new Thickness(0.7),
-                BorderBrush = new SolidColorBrush(rim),
-                Background = new SolidColorBrush(fill),
-                Margin = new Thickness(0, 0, 8, 0),
-                Cursor = Cursors.Hand,
-                Tag = fill,
-                RenderTransformOrigin = new Point(0.5, 0.5),
-                RenderTransform = new ScaleTransform(1, 1)
+                WindowState = WindowState.Minimized;
+                _rootOverlayHost.BeginAnimation(OpacityProperty, null);
+                _rootOverlayHost.Opacity = 1;
             };
-            System.Windows.Shapes.Path glyph = new System.Windows.Shapes.Path
-            {
-                Data = Geometry.Parse(vectorData),
-                Stroke = new SolidColorBrush(Color.FromRgb(64, 18, 12)),
-                StrokeThickness = 1.25,
-                StrokeStartLineCap = PenLineCap.Round,
-                StrokeEndLineCap = PenLineCap.Round,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-                Opacity = 0
-            };
-            dot.Child = glyph;
-            _tlGlyphs.Add(glyph);
-
-            dot.MouseLeftButtonDown += delegate (object s, MouseButtonEventArgs e)
-            {
-                e.Handled = true;
-                ScaleTransform sc = (ScaleTransform)dot.RenderTransform;
-                sc.BeginAnimation(ScaleTransform.ScaleXProperty, MacUi.MakeEase(null, 0.88, 70));
-                sc.BeginAnimation(ScaleTransform.ScaleYProperty, MacUi.MakeEase(null, 0.88, 70));
-            };
-            dot.MouseLeftButtonUp += delegate (object s, MouseButtonEventArgs e)
-            {
-                e.Handled = true;
-                ScaleTransform sc = (ScaleTransform)dot.RenderTransform;
-                sc.BeginAnimation(ScaleTransform.ScaleXProperty, MacUi.MakeSpring(null, 1.0, 260, 0.4));
-                sc.BeginAnimation(ScaleTransform.ScaleYProperty, MacUi.MakeSpring(null, 1.0, 260, 0.4));
-                onClick();
-            };
-            dot.MouseLeave += delegate
-            {
-                ScaleTransform sc = (ScaleTransform)dot.RenderTransform;
-                sc.BeginAnimation(ScaleTransform.ScaleXProperty, MacUi.MakeEase(null, 1.0, 140));
-                sc.BeginAnimation(ScaleTransform.ScaleYProperty, MacUi.MakeEase(null, 1.0, 140));
-            };
-            return dot;
+            _rootOverlayHost.BeginAnimation(OpacityProperty, fade);
         }
 
-        private void UpdateTrafficLightActiveState(bool active)
+        private static void AttachMiniTactile(FrameworkElement el, double pressScale, double restScale)
         {
-            Border[] dots = new Border[] { _tlRed, _tlYellow, _tlGreen };
-            foreach (Border d in dots)
+            el.MouseLeftButtonDown += delegate
             {
-                if (d == null) continue;
-                Color c = (Color)d.Tag;
-                d.Background = active ? new SolidColorBrush(c) : _tlGrayBrush;
-                d.BorderBrush = active ? new SolidColorBrush(Color.FromArgb(140, (byte)(c.R * 0.8), (byte)(c.G * 0.8), (byte)(c.B * 0.8))) : new SolidColorBrush(Color.FromArgb(80, 0, 0, 0));
-            }
+                ScaleTransform sc = el.RenderTransform as ScaleTransform;
+                if (sc == null) return;
+                sc.BeginAnimation(ScaleTransform.ScaleXProperty, GlassUi.MakeEase(null, pressScale, 75));
+                sc.BeginAnimation(ScaleTransform.ScaleYProperty, GlassUi.MakeEase(null, pressScale, 75));
+            };
+            el.MouseLeftButtonUp += delegate
+            {
+                ScaleTransform sc = el.RenderTransform as ScaleTransform;
+                if (sc == null) return;
+                sc.BeginAnimation(ScaleTransform.ScaleXProperty, GlassUi.MakeSpring(null, restScale, 280, 0.35));
+                sc.BeginAnimation(ScaleTransform.ScaleYProperty, GlassUi.MakeSpring(null, restScale, 280, 0.35));
+            };
+            el.MouseLeave += delegate
+            {
+                ScaleTransform sc = el.RenderTransform as ScaleTransform;
+                if (sc == null) return;
+                sc.BeginAnimation(ScaleTransform.ScaleXProperty, GlassUi.MakeEase(null, restScale, 180));
+                sc.BeginAnimation(ScaleTransform.ScaleYProperty, GlassUi.MakeEase(null, restScale, 180));
+            };
         }
 
-        private Border BuildLangSwitcher()
+        private void UpdateWindowControlsActive(bool active)
         {
-            Border wrap = new Border
-            {
-                CornerRadius = new CornerRadius(999),
-                Padding = new Thickness(2),
-                BorderThickness = new Thickness(1),
-                Tag = "langWrap"
-            };
-            StackPanel sp = new StackPanel { Orientation = Orientation.Horizontal };
-            _langPillRu = new Border { CornerRadius = new CornerRadius(999), Padding = new Thickness(8, 2, 8, 2), Cursor = Cursors.Hand };
-            _langTextRu = new TextBlock { Text = "RU", FontSize = 10.5, FontWeight = FontWeights.Bold };
-            _langPillRu.Child = _langTextRu;
-            _langPillRu.MouseLeftButtonUp += delegate { SwitchLanguage("ru"); };
-
-            _langPillEn = new Border { CornerRadius = new CornerRadius(999), Padding = new Thickness(8, 2, 8, 2), Cursor = Cursors.Hand };
-            _langTextEn = new TextBlock { Text = "EN", FontSize = 10.5, FontWeight = FontWeights.Bold };
-            _langPillEn.Child = _langTextEn;
-            _langPillEn.MouseLeftButtonUp += delegate { SwitchLanguage("en"); };
-
-            sp.Children.Add(_langPillRu);
-            sp.Children.Add(_langPillEn);
-            wrap.Child = sp;
-            return wrap;
+            if (_glassControlsPanel == null) return;
+            _glassControlsPanel.BeginAnimation(OpacityProperty, GlassUi.MakeEase(null, active ? 1.0 : 0.45, 150));
         }
 
         private void SwitchLanguage(string lang)
@@ -949,7 +845,7 @@ namespace PulseDrop
             Grid.SetColumn(_urlBarBorder, 0);
             row.Children.Add(_urlBarBorder);
 
-            // Download button with hover scale animation
+            // Download button with full tactile press/spring animation
             _downloadBtn = new Button
             {
                 Width = 48,
@@ -958,6 +854,7 @@ namespace PulseDrop
                 FontSize = 20,
                 FontWeight = FontWeights.Bold,
                 Cursor = Cursors.Hand,
+                FocusVisualStyle = null,
                 RenderTransformOrigin = new Point(0.5, 0.5),
                 RenderTransform = new ScaleTransform(1, 1)
             };
@@ -965,14 +862,26 @@ namespace PulseDrop
             _downloadBtn.MouseEnter += delegate
             {
                 ScaleTransform s = (ScaleTransform)_downloadBtn.RenderTransform;
-                s.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(1.06, TimeSpan.FromMilliseconds(160)) { EasingFunction = new CubicEase() });
-                s.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(1.06, TimeSpan.FromMilliseconds(160)) { EasingFunction = new CubicEase() });
+                s.BeginAnimation(ScaleTransform.ScaleXProperty, GlassUi.MakeEase(null, 1.06, 150));
+                s.BeginAnimation(ScaleTransform.ScaleYProperty, GlassUi.MakeEase(null, 1.06, 150));
             };
             _downloadBtn.MouseLeave += delegate
             {
                 ScaleTransform s = (ScaleTransform)_downloadBtn.RenderTransform;
-                s.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(1.0, TimeSpan.FromMilliseconds(180)) { EasingFunction = new CubicEase() });
-                s.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(1.0, TimeSpan.FromMilliseconds(180)) { EasingFunction = new CubicEase() });
+                s.BeginAnimation(ScaleTransform.ScaleXProperty, GlassUi.MakeEase(null, 1.0, 220));
+                s.BeginAnimation(ScaleTransform.ScaleYProperty, GlassUi.MakeEase(null, 1.0, 220));
+            };
+            _downloadBtn.PreviewMouseLeftButtonDown += delegate
+            {
+                ScaleTransform s = (ScaleTransform)_downloadBtn.RenderTransform;
+                s.BeginAnimation(ScaleTransform.ScaleXProperty, GlassUi.MakeEase(null, 0.92, 75));
+                s.BeginAnimation(ScaleTransform.ScaleYProperty, GlassUi.MakeEase(null, 0.92, 75));
+            };
+            _downloadBtn.PreviewMouseLeftButtonUp += delegate
+            {
+                ScaleTransform s = (ScaleTransform)_downloadBtn.RenderTransform;
+                s.BeginAnimation(ScaleTransform.ScaleXProperty, GlassUi.MakeSpring(null, 1.06, 290, 0.42));
+                s.BeginAnimation(ScaleTransform.ScaleYProperty, GlassUi.MakeSpring(null, 1.06, 290, 0.42));
             };
             _downloadBtn.Click += delegate { SubmitUrlInput(); };
             Grid.SetColumn(_downloadBtn, 2);
@@ -1063,10 +972,15 @@ namespace PulseDrop
                 CornerRadius = new CornerRadius(8),
                 Margin = new Thickness(0, 0, 10, 0),
                 Cursor = Cursors.Hand,
-                Background = Brushes.Transparent
+                Background = Brushes.Transparent,
+                RenderTransformOrigin = new Point(0.5, 0.5),
+                RenderTransform = new ScaleTransform(1, 1)
             };
             TextBlock fGlyph = new TextBlock { Text = "⏷", FontSize = 15, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             _btnFilter.Child = fGlyph;
+            AttachMiniTactile(_btnFilter, 0.90, 1.0);
+            _btnFilter.MouseEnter += delegate { _btnFilter.Background = new SolidColorBrush(_theme.IsDark ? Color.FromArgb(24, 255, 255, 255) : Color.FromArgb(16, 0, 0, 0)); };
+            _btnFilter.MouseLeave += delegate { _btnFilter.Background = Brushes.Transparent; };
             _btnFilter.MouseLeftButtonUp += delegate { ToggleFilterBar(); };
             right.Children.Add(_btnFilter);
 
@@ -1080,7 +994,9 @@ namespace PulseDrop
                 CornerRadius = new CornerRadius(16, 0, 0, 16),
                 BorderThickness = new Thickness(1.4, 1.4, 0, 1.4),
                 Padding = new Thickness(12, 0, 10, 0),
-                Cursor = Cursors.Hand
+                Cursor = Cursors.Hand,
+                RenderTransformOrigin = new Point(0.5, 0.5),
+                RenderTransform = new ScaleTransform(1, 1)
             };
             StackPanel fpContent = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             TextBlock folderGlyph = new TextBlock { Text = "📁", FontSize = 12, Margin = new Thickness(0, 0, 7, 0), VerticalAlignment = VerticalAlignment.Center };
@@ -1088,6 +1004,9 @@ namespace PulseDrop
             fpContent.Children.Add(folderGlyph);
             fpContent.Children.Add(_folderPathText);
             _folderPillBtn.Child = fpContent;
+            AttachMiniTactile(_folderPillBtn, 0.96, 1.0);
+            _folderPillBtn.MouseEnter += delegate { _folderPillBtn.Background = new SolidColorBrush(Color.FromArgb(36, 255, 59, 115)); };
+            _folderPillBtn.MouseLeave += delegate { _folderPillBtn.Background = new SolidColorBrush(Color.FromArgb(18, 255, 59, 115)); };
             _folderPillBtn.MouseLeftButtonUp += delegate { PickDownloadFolder(); };
 
             _folderPresetBtn = new Border
@@ -1096,10 +1015,15 @@ namespace PulseDrop
                 Width = 28,
                 CornerRadius = new CornerRadius(0, 16, 16, 0),
                 BorderThickness = new Thickness(1, 1.4, 1.4, 1.4),
-                Cursor = Cursors.Hand
+                Cursor = Cursors.Hand,
+                RenderTransformOrigin = new Point(0.5, 0.5),
+                RenderTransform = new ScaleTransform(1, 1)
             };
             TextBlock chev = new TextBlock { Text = "▾", FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             _folderPresetBtn.Child = chev;
+            AttachMiniTactile(_folderPresetBtn, 0.90, 1.0);
+            _folderPresetBtn.MouseEnter += delegate { _folderPresetBtn.Background = new SolidColorBrush(Color.FromArgb(46, 255, 59, 115)); };
+            _folderPresetBtn.MouseLeave += delegate { _folderPresetBtn.Background = new SolidColorBrush(Color.FromArgb(26, 255, 59, 115)); };
             _folderPresetBtn.MouseLeftButtonUp += delegate { ShowFolderPresetsPopover(_folderPresetBtn); };
 
             Border openExpBtn = new Border
@@ -1178,7 +1102,7 @@ namespace PulseDrop
                 Visibility = Visibility.Collapsed
             };
             StackPanel sp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            _filterInput = MacUi.MakeGlassTextBox("", _theme, 32);
+            _filterInput = GlassUi.MakeGlassTextBox("", _theme, 32);
             _filterInput.Width = 300;
             _filterInput.TextChanged += delegate
             {
@@ -1284,7 +1208,7 @@ namespace PulseDrop
             DockPanel.SetDock(clrLog, Dock.Right);
             cHead.Children.Add(clrLog);
 
-            _consoleAutoScrollSwitch = new MacUi.MacSwitchControl(Loc.T("Автопрокрутка", "Auto-scroll"), true, _theme, Color.FromRgb(48, 209, 88), null);
+            _consoleAutoScrollSwitch = new GlassUi.GlassSwitchControl(Loc.T("Автопрокрутка", "Auto-scroll"), true, _theme, Color.FromRgb(48, 209, 88), null);
             _consoleAutoScrollSwitch.Root.Margin = new Thickness(0, 0, 14, 0);
             _consoleAutoScrollSwitch.Root.VerticalAlignment = VerticalAlignment.Center;
             DockPanel.SetDock(_consoleAutoScrollSwitch.Root, Dock.Right);
@@ -1371,37 +1295,54 @@ namespace PulseDrop
 
             sp.Children.Add(mascotStage);
 
-            // Hero CTA Button
+            // Hero CTA Button with Pointer Spotlight & spring press
             Border cta = new Border
             {
-                CornerRadius = new CornerRadius(10),
+                CornerRadius = new CornerRadius(12),
                 BorderThickness = new Thickness(1.5),
-                Padding = new Thickness(22, 9, 22, 9),
+                Padding = new Thickness(24, 10, 24, 10),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 Cursor = Cursors.Hand,
                 Tag = "heroCta",
                 RenderTransformOrigin = new Point(0.5, 0.5),
                 RenderTransform = new ScaleTransform(1, 1)
             };
-            _heroCtaText = new TextBlock { FontSize = 13.5, FontWeight = FontWeights.SemiBold };
-            cta.Child = _heroCtaText;
+            Grid ctaGrid = new Grid();
+            Border ctaSpot = new Border { CornerRadius = new CornerRadius(10), Margin = new Thickness(-24, -10, -24, -10), IsHitTestVisible = false };
+            ctaGrid.Children.Add(ctaSpot);
+            _heroCtaText = new TextBlock { FontSize = 13.5, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
+            ctaGrid.Children.Add(_heroCtaText);
+            cta.Child = ctaGrid;
+            GlassUi.AttachPointerSpotlight(ctaSpot, cta, 0.85);
             cta.MouseEnter += delegate
             {
-                cta.Background = new SolidColorBrush(_theme.AccentBright);
+                cta.Background = GlassUi.MakeAccentGradientBrush(_theme);
                 _heroCtaText.Foreground = Brushes.White;
                 ScaleTransform sc = (ScaleTransform)cta.RenderTransform;
-                sc.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(1.03, TimeSpan.FromMilliseconds(150)));
-                sc.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(1.03, TimeSpan.FromMilliseconds(150)));
+                sc.BeginAnimation(ScaleTransform.ScaleXProperty, GlassUi.MakeEase(null, 1.03, 150));
+                sc.BeginAnimation(ScaleTransform.ScaleYProperty, GlassUi.MakeEase(null, 1.03, 150));
             };
             cta.MouseLeave += delegate
             {
                 cta.Background = new SolidColorBrush(Color.FromArgb(18, 255, 59, 115));
                 _heroCtaText.Foreground = new SolidColorBrush(_theme.AccentBright);
                 ScaleTransform sc = (ScaleTransform)cta.RenderTransform;
-                sc.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(1.0, TimeSpan.FromMilliseconds(160)));
-                sc.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(1.0, TimeSpan.FromMilliseconds(160)));
+                sc.BeginAnimation(ScaleTransform.ScaleXProperty, GlassUi.MakeEase(null, 1.0, 220));
+                sc.BeginAnimation(ScaleTransform.ScaleYProperty, GlassUi.MakeEase(null, 1.0, 220));
             };
-            cta.MouseLeftButtonUp += delegate { OpenGuideDrawer(); };
+            cta.MouseLeftButtonDown += delegate
+            {
+                ScaleTransform sc = (ScaleTransform)cta.RenderTransform;
+                sc.BeginAnimation(ScaleTransform.ScaleXProperty, GlassUi.MakeEase(null, 0.955, 75));
+                sc.BeginAnimation(ScaleTransform.ScaleYProperty, GlassUi.MakeEase(null, 0.955, 75));
+            };
+            cta.MouseLeftButtonUp += delegate
+            {
+                ScaleTransform sc = (ScaleTransform)cta.RenderTransform;
+                sc.BeginAnimation(ScaleTransform.ScaleXProperty, GlassUi.MakeSpring(null, 1.0, 320, 0.45));
+                sc.BeginAnimation(ScaleTransform.ScaleYProperty, GlassUi.MakeSpring(null, 1.0, 320, 0.45));
+                OpenGuideDrawer();
+            };
             sp.Children.Add(cta);
 
             _heroVerText = new TextBlock { FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 12, 0, 4) };

@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$Version = "1.2.0",
+    [string]$Version = "1.3.0",
     [string]$RepoOwner = "Master202p-dev",
     [string]$RepoName = "PulseDrop",
     [switch]$SkipBuild
@@ -34,9 +34,11 @@ $relFiles = @(
     "build/icon.ico",
     "build/setup.ico",
     "src/Lang.cs",
+    "src/Theme.cs",
     "src/Models.cs",
     "src/Storage.cs",
     "src/DwmHelper.cs",
+    "src/SmoothWindowPhysics.cs",
     "src/UiPrimitives.cs",
     "src/NativeDialogs.cs",
     "src/ToolLocator.cs",
@@ -170,22 +172,24 @@ Write-Host "[release] Configured GitHub Pages (/docs)."
 $notesTmp = Join-Path $env:TEMP "pd_notes.md"
 $notes = @"
 ### Русский
-**PulseDrop v$Version** — обновление интерфейса настроек, рамок окна и анимаций.
-- **Обновлённые «Настройки» и диалоговые окна**: тёмно-стеклянные выпадающие списки, плавные переключатели, скруглённые поля ввода и мягкий световой блик сверху
-- **Чистые края окна и кнопки управления**: убрана двойная светло-серая рамка вокруг окна, улучшены векторные кнопки управления с глифами при наведении и неактивным режимом
-- **Плавные прерываемые анимации**: отзывчивое нажатие кнопок, плавное открытие модальных окон, потряхивание при ошибке ссылки, табличные цифры в счётчиках и поддержка системного отключения анимаций
+**PulseDrop v$Version** — пружинная физика 144+ FPS, стеклянные кнопки окна и обновлённый установщик.
+- **Стеклянные кнопки окна (`28×28 px`) справа**: векторные глифы, цветная подсветка при наведении, пружинное нажатие и затухание неактивного окна
+- **Чистый заголовок и автоопределение языка**: переключатель `Русский | English` перенесён в «Настройки» с мгновенным переводом открытого окна и автоопределением при первом запуске
+- **Пружинная физика ≥ 144 FPS (`Spring Follow`)**: разблокировка высокой частоты кадров, плавное перетаскивание окна с 0% CPU в покое и пятифазная тактильная реакция кнопок с бликом за курсором
+- **Обновлённый `PulseDropSetup.exe`**: стеклянные карточки выбора языка, синхронизированные с компактным переключателем `RU | EN` в шапке
 
-🌐 [Сайт и влог обновлений](https://master202p-dev.github.io/$RepoName/) · 📋 [CHANGELOG](https://github.com/$RepoOwner/$RepoName/blob/main/CHANGELOG.md)
+🌐 [Сайт и журнал обновлений](https://master202p-dev.github.io/$RepoName/) · 📋 [CHANGELOG](https://github.com/$RepoOwner/$RepoName/blob/main/CHANGELOG.md)
 
 ---
 
 ### English
-**PulseDrop v$Version** — Settings UI, window border & animation polish.
-- **Refined Settings & modal dialogs**: dark glass dropdown menus, smooth toggle switches, rounded input fields & subtle top glass highlights
-- **Clean window border & controls**: removed double gray window border and refined vector window control buttons with hover glyphs & inactive dimming
-- **Smooth interruptible animations**: responsive button press/release, modal transitions, invalid-URL shake, tabular numerals & Reduced Motion support
+**PulseDrop v$Version** — 144+ FPS spring physics, Glass Circle window controls & redesigned installer.
+- **`28×28 px` Glass Circle controls on the right**: vector glyphs, colored hover glow, spring press feedback & inactive window dimming
+- **Cleaner header & first-run language detection**: `Русский | English` moved into Settings with instant live re-translation and automatic system language detection
+- **≥ 144 FPS spring physics (`Spring Follow`)**: unlocked monitor refresh rate, smooth window dragging with 0% idle CPU & five-phase tactile buttons with pointer spotlight glare
+- **Redesigned `PulseDropSetup.exe`**: large glass language cards synced 2-way with a compact header `RU | EN` switch
 
-🌐 [Website & Devlog](https://master202p-dev.github.io/$RepoName/?lang=en) · 📋 [CHANGELOG](https://github.com/$RepoOwner/$RepoName/blob/main/CHANGELOG.en.md)
+🌐 [Website & Changelog](https://master202p-dev.github.io/$RepoName/?lang=en) · 📋 [CHANGELOG](https://github.com/$RepoOwner/$RepoName/blob/main/CHANGELOG.en.md)
 "@
 [System.IO.File]::WriteAllText($notesTmp, $notes, $utf8NoBom)
 

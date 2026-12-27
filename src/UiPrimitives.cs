@@ -1,5 +1,5 @@
 using System;
-using System.Collections.Generic;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -9,11 +9,17 @@ using System.Windows.Media.Animation;
 
 namespace PulseDrop
 {
+    public enum GlassWinBtnKind
+    {
+        Minimize,
+        Maximize,
+        Close
+    }
+
     /// <summary>
-    /// Reusable macOS/iOS-grade animation helpers & custom dark-glass controls (strictly C# 5).
-    /// Animates only GPU-cheap opacity & transforms; supports interruption & Windows reduced-motion.
+    /// Reusable spring-physics animation helpers & glass UI controls (strictly C# 5).
     /// </summary>
-    public static class MacUi
+    public static class GlassUi
     {
         public static bool ReduceMotion
         {
@@ -77,6 +83,19 @@ namespace PulseDrop
             return ca;
         }
 
+        public static void AnimateProgress(ProgressBar bar, double toValue, int ms)
+        {
+            if (bar == null) return;
+            double clamped = Math.Max(bar.Minimum, Math.Min(bar.Maximum, toValue));
+            if (ReduceMotion)
+            {
+                bar.BeginAnimation(ProgressBar.ValueProperty, null);
+                bar.Value = clamped;
+                return;
+            }
+            bar.BeginAnimation(ProgressBar.ValueProperty, MakeEase(null, clamped, ms));
+        }
+
         public static void ShakeElement(FrameworkElement el)
         {
             if (el == null || ReduceMotion) return;
@@ -96,16 +115,32 @@ namespace PulseDrop
             tt.BeginAnimation(TranslateTransform.XProperty, kf);
         }
 
-        public static void AnimateProgress(ProgressBar pb, double toValue, int ms)
+        public static void AttachPointerSpotlight(Border overlayLayer, FrameworkElement host, double radius)
         {
-            if (pb == null) return;
-            if (ReduceMotion)
+            RadialGradientBrush brush = new RadialGradientBrush(Color.FromArgb(44, 255, 255, 255), Color.FromArgb(0, 255, 255, 255));
+            brush.RadiusX = radius;
+            brush.RadiusY = radius;
+            overlayLayer.Background = brush;
+            overlayLayer.Opacity = 0;
+            overlayLayer.IsHitTestVisible = false;
+
+            host.MouseEnter += delegate
             {
-                pb.BeginAnimation(System.Windows.Controls.Primitives.RangeBase.ValueProperty, null);
-                pb.Value = toValue;
-                return;
-            }
-            pb.BeginAnimation(System.Windows.Controls.Primitives.RangeBase.ValueProperty, MakeEase(null, toValue, ms));
+                if (ReduceMotion) return;
+                overlayLayer.BeginAnimation(UIElement.OpacityProperty, MakeEase(null, 1.0, 150));
+            };
+            host.MouseLeave += delegate
+            {
+                overlayLayer.BeginAnimation(UIElement.OpacityProperty, MakeEase(null, 0.0, 240));
+            };
+            host.MouseMove += delegate (object s, MouseEventArgs e)
+            {
+                if (host.ActualWidth < 1 || host.ActualHeight < 1) return;
+                Point p = e.GetPosition(host);
+                Point rel = new Point(p.X / host.ActualWidth, p.Y / host.ActualHeight);
+                brush.Center = rel;
+                brush.GradientOrigin = rel;
+            };
         }
 
         public static LinearGradientBrush MakeSpecularBorderBrush(bool isDark)
@@ -115,9 +150,9 @@ namespace PulseDrop
             b.EndPoint = new Point(0, 1);
             if (isDark)
             {
-                b.GradientStops.Add(new GradientStop(Color.FromArgb(62, 255, 255, 255), 0.0));
-                b.GradientStops.Add(new GradientStop(Color.FromArgb(24, 255, 255, 255), 0.45));
-                b.GradientStops.Add(new GradientStop(Color.FromArgb(14, 255, 255, 255), 1.0));
+                b.GradientStops.Add(new GradientStop(Color.FromArgb(72, 255, 255, 255), 0.0));
+                b.GradientStops.Add(new GradientStop(Color.FromArgb(26, 255, 255, 255), 0.45));
+                b.GradientStops.Add(new GradientStop(Color.FromArgb(18, 255, 255, 255), 1.0));
             }
             else
             {
@@ -127,14 +162,13 @@ namespace PulseDrop
             return b;
         }
 
-        public static LinearGradientBrush MakeAccentGradientBrush()
+        public static LinearGradientBrush MakeAccentGradientBrush(ThemePalette theme)
         {
             LinearGradientBrush b = new LinearGradientBrush();
             b.StartPoint = new Point(0, 0);
             b.EndPoint = new Point(0, 1);
-            // Hue-shifted rose-crimson gradient (never chalky RGB white)
             b.GradientStops.Add(new GradientStop(Color.FromRgb(255, 76, 128), 0.0));
-            b.GradientStops.Add(new GradientStop(Color.FromRgb(217, 24, 86), 1.0));
+            b.GradientStops.Add(new GradientStop(theme.Accent, 1.0));
             return b;
         }
 
@@ -144,62 +178,84 @@ namespace PulseDrop
         }
 
         /// <summary>
-        /// Tactile macOS button with hover glaze (150ms in / 280ms out) and press squeeze (80ms / 360ms spring back).
+        /// Glass Circle window control button (28x28 px, strictly right side of titlebar, vector Path glyph).
         /// </summary>
-        public static Button MakeMacButton(string text, bool isPrimary, ThemePalette theme, double radius, int height, Action onClick)
+        public static Button MakeGlassCircleWindowBtn(GlassWinBtnKind kind, bool isDark, Action onClick)
         {
-            Button btn = new Button();
-            btn.Content = text;
-            btn.Height = height;
-            btn.Padding = new Thickness(isPrimary ? 16 : 13, 0, isPrimary ? 16 : 13, 0);
-            btn.FontSize = 12.2;
-            btn.FontWeight = isPrimary ? FontWeights.SemiBold : FontWeights.Normal;
-            btn.Foreground = isPrimary ? Brushes.White : new SolidColorBrush(theme.Text);
-            btn.Background = isPrimary ? (Brush)MakeAccentGradientBrush() : new SolidColorBrush(theme.IsDark ? Color.FromArgb(24, 255, 255, 255) : Color.FromArgb(14, 0, 0, 0));
-            btn.BorderBrush = isPrimary
-                ? new SolidColorBrush(Color.FromArgb(90, 255, 160, 190))
-                : new SolidColorBrush(theme.BorderStrong);
-            btn.BorderThickness = new Thickness(1);
-            btn.Cursor = Cursors.Hand;
+            string data;
+            Color hoverBg;
+            Color hoverBorder;
+            Color hoverFg;
+            if (kind == GlassWinBtnKind.Minimize)
+            {
+                data = "M 2.5,6 L 9.5,6";
+                hoverBg = Color.FromRgb(254, 188, 46);
+                hoverBorder = Color.FromRgb(255, 213, 110);
+                hoverFg = Color.FromRgb(61, 40, 0);
+            }
+            else if (kind == GlassWinBtnKind.Maximize)
+            {
+                data = "M 2.6,6.6 L 2.6,9.4 L 5.4,9.4 M 6.6,2.6 L 9.4,2.6 L 9.4,5.4";
+                hoverBg = Color.FromRgb(40, 200, 64);
+                hoverBorder = Color.FromRgb(92, 228, 112);
+                hoverFg = Color.FromRgb(5, 51, 13);
+            }
+            else
+            {
+                data = "M 3.2,3.2 L 8.8,8.8 M 8.8,3.2 L 3.2,8.8";
+                hoverBg = Color.FromRgb(255, 95, 87);
+                hoverBorder = Color.FromRgb(255, 135, 128);
+                hoverFg = Colors.White;
+            }
 
-            string r = radius.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            string hlColor = theme.IsDark ? "#FFFFFF" : "#000000";
-            string hlOpacity = isPrimary ? "0.14" : "0.09";
+            Color restBg = isDark ? Color.FromArgb(20, 255, 255, 255) : Color.FromArgb(16, 0, 0, 0);
+            Color restBorder = isDark ? Color.FromArgb(38, 255, 255, 255) : Color.FromArgb(28, 0, 0, 0);
+            Color restFg = isDark ? Color.FromArgb(218, 245, 247, 250) : Color.FromArgb(210, 32, 34, 42);
+
+            Button btn = new Button
+            {
+                Width = 28,
+                Height = 28,
+                Cursor = Cursors.Hand,
+                FocusVisualStyle = null,
+                Background = new SolidColorBrush(restBg),
+                BorderBrush = new SolidColorBrush(restBorder),
+                Foreground = new SolidColorBrush(restFg),
+                Margin = new Thickness(6, 0, 0, 0)
+            };
+
             string xaml =
                 "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' " +
                 "xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='Button'>" +
-                "  <Grid RenderTransformOrigin='0.5,0.5'>" +
+                "  <Grid RenderTransformOrigin='0.5,0.5' Background='Transparent'>" +
                 "    <Grid.RenderTransform><ScaleTransform x:Name='sc' ScaleX='1' ScaleY='1'/></Grid.RenderTransform>" +
-                "    <Border CornerRadius='" + r + "' Background='{TemplateBinding Background}' " +
-                "            BorderBrush='{TemplateBinding BorderBrush}' BorderThickness='{TemplateBinding BorderThickness}'/>" +
-                "    <Border x:Name='hl' CornerRadius='" + r + "' Background='" + hlColor + "' Opacity='0'/>" +
-                "    <ContentPresenter Margin='{TemplateBinding Padding}' HorizontalAlignment='Center' VerticalAlignment='Center' RecognizesAccessKey='True'/>" +
+                "    <Border x:Name='bg' CornerRadius='14' Background='{TemplateBinding Background}' " +
+                "            BorderThickness='1' BorderBrush='{TemplateBinding BorderBrush}'>" +
+                "      <Canvas Width='12' Height='12' HorizontalAlignment='Center' VerticalAlignment='Center'>" +
+                "        <Path x:Name='glyph' Data='" + data + "' Stroke='{TemplateBinding Foreground}' " +
+                "              StrokeThickness='1.5' StrokeStartLineCap='Round' StrokeEndLineCap='Round' StrokeLineJoin='Round'/>" +
+                "      </Canvas>" +
+                "    </Border>" +
                 "  </Grid>" +
                 "  <ControlTemplate.Triggers>" +
                 "    <Trigger Property='IsMouseOver' Value='True'>" +
-                "      <Trigger.EnterActions><BeginStoryboard><Storyboard>" +
-                "        <DoubleAnimation Storyboard.TargetName='hl' Storyboard.TargetProperty='Opacity' To='" + hlOpacity + "' Duration='0:0:0.15'/>" +
-                "      </Storyboard></BeginStoryboard></Trigger.EnterActions>" +
-                "      <Trigger.ExitActions><BeginStoryboard><Storyboard>" +
-                "        <DoubleAnimation Storyboard.TargetName='hl' Storyboard.TargetProperty='Opacity' To='0' Duration='0:0:0.26'/>" +
-                "      </Storyboard></BeginStoryboard></Trigger.ExitActions>" +
+                "      <Setter TargetName='bg' Property='Background' Value='" + ToHex(hoverBg) + "'/>" +
+                "      <Setter TargetName='bg' Property='BorderBrush' Value='" + ToHex(hoverBorder) + "'/>" +
+                "      <Setter TargetName='glyph' Property='Stroke' Value='" + ToHex(hoverFg) + "'/>" +
                 "    </Trigger>" +
                 "    <Trigger Property='IsPressed' Value='True'>" +
                 "      <Trigger.EnterActions><BeginStoryboard><Storyboard>" +
-                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleX' To='0.955' Duration='0:0:0.08'/>" +
-                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleY' To='0.955' Duration='0:0:0.08'/>" +
+                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleX' To='0.88' Duration='0:0:0.075'/>" +
+                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleY' To='0.88' Duration='0:0:0.075'/>" +
                 "      </Storyboard></BeginStoryboard></Trigger.EnterActions>" +
                 "      <Trigger.ExitActions><BeginStoryboard><Storyboard>" +
-                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleX' To='1' Duration='0:0:0.36'>" +
-                "          <DoubleAnimation.EasingFunction><BackEase EasingMode='EaseOut' Amplitude='0.42'/></DoubleAnimation.EasingFunction>" +
+                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleX' To='1' Duration='0:0:0.28'>" +
+                "          <DoubleAnimation.EasingFunction><BackEase EasingMode='EaseOut' Amplitude='0.45'/></DoubleAnimation.EasingFunction>" +
                 "        </DoubleAnimation>" +
-                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleY' To='1' Duration='0:0:0.36'>" +
-                "          <DoubleAnimation.EasingFunction><BackEase EasingMode='EaseOut' Amplitude='0.42'/></DoubleAnimation.EasingFunction>" +
+                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleY' To='1' Duration='0:0:0.28'>" +
+                "          <DoubleAnimation.EasingFunction><BackEase EasingMode='EaseOut' Amplitude='0.45'/></DoubleAnimation.EasingFunction>" +
                 "        </DoubleAnimation>" +
                 "      </Storyboard></BeginStoryboard></Trigger.ExitActions>" +
-                "    </Trigger>" +
-                "    <Trigger Property='IsEnabled' Value='False'>" +
-                "      <Setter Property='Opacity' Value='0.48'/>" +
                 "    </Trigger>" +
                 "  </ControlTemplate.Triggers>" +
                 "</ControlTemplate>";
@@ -209,8 +265,251 @@ namespace PulseDrop
         }
 
         /// <summary>
-        /// Custom rounded dark-glass TextBox matching Apple Sequoia inputs (zero sharp Win32 rectangle).
+        /// Full 5-phase interactive button (Primary / Secondary Glass / Danger) with hover lift, focus ring & spring press.
         /// </summary>
+        public static Button MakeInteractiveButton(string text, string variant, ThemePalette theme, double radius, int height, bool enableSpotlight, Action onClick)
+        {
+            bool isPrimary = variant == "primary";
+            bool isDanger = variant == "danger";
+
+            Button btn = new Button();
+            btn.Height = height;
+            btn.Padding = new Thickness(isPrimary ? 18 : 14, 0, isPrimary ? 18 : 14, 0);
+            btn.FontSize = 12.5;
+            btn.FontWeight = isPrimary ? FontWeights.SemiBold : FontWeights.Normal;
+            btn.Cursor = Cursors.Hand;
+            btn.FocusVisualStyle = null;
+
+            if (isPrimary)
+            {
+                btn.Background = MakeAccentGradientBrush(theme);
+                btn.Foreground = Brushes.White;
+                btn.BorderBrush = new SolidColorBrush(Color.FromArgb(100, 255, 165, 196));
+            }
+            else if (isDanger)
+            {
+                btn.Background = new SolidColorBrush(Color.FromArgb(36, 255, 69, 58));
+                btn.Foreground = new SolidColorBrush(Color.FromRgb(255, 123, 115));
+                btn.BorderBrush = new SolidColorBrush(Color.FromArgb(90, 255, 69, 58));
+            }
+            else
+            {
+                btn.Background = new SolidColorBrush(theme.IsDark ? Color.FromArgb(20, 255, 255, 255) : Color.FromArgb(14, 0, 0, 0));
+                btn.Foreground = new SolidColorBrush(theme.Text);
+                btn.BorderBrush = MakeSpecularBorderBrush(theme.IsDark);
+            }
+            btn.BorderThickness = new Thickness(1);
+
+            Border spotLayer = new Border { CornerRadius = new CornerRadius(Math.Max(2, radius - 1)), IsHitTestVisible = false };
+            Grid contentGrid = new Grid();
+            if (enableSpotlight) contentGrid.Children.Add(spotLayer);
+            TextBlock label = new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
+            contentGrid.Children.Add(label);
+            btn.Content = contentGrid;
+
+            string r = radius.ToString(CultureInfo.InvariantCulture);
+            string ri = Math.Max(2, radius - 1).ToString(CultureInfo.InvariantCulture);
+            string rf = (radius + 2).ToString(CultureInfo.InvariantCulture);
+            string focusHex = ToHex(Color.FromArgb(170, theme.AccentBright.R, theme.AccentBright.G, theme.AccentBright.B));
+            string hlColor = theme.IsDark ? "#FFFFFF" : "#000000";
+            string hlOp = isPrimary ? "0.14" : "0.10";
+
+            string xaml =
+                "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' " +
+                "xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='Button'>" +
+                "  <Grid RenderTransformOrigin='0.5,0.5' SnapsToDevicePixels='True'>" +
+                "    <Grid.RenderTransform><TransformGroup><ScaleTransform x:Name='sc' ScaleX='1' ScaleY='1'/><TranslateTransform x:Name='tr' Y='0'/></TransformGroup></Grid.RenderTransform>" +
+                "    <Border x:Name='focusRing' Margin='-2' CornerRadius='" + rf + "' BorderThickness='2' BorderBrush='" + focusHex + "' Opacity='0' IsHitTestVisible='False'/>" +
+                "    <Border CornerRadius='" + r + "' Background='{TemplateBinding Background}' BorderBrush='{TemplateBinding BorderBrush}' BorderThickness='{TemplateBinding BorderThickness}'>" +
+                "      <Grid>" +
+                "        <Border x:Name='hl' CornerRadius='" + ri + "' Background='" + hlColor + "' Opacity='0' IsHitTestVisible='False'/>" +
+                "        <Border x:Name='ps' CornerRadius='" + ri + "' Background='#000000' Opacity='0' IsHitTestVisible='False'/>" +
+                "        <ContentPresenter Margin='{TemplateBinding Padding}' HorizontalAlignment='Center' VerticalAlignment='Center'/>" +
+                "      </Grid>" +
+                "    </Border>" +
+                "  </Grid>" +
+                "  <ControlTemplate.Triggers>" +
+                "    <Trigger Property='IsMouseOver' Value='True'>" +
+                "      <Trigger.EnterActions><BeginStoryboard><Storyboard>" +
+                "        <DoubleAnimation Storyboard.TargetName='hl' Storyboard.TargetProperty='Opacity' To='" + hlOp + "' Duration='0:0:0.15'/>" +
+                "        <DoubleAnimation Storyboard.TargetName='tr' Storyboard.TargetProperty='Y' To='-1' Duration='0:0:0.16'><DoubleAnimation.EasingFunction><CubicEase EasingMode='EaseOut'/></DoubleAnimation.EasingFunction></DoubleAnimation>" +
+                "      </Storyboard></BeginStoryboard></Trigger.EnterActions>" +
+                "      <Trigger.ExitActions><BeginStoryboard><Storyboard>" +
+                "        <DoubleAnimation Storyboard.TargetName='hl' Storyboard.TargetProperty='Opacity' To='0' Duration='0:0:0.24'/>" +
+                "        <DoubleAnimation Storyboard.TargetName='tr' Storyboard.TargetProperty='Y' To='0' Duration='0:0:0.24'><DoubleAnimation.EasingFunction><CubicEase EasingMode='EaseOut'/></DoubleAnimation.EasingFunction></DoubleAnimation>" +
+                "      </Storyboard></BeginStoryboard></Trigger.ExitActions>" +
+                "    </Trigger>" +
+                "    <Trigger Property='IsPressed' Value='True'>" +
+                "      <Trigger.EnterActions><BeginStoryboard><Storyboard>" +
+                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleX' To='0.955' Duration='0:0:0.075'/>" +
+                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleY' To='0.955' Duration='0:0:0.075'/>" +
+                "        <DoubleAnimation Storyboard.TargetName='tr' Storyboard.TargetProperty='Y' To='0.5' Duration='0:0:0.075'/>" +
+                "        <DoubleAnimation Storyboard.TargetName='ps' Storyboard.TargetProperty='Opacity' To='0.12' Duration='0:0:0.075'/>" +
+                "      </Storyboard></BeginStoryboard></Trigger.EnterActions>" +
+                "      <Trigger.ExitActions><BeginStoryboard><Storyboard>" +
+                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleX' To='1' Duration='0:0:0.32'><DoubleAnimation.EasingFunction><BackEase EasingMode='EaseOut' Amplitude='0.45'/></DoubleAnimation.EasingFunction></DoubleAnimation>" +
+                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleY' To='1' Duration='0:0:0.32'><DoubleAnimation.EasingFunction><BackEase EasingMode='EaseOut' Amplitude='0.45'/></DoubleAnimation.EasingFunction></DoubleAnimation>" +
+                "        <DoubleAnimation Storyboard.TargetName='tr' Storyboard.TargetProperty='Y' To='0' Duration='0:0:0.26'/>" +
+                "        <DoubleAnimation Storyboard.TargetName='ps' Storyboard.TargetProperty='Opacity' To='0' Duration='0:0:0.20'/>" +
+                "      </Storyboard></BeginStoryboard></Trigger.ExitActions>" +
+                "    </Trigger>" +
+                "    <Trigger Property='IsKeyboardFocused' Value='True'>" +
+                "      <Setter TargetName='focusRing' Property='Opacity' Value='1'/>" +
+                "    </Trigger>" +
+                "    <Trigger Property='IsEnabled' Value='False'>" +
+                "      <Setter Property='Opacity' Value='0.40'/>" +
+                "      <Setter Property='Cursor' Value='Arrow'/>" +
+                "    </Trigger>" +
+                "  </ControlTemplate.Triggers>" +
+                "</ControlTemplate>";
+            btn.Template = (ControlTemplate)XamlReader.Parse(xaml);
+            if (enableSpotlight) AttachPointerSpotlight(spotLayer, btn, 0.85);
+            if (onClick != null) btn.Click += delegate { onClick(); };
+            return btn;
+        }
+
+        public static Button MakeGlassIconButton(string glyph, int size, double radius, ThemePalette theme, string tooltip, Action onClick)
+        {
+            Button btn = new Button
+            {
+                Width = size,
+                Height = size,
+                Cursor = Cursors.Hand,
+                FocusVisualStyle = null,
+                Background = Brushes.Transparent,
+                Foreground = new SolidColorBrush(theme.TextMuted),
+                ToolTip = string.IsNullOrEmpty(tooltip) ? null : tooltip,
+                Content = new TextBlock
+                {
+                    Text = glyph,
+                    FontSize = size <= 30 ? 12.5 : 14.5,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                }
+            };
+            string r = radius.ToString(CultureInfo.InvariantCulture);
+            string hl = theme.IsDark ? "#1CFFFFFF" : "#14000000";
+            string fgHover = ToHex(theme.Text);
+            string xaml =
+                "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' " +
+                "xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='Button'>" +
+                "  <Grid RenderTransformOrigin='0.5,0.5' Background='Transparent'>" +
+                "    <Grid.RenderTransform><ScaleTransform x:Name='sc' ScaleX='1' ScaleY='1'/></Grid.RenderTransform>" +
+                "    <Border x:Name='bd' CornerRadius='" + r + "' Background='{TemplateBinding Background}'/>" +
+                "    <Border x:Name='hl' CornerRadius='" + r + "' Background='" + hl + "' Opacity='0'/>" +
+                "    <ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/>" +
+                "  </Grid>" +
+                "  <ControlTemplate.Triggers>" +
+                "    <Trigger Property='IsMouseOver' Value='True'>" +
+                "      <Setter Property='Foreground' Value='" + fgHover + "'/>" +
+                "      <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName='hl' Storyboard.TargetProperty='Opacity' To='1' Duration='0:0:0.14'/></Storyboard></BeginStoryboard></Trigger.EnterActions>" +
+                "      <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName='hl' Storyboard.TargetProperty='Opacity' To='0' Duration='0:0:0.22'/></Storyboard></BeginStoryboard></Trigger.ExitActions>" +
+                "    </Trigger>" +
+                "    <Trigger Property='IsPressed' Value='True'>" +
+                "      <Trigger.EnterActions><BeginStoryboard><Storyboard>" +
+                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleX' To='0.90' Duration='0:0:0.075'/>" +
+                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleY' To='0.90' Duration='0:0:0.075'/>" +
+                "      </Storyboard></BeginStoryboard></Trigger.EnterActions>" +
+                "      <Trigger.ExitActions><BeginStoryboard><Storyboard>" +
+                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleX' To='1' Duration='0:0:0.28'><DoubleAnimation.EasingFunction><BackEase EasingMode='EaseOut' Amplitude='0.45'/></DoubleAnimation.EasingFunction></DoubleAnimation>" +
+                "        <DoubleAnimation Storyboard.TargetName='sc' Storyboard.TargetProperty='ScaleY' To='1' Duration='0:0:0.28'><DoubleAnimation.EasingFunction><BackEase EasingMode='EaseOut' Amplitude='0.45'/></DoubleAnimation.EasingFunction></DoubleAnimation>" +
+                "      </Storyboard></BeginStoryboard></Trigger.ExitActions>" +
+                "    </Trigger>" +
+                "  </ControlTemplate.Triggers>" +
+                "</ControlTemplate>";
+            btn.Template = (ControlTemplate)XamlReader.Parse(xaml);
+            if (onClick != null) btn.Click += delegate { onClick(); };
+            return btn;
+        }
+
+        /// <summary>
+        /// Calm concentric glass segmented control (Height=28, CornerRadius 9/7, spring sliding pill).
+        /// </summary>
+        public class GlassSegmentedSwitch
+        {
+            public Border Root;
+            private Border _pill;
+            private TranslateTransform _slide;
+            private TextBlock _leftText;
+            private TextBlock _rightText;
+            private int _selectedIndex;
+            private double _segWidth;
+            private ThemePalette _theme;
+            private Action<int> _onChange;
+
+            public GlassSegmentedSwitch(string leftLabel, string rightLabel, int initialIndex, double segWidth, ThemePalette theme, Action<int> onChange)
+            {
+                _selectedIndex = initialIndex;
+                _segWidth = segWidth;
+                _theme = theme;
+                _onChange = onChange;
+
+                Root = new Border
+                {
+                    Height = 28,
+                    Width = segWidth * 2 + 4,
+                    CornerRadius = new CornerRadius(9),
+                    Padding = new Thickness(2),
+                    Background = new SolidColorBrush(theme.IsDark ? Color.FromArgb(18, 255, 255, 255) : Color.FromArgb(14, 0, 0, 0)),
+                    BorderThickness = new Thickness(1),
+                    BorderBrush = MakeSpecularBorderBrush(theme.IsDark),
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+
+                Grid g = new Grid();
+                _slide = new TranslateTransform(initialIndex == 1 ? segWidth : 0, 0);
+                _pill = new Border
+                {
+                    Width = segWidth,
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    CornerRadius = new CornerRadius(7),
+                    Background = new SolidColorBrush(theme.IsDark ? Color.FromArgb(44, 255, 255, 255) : Colors.White),
+                    BorderThickness = new Thickness(0.8),
+                    BorderBrush = new SolidColorBrush(theme.IsDark ? Color.FromArgb(56, 255, 255, 255) : Color.FromArgb(24, 0, 0, 0)),
+                    RenderTransform = _slide
+                };
+                g.Children.Add(_pill);
+
+                Grid labels = new Grid();
+                labels.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(segWidth) });
+                labels.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(segWidth) });
+
+                Border lb = new Border { Background = Brushes.Transparent, Cursor = Cursors.Hand };
+                _leftText = new TextBlock { Text = leftLabel, FontSize = 11.5, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+                lb.Child = _leftText;
+                lb.MouseLeftButtonUp += delegate { SetIndex(0, true); };
+
+                Border rb = new Border { Background = Brushes.Transparent, Cursor = Cursors.Hand };
+                _rightText = new TextBlock { Text = rightLabel, FontSize = 11.5, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+                rb.Child = _rightText;
+                rb.MouseLeftButtonUp += delegate { SetIndex(1, true); };
+
+                Grid.SetColumn(lb, 0);
+                Grid.SetColumn(rb, 1);
+                labels.Children.Add(lb);
+                labels.Children.Add(rb);
+                g.Children.Add(labels);
+                Root.Child = g;
+                UpdateLabelColors();
+            }
+
+            public void SetIndex(int idx, bool notify)
+            {
+                _selectedIndex = idx == 1 ? 1 : 0;
+                _slide.BeginAnimation(TranslateTransform.XProperty, MakeSpring(null, _selectedIndex == 1 ? _segWidth : 0, 300, 0.30));
+                UpdateLabelColors();
+                if (notify && _onChange != null) _onChange(_selectedIndex);
+            }
+
+            private void UpdateLabelColors()
+            {
+                Color active = _theme.Text;
+                Color idle = _theme.TextMuted;
+                _leftText.Foreground = new SolidColorBrush(_selectedIndex == 0 ? active : idle);
+                _rightText.Foreground = new SolidColorBrush(_selectedIndex == 1 ? active : idle);
+            }
+        }
+
         public static TextBox MakeGlassTextBox(string text, ThemePalette theme, int height)
         {
             TextBox tb = new TextBox();
@@ -224,7 +523,7 @@ namespace PulseDrop
             tb.BorderThickness = new Thickness(1);
             tb.VerticalContentAlignment = VerticalAlignment.Center;
             tb.CaretBrush = new SolidColorBrush(theme.AccentBright);
-            tb.SelectionBrush = new SolidColorBrush(Color.FromArgb(110, 255, 59, 115));
+            tb.SelectionBrush = new SolidColorBrush(Color.FromArgb(110, theme.AccentBright.R, theme.AccentBright.G, theme.AccentBright.B));
 
             string focusHex = ToHex(theme.AccentBright);
             string xaml =
@@ -244,9 +543,6 @@ namespace PulseDrop
             return tb;
         }
 
-        /// <summary>
-        /// Custom rounded dark-glass ComboBox (eliminates the ugly bright-white Win32 dropdown & blue border!).
-        /// </summary>
         public static ComboBox MakeGlassComboBox(string[] items, string selected, ThemePalette theme)
         {
             ComboBox cb = new ComboBox();
@@ -262,7 +558,7 @@ namespace PulseDrop
             string border = ToHex(theme.IsDark ? Color.FromArgb(46, 255, 255, 255) : Color.FromArgb(36, 0, 0, 0));
             string accent = ToHex(theme.AccentBright);
             string popBg = ToHex(theme.IsDark ? Color.FromRgb(30, 29, 39) : Color.FromRgb(255, 255, 255));
-            string itemHover = ToHex(theme.IsDark ? Color.FromArgb(42, 255, 59, 115) : Color.FromArgb(24, 225, 29, 88));
+            string itemHover = ToHex(theme.IsDark ? Color.FromArgb(42, theme.AccentBright.R, theme.AccentBright.G, theme.AccentBright.B) : Color.FromArgb(24, theme.Accent.R, theme.Accent.G, theme.Accent.B));
             string fg = ToHex(theme.Text);
             string muted = ToHex(theme.TextMuted);
 
@@ -334,10 +630,7 @@ namespace PulseDrop
             return cb;
         }
 
-        /// <summary>
-        /// Animated iOS-style pill toggle switch (replaces harsh white square Win32 CheckBoxes).
-        /// </summary>
-        public class MacSwitchControl
+        public class GlassSwitchControl
         {
             public Grid Root;
             public bool IsChecked;
@@ -347,7 +640,7 @@ namespace PulseDrop
             private Color _offColor;
             private Action<bool> _onChanged;
 
-            public MacSwitchControl(string label, bool initial, ThemePalette theme, Color onColor, Action<bool> onChanged)
+            public GlassSwitchControl(string label, bool initial, ThemePalette theme, Color onColor, Action<bool> onChanged)
             {
                 IsChecked = initial;
                 _onColor = onColor;

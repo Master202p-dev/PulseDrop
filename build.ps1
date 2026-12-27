@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$Version = "1.2.0",
+    [string]$Version = "1.3.0",
     [switch]$CaptureScreenshots
 )
 
@@ -45,9 +45,11 @@ $refs = @(
 $appExe = Join-Path $dist "PulseDrop.exe"
 $appSources = @(
     (Join-Path $src "Lang.cs"),
+    (Join-Path $src "Theme.cs"),
     (Join-Path $src "Models.cs"),
     (Join-Path $src "Storage.cs"),
     (Join-Path $src "DwmHelper.cs"),
+    (Join-Path $src "SmoothWindowPhysics.cs"),
     (Join-Path $src "UiPrimitives.cs"),
     (Join-Path $src "NativeDialogs.cs"),
     (Join-Path $src "ToolLocator.cs"),
@@ -81,14 +83,14 @@ $manifestObj = [ordered]@{
     installerSize = 0
     installerSha256 = ""
     notes = @(
-        "Полное обновление настроек и модальных окон: кастомные стеклянные ComboBox, плавные переключатели и скруглённые поля ввода",
-        "Убрана двойная серая рамка DWM вокруг окна; обновлены векторные кнопки-«светофор» macOS (глифы наведения группой и серый неактивный режим)",
-        "Пружинные 60/120 FPS анимации с прерываемостью, табличные цифры и потряхивание поля при ошибке ввода"
+        "Стеклянные кнопки окна 28×28 px справа, переключатель языка перенесён в «Настройки» и определяется автоматически при первом запуске",
+        "Разблокирована частота ≥ 144 FPS и добавлена пружинная физика перетаскивания окна Spring Follow (0% CPU в покое)",
+        "Полная тактильная реакция кнопок с бликом за курсором и обновлённый установщик PulseDropSetup.exe"
     )
     notes_en = @(
-        "Complete Settings & modal redesign: custom dark-glass ComboBoxes, smooth toggle switches & rounded glass inputs",
-        "Removed bright double DWM border around window; upgraded vector macOS traffic-light dots (group hover glyphs & inactive gray state)",
-        "Interruptible 60/120 FPS spring animations, tabular numerals & horizontal error shake"
+        "28×28 px Glass Circle window controls on the right; language switcher moved into Settings with first-run auto-detection",
+        "Unlocked ≥ 144 FPS animation rate and added Spring Follow window drag physics (0% idle CPU)",
+        "Full tactile button response with pointer spotlight glare and redesigned PulseDropSetup.exe"
     )
     files = @(
         [ordered]@{
@@ -109,9 +111,12 @@ $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 $setupExe = Join-Path $dist "PulseDropSetup.exe"
 $setupSources = @(
     (Join-Path $src "Lang.cs"),
+    (Join-Path $src "Theme.cs"),
     (Join-Path $src "Models.cs"),
     (Join-Path $src "Storage.cs"),
     (Join-Path $src "DwmHelper.cs"),
+    (Join-Path $src "SmoothWindowPhysics.cs"),
+    (Join-Path $src "UiPrimitives.cs"),
     (Join-Path $src "NativeDialogs.cs"),
     (Join-Path $src "UpdaterCore.cs"),
     (Join-Path $src "SetupProgram.cs")

@@ -89,7 +89,10 @@ namespace PulseDrop
                     }
                 }
                 catch { }
-                return new AppSettings();
+                AppSettings fresh = new AppSettings();
+                string uiLang = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+                fresh.Lang = string.Equals(uiLang, "ru", StringComparison.OrdinalIgnoreCase) ? "ru" : "en";
+                return fresh;
             }
         }
 

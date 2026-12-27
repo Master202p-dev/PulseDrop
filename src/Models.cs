@@ -7,7 +7,7 @@ namespace PulseDrop
     public static class AppInfo
     {
         public const string Name = "PulseDrop";
-        public const string Version = "1.2.0";
+        public const string Version = "1.3.0";
         public const string Author = "Master202p";
         public const string RepoOwner = "Master202p-dev";
         public const string RepoName = "PulseDrop";

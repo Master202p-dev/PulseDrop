@@ -1,499 +1,1743 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PulseDrop — Нативный загрузчик видео для Windows</title>
-  <link rel="icon" href="assets/icon.png" type="image/png" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>PulseDrop — YouTube &amp; Media Downloader for Windows</title>
+  <meta name="description" content="Лёгкий нативный C# / WPF загрузчик видео и аудио для Windows с плавной пружинной физикой 144+ FPS, автопоиском компонентов и проверкой SHA-256.">
+  <link rel="icon" href="assets/icon.png">
   <style>
     :root {
-      --bg: #0f0e15;
-      --surface: rgba(27, 26, 36, 0.78);
-      --surface-solid: #1b1a24;
-      --border: rgba(255, 255, 255, 0.09);
-      --border-pink: rgba(255, 59, 115, 0.45);
-      --text: #f5f5fa;
-      --muted: #a8a6bc;
-      --dim: #737189;
-      --accent: #ff3b73;
-      --accent-2: #bf5af2;
-      --blue: #0a84ff;
-      --green: #34d399;
-      --amber: #fbbf24;
+      --bg: #0A0B0E;
+      --surface: #121317;
+      --surface-2: #171920;
+      --surface-3: #1E2029;
+      --line: rgba(255, 255, 255, 0.08);
+      --line-strong: rgba(255, 255, 255, 0.14);
+      --rim-top: rgba(255, 255, 255, 0.22);
+      --text: #F2F3F7;
+      --muted: #A1A5B5;
+      --dim: #767B8C;
+      --accent: #FF3B73;
+      --accent-2: #D91856;
+      --accent-soft: rgba(255, 59, 115, 0.14);
+      --accent-border: rgba(255, 59, 115, 0.34);
+      --ok: #30D158;
+      --warn: #FEBC2E;
+      --err: #FF5F57;
+      --radius: 16px;
+      --radius-sm: 12px;
+      --font: "Segoe UI Variable Text", "Segoe UI", system-ui, Roboto, sans-serif;
+      --mono: "Cascadia Code", "Consolas", ui-monospace, monospace;
+      --ease-spring: cubic-bezier(0.22, 1.35, 0.36, 1);
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     }
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; background: var(--bg); color: var(--text); }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.55;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.55;
       overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; color: inherit; cursor: pointer; }
+    img { display: block; max-width: 100%; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* Calm subtle ambient orbs (paused on visibilitychange & disabled for reduced motion) */
+    .ambient {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
     }
     .orb {
-      position: fixed;
+      position: absolute;
       border-radius: 50%;
-      filter: blur(95px);
-      pointer-events: none;
-      z-index: 0;
-      opacity: 0.45;
-      animation: drift 16s ease-in-out infinite alternate;
+      filter: blur(110px);
+      opacity: 0.22;
+      animation: drift 22s ease-in-out infinite alternate;
+      will-change: transform;
     }
-    .orb-1 { width: 560px; height: 560px; background: #ff2d6a; top: -160px; left: 50%; transform: translateX(-50%); opacity: 0.24; }
-    .orb-2 { width: 420px; height: 420px; background: #bf5af2; top: 380px; left: -120px; opacity: 0.18; animation-delay: -5s; }
-    .orb-3 { width: 400px; height: 400px; background: #0a84ff; top: 520px; right: -120px; opacity: 0.14; animation-delay: -9s; }
+    .orb-a { width: 520px; height: 520px; background: #FF3B73; top: -180px; left: -120px; }
+    .orb-b { width: 460px; height: 460px; background: #6A2C70; top: 120px; right: -160px; animation-delay: -9s; }
+    body.paused .orb { animation-play-state: paused; }
     @keyframes drift {
-      from { transform: translate(0, 0) scale(1); }
-      to { transform: translate(28px, -24px) scale(1.06); }
+      from { transform: translate3d(0, 0, 0) scale(1); }
+      to { transform: translate3d(38px, 28px, 0) scale(1.06); }
     }
 
-    .container { max-width: 1120px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+    .wrap {
+      position: relative;
+      z-index: 1;
+      width: min(1160px, calc(100% - 36px));
+      margin: 0 auto;
+    }
 
-    /* Nav */
-    nav {
-      position: sticky; top: 0; z-index: 50;
+    /* 1. Sticky Glass Header (64px) */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 64px;
+      background: rgba(10, 11, 14, 0.78);
       backdrop-filter: blur(18px);
-      background: rgba(15, 14, 21, 0.72);
-      border-bottom: 1px solid var(--border);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--line);
     }
-    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 16px; }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; color: var(--text); text-decoration: none; }
-    .brand img { width: 30px; height: 30px; border-radius: 8px; }
-    .nav-links { display: flex; align-items: center; gap: 22px; }
-    .nav-links a { color: var(--muted); text-decoration: none; font-size: 14px; transition: color 0.18s; }
-    .nav-links a:hover { color: var(--text); }
-    .lang-switch {
-      display: inline-flex; padding: 3px; border-radius: 999px;
-      background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+    .header-inner {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
     }
-    .lang-btn {
-      border: none; background: transparent; color: var(--muted); font-weight: 700;
-      font-size: 12px; padding: 5px 12px; border-radius: 999px; cursor: pointer;
-      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
     }
-    .lang-btn.active { background: var(--accent); color: #fff; box-shadow: 0 0 14px rgba(255,59,115,0.45); }
+    .brand img { width: 28px; height: 28px; border-radius: 8px; }
+    .ver-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--line);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+    .nav a { transition: color 150ms var(--ease-out); white-space: nowrap; }
+    .nav a:hover { color: var(--text); }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
 
-    /* Hero */
-    .hero { text-align: center; padding: 72px 0 42px; }
-    .pill-badge {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 6px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
-      background: rgba(255, 59, 115, 0.12); color: var(--accent);
-      border: 1px solid rgba(255, 59, 115, 0.35); margin-bottom: 22px;
+    /* Calm 28px glass segmented switch (border-radius 9px / 7px) */
+    .lang-seg {
+      position: relative;
+      display: inline-grid;
+      grid-template-columns: 1fr 1fr;
+      height: 28px;
+      padding: 2px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--line);
+      border-top-color: var(--rim-top);
+      user-select: none;
     }
-    .dot-live { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
-    h1 {
-      font-size: clamp(38px, 6vw, 64px); line-height: 1.06; margin: 0 0 18px;
-      letter-spacing: -0.03em;
-      background: linear-gradient(135deg, #ffffff 35%, #ff85a7 85%, #d69bff 100%);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    .lang-seg .thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: calc(50% - 2px);
+      height: 22px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      transition: transform 280ms var(--ease-spring);
+      pointer-events: none;
     }
-    .hero-sub { font-size: 18px; color: var(--muted); max-width: 680px; margin: 0 auto 30px; }
-    .cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 18px; }
+    .lang-seg[data-lang="en"] .thumb { transform: translateX(100%); }
+    .lang-seg button {
+      position: relative;
+      z-index: 1;
+      border: 0;
+      background: transparent;
+      width: 36px;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--muted);
+      transition: color 160ms var(--ease-out);
+      padding: 0;
+    }
+    .lang-seg button[aria-pressed="true"] { color: var(--text); }
+    .lang-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 6px; }
+
+    /* Interactive tactile buttons */
     .btn {
-      display: inline-flex; align-items: center; gap: 9px; text-decoration: none;
-      padding: 13px 24px; border-radius: 12px; font-size: 15px; font-weight: 650;
-      cursor: pointer; border: none; transition: transform 0.18s cubic-bezier(0.22,1,0.36,1), box-shadow 0.2s, background 0.2s;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 40px;
+      padding: 0 18px;
+      border-radius: 11px;
+      border: 1px solid var(--line-strong);
+      border-top-color: var(--rim-top);
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      transition: transform 260ms var(--ease-spring), background 160ms var(--ease-out), border-color 160ms var(--ease-out), color 160ms var(--ease-out), filter 160ms var(--ease-out);
+      user-select: none;
     }
+    .btn::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(120px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,0.22), transparent 70%);
+      opacity: 0;
+      transition: opacity 220ms var(--ease-out);
+      pointer-events: none;
+    }
+    .btn:hover::before { opacity: 1; }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: scale(0.955); transition-duration: 75ms; }
+    .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
     .btn-primary {
-      background: linear-gradient(135deg, #ff3b73, #d91450); color: #fff;
-      box-shadow: 0 10px 30px rgba(255, 59, 115, 0.34);
+      background: linear-gradient(180deg, #FF4D80 0%, var(--accent-2) 100%);
+      border-color: rgba(255, 130, 168, 0.45);
+      border-top-color: rgba(255, 200, 218, 0.65);
+      color: #fff;
     }
-    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 14px 36px rgba(255, 59, 115, 0.48); }
-    .btn-secondary {
-      background: var(--surface); color: var(--text); border: 1px solid var(--border);
-      backdrop-filter: blur(12px);
+    .btn-primary:hover { filter: brightness(1.06); }
+    .btn-glass {
+      background: rgba(255, 255, 255, 0.055);
+      color: var(--text);
     }
-    .btn-secondary:hover { transform: translateY(-2px); border-color: var(--border-pink); }
+    .btn-glass:hover { background: rgba(255, 255, 255, 0.095); }
+    .btn-sm { height: 32px; padding: 0 13px; border-radius: 9px; font-size: 12.5px; }
+
+    /* 2. Hero Section */
+    .hero {
+      padding: 64px 0 56px;
+      display: grid;
+      grid-template-columns: 1.02fr 0.98fr;
+      gap: 44px;
+      align-items: center;
+    }
+    .pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid var(--line);
+    }
+    .pill-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+    h1 {
+      margin: 0 0 16px;
+      font-size: clamp(34px, 4.3vw, 50px);
+      line-height: 1.09;
+      letter-spacing: -0.032em;
+      font-weight: 700;
+    }
+    .accent-text { color: var(--accent); }
+    .hero-sub {
+      margin: 0 0 28px;
+      max-width: 500px;
+      color: var(--muted);
+      font-size: 15.5px;
+      line-height: 1.62;
+    }
+    .hero-cta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--dim);
+    }
     .hash-chip {
-      display: inline-flex; align-items: center; gap: 8px; margin-top: 4px;
-      padding: 5px 12px; border-radius: 999px; font-family: Consolas, monospace; font-size: 11.5px;
-      background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: var(--dim);
-      cursor: pointer; transition: color 0.15s, border-color 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--line);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      transition: border-color 150ms, color 150ms, background 150ms;
     }
-    .hash-chip:hover { color: var(--text); border-color: var(--border-pink); }
+    .hash-chip:hover { border-color: var(--accent-border); color: var(--text); background: var(--accent-soft); }
 
-    /* Showcase */
-    .showcase { margin: 28px auto 72px; }
-    .tab-bar { display: flex; justify-content: center; gap: 8px; margin-bottom: 16px; }
-    .tab-btn {
-      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
-      padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer;
-      transition: all 0.18s;
+    /* Hero right panel: tabs + Interactive Demo / Live Screenshot */
+    .stage-wrap { min-width: 0; }
+    .stage-tabs {
+      display: inline-flex;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid var(--line);
+      margin-bottom: 12px;
     }
-    .tab-btn.active { background: rgba(255,59,115,0.16); color: var(--accent); border-color: var(--border-pink); }
-    .shot-frame {
-      border-radius: 18px; overflow: hidden; border: 1px solid var(--border);
-      background: #14131b; box-shadow: 0 30px 90px rgba(0, 0, 0, 0.65), 0 0 40px rgba(255, 59, 115, 0.12);
+    .stage-tab {
+      border: 0;
+      background: transparent;
+      padding: 6px 13px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+      transition: background 180ms var(--ease-out), color 180ms var(--ease-out);
     }
-    .shot-frame img { width: 100%; display: block; }
+    .stage-tab[aria-selected="true"] {
+      background: rgba(255, 255, 255, 0.11);
+      color: var(--text);
+    }
 
-    /* Features */
-    .section { padding: 48px 0; }
-    .section-title { text-align: center; font-size: 32px; margin: 0 0 12px; letter-spacing: -0.02em; }
-    .section-sub { text-align: center; color: var(--muted); max-width: 600px; margin: 0 auto 36px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
-    .card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
-      padding: 22px; backdrop-filter: blur(14px);
-      opacity: 0; transform: translateY(18px);
-      transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22,1,0.36,1), border-color 0.2s;
+    .tilt-shell {
+      perspective: 1100px;
+      transform-style: preserve-3d;
     }
-    .card.in { opacity: 1; transform: translateY(0); }
-    .card:hover { border-color: var(--border-pink); }
-    .card-ico { font-size: 24px; margin-bottom: 10px; }
-    .card h3 { margin: 0 0 8px; font-size: 17px; }
-    .card p { margin: 0; color: var(--muted); font-size: 14px; }
+    .demo-win {
+      border-radius: 16px;
+      background: #14131A;
+      border: 1px solid var(--line-strong);
+      border-top-color: rgba(255, 255, 255, 0.25);
+      overflow: hidden;
+      transition: transform 220ms var(--ease-out);
+    }
+    .demo-topbar {
+      height: 40px;
+      padding: 0 12px 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #111016;
+      border-bottom: 1px solid var(--line);
+    }
+    .demo-brand { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; }
+    .demo-brand img { width: 18px; height: 18px; border-radius: 5px; }
+    .demo-win-btns { display: flex; align-items: center; gap: 6px; }
+    .gc-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.07);
+      display: grid;
+      place-items: center;
+      padding: 0;
+      color: rgba(242, 243, 247, 0.85);
+      transition: background 150ms, border-color 150ms, color 150ms, transform 240ms var(--ease-spring);
+    }
+    .gc-btn svg { width: 10px; height: 10px; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; fill: none; }
+    .gc-btn.min:hover { background: #FEBC2E; border-color: #FFD56E; color: #3D2800; }
+    .gc-btn.max:hover { background: #28C840; border-color: #5CE470; color: #05330D; }
+    .gc-btn.cls:hover { background: #FF5F57; border-color: #FF8780; color: #fff; }
+    .gc-btn:active { transform: scale(0.88); transition-duration: 75ms; }
 
-    /* Devlog */
-    .vlog-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin-bottom: 24px; }
-    .filter-pill {
-      padding: 6px 14px; border-radius: 999px; font-size: 12.5px; cursor: pointer;
-      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+    .demo-body { padding: 16px; }
+    .demo-url-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .demo-input {
+      flex: 1;
+      min-width: 0;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line-strong);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      outline: none;
+      transition: border-color 160ms;
     }
-    .filter-pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-    .release-card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
-      padding: 26px; margin-bottom: 18px; backdrop-filter: blur(14px);
+    .demo-input:focus { border-color: var(--accent); }
+    .demo-go {
+      width: 40px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 16px;
+      transition: transform 240ms var(--ease-spring), background 160ms, color 160ms;
     }
-    .rel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
-    .rel-ver { font-size: 22px; font-weight: 800; }
-    .badge-latest {
-      padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
-      background: rgba(52,211,153,0.16); color: var(--green); border: 1px solid rgba(52,211,153,0.4);
-      margin-left: 8px;
+    .demo-go:hover { background: var(--accent); color: #fff; }
+    .demo-go:active { transform: scale(0.92); transition-duration: 75ms; }
+
+    .demo-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
     }
-    .rel-date { color: var(--dim); font-size: 13px; }
-    .rel-list { list-style: none; padding: 0; margin: 14px 0 18px; display: flex; flex-direction: column; gap: 9px; }
-    .rel-list li { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; color: var(--muted); }
-    .tag {
-      font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 6px;
-      flex-shrink: 0; text-transform: uppercase; margin-top: 2px;
+    .q-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .q-pill {
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      transition: all 150ms var(--ease-out);
     }
-    .tag-new { background: rgba(255,59,115,0.18); color: #ff6e96; }
-    .tag-perf { background: rgba(10,132,255,0.18); color: #60a5fa; }
-    .tag-fix { background: rgba(251,191,36,0.18); color: var(--amber); }
+    .q-pill.active {
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .sb-chip {
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      padding: 4px 9px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      transition: all 150ms;
+    }
+    .sb-chip.on {
+      border-color: rgba(48, 209, 88, 0.36);
+      background: rgba(48, 209, 88, 0.12);
+      color: var(--ok);
+    }
+
+    .demo-queue { display: flex; flex-direction: column; gap: 8px; min-height: 150px; }
+    .q-item {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .q-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12.5px; }
+    .q-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .q-meta { font-size: 11px; color: var(--dim); white-space: nowrap; }
+    .q-bar { height: 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+    .q-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width 180ms linear; }
+    .q-fill.done { background: var(--ok); }
+    .demo-hint {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--dim);
+    }
+    .demo-status-ok { color: var(--ok); font-weight: 600; }
+
+    /* Screenshot panel */
+    .shot-card {
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      overflow: hidden;
+    }
+    .shot-card img { width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; }
+    .shot-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 12px;
+      border-top: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .shot-btn {
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--muted);
+      padding: 4px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      transition: all 150ms;
+    }
+    .shot-btn.active { background: rgba(255, 255, 255, 0.11); color: var(--text); border-color: var(--line-strong); }
+
+    /* Generic Section Layout */
+    section { padding: 64px 0; }
+    .sec-head { max-width: 640px; margin-bottom: 30px; }
+    .sec-kicker {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    h2 {
+      margin: 0 0 10px;
+      font-size: clamp(24px, 2.8vw, 34px);
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      font-weight: 700;
+    }
+    .sec-desc { margin: 0; color: var(--muted); font-size: 15px; }
+
+    /* 3. 3x2 Bento Features */
+    .bento {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .b-card {
+      padding: 22px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-top-color: rgba(255, 255, 255, 0.14);
+      transition: border-color 180ms var(--ease-out), transform 260ms var(--ease-spring);
+    }
+    .b-card:hover { border-color: var(--line-strong); transform: translateY(-2px); }
+    .b-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .b-ico {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+    }
+    .b-ico svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .b-stat {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--line);
+    }
+    .b-card h3 { margin: 0 0 6px; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+    .b-card p { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.55; }
+
+    /* 4. Smart Updater Simulation */
+    .upd-grid {
+      display: grid;
+      grid-template-columns: 0.92fr 1.08fr;
+      gap: 28px;
+      align-items: center;
+    }
+    .upd-list { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; }
+    .upd-point {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .upd-point svg { width: 18px; height: 18px; flex: 0 0 18px; margin-top: 2px; stroke: var(--ok); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .sim-box {
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      overflow: hidden;
+    }
+    .sim-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--line);
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .sim-path { font-family: var(--mono); font-size: 12px; color: var(--text); }
+    .sim-rows { padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; }
+    .sim-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 10px;
+      border-radius: 10px;
+      font-size: 13px;
+      transition: background 240ms var(--ease-out), opacity 240ms;
+    }
+    .sim-row.scanning { background: rgba(255, 255, 255, 0.05); }
+    .sim-file { display: flex; align-items: center; gap: 9px; font-family: var(--mono); font-size: 12.5px; }
+    .sim-badge {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      color: var(--dim);
+      background: rgba(255, 255, 255, 0.05);
+      transition: all 240ms var(--ease-out);
+      white-space: nowrap;
+    }
+    .sim-badge.update { color: var(--accent); background: var(--accent-soft); }
+    .sim-badge.keep { color: var(--ok); background: rgba(48, 209, 88, 0.13); }
+    .sim-badge.remove { color: var(--err); background: rgba(255, 95, 87, 0.13); }
+    .sim-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border-top: 1px solid var(--line);
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    /* 5. Editorial Master-Detail Devlog (NO glow blobs, NO nested borders, NO colored badges) */
+    .vlog-shell {
+      display: grid;
+      grid-template-columns: 248px 1fr;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+      min-height: 410px;
+    }
+    .vlog-side {
+      padding: 20px 12px;
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .vlog-side-head {
+      padding: 0 10px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .vlog-side-title { font-size: 13px; font-weight: 600; color: var(--text); }
+    .vlog-count { font-size: 12px; color: var(--dim); }
+    .vlog-list { display: flex; flex-direction: column; gap: 2px; }
+    .vlog-ver {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      padding: 10px 11px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      transition: background 150ms var(--ease-out), color 150ms var(--ease-out);
+    }
+    .vlog-ver:hover { background: rgba(255, 255, 255, 0.045); color: var(--text); }
+    .vlog-ver[aria-selected="true"] { background: rgba(255, 255, 255, 0.075); color: var(--text); }
+    .vlog-ver-left { display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 13.5px; }
+    .vlog-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: transparent;
+      transition: background 180ms;
+    }
+    .vlog-ver[aria-selected="true"] .vlog-dot { background: var(--accent); }
+    .vlog-ver-date { font-size: 11.5px; color: var(--dim); }
+
+    .vlog-detail {
+      padding: 28px 34px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+      transition: opacity 200ms var(--ease-out), transform 220ms var(--ease-out);
+    }
+    .vlog-detail.swapping { opacity: 0; transform: translateY(6px); }
+    .vd-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--dim);
+      margin-bottom: 10px;
+    }
+    .vd-ver { font-size: 14px; font-weight: 700; color: var(--text); }
+    .vd-latest { color: var(--ok); font-size: 12px; font-weight: 500; }
+    .vd-title {
+      margin: 0 0 10px;
+      font-size: 22px;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+      font-weight: 700;
+    }
+    .vd-story { margin: 0 0 22px; color: var(--muted); font-size: 14.5px; line-height: 1.6; max-width: 62ch; }
+    .vd-groups { display: flex; flex-direction: column; gap: 18px; }
+    .vd-group h4 {
+      margin: 0 0 7px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--dim);
+    }
+    .vd-group ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+    .vd-group li {
+      font-size: 14px;
+      color: var(--text);
+      line-height: 1.5;
+      padding-left: 18px;
+      position: relative;
+    }
+    .vd-group li::before { content: "—"; position: absolute; left: 0; color: var(--dim); }
+
+    .vd-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+    }
+    .vd-dl-wrap { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .vd-btn-calm {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 36px;
+      padding: 0 16px;
+      border-radius: 10px;
+      border: 1px solid var(--line-strong);
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      transition: background 150ms, border-color 150ms, transform 220ms var(--ease-spring);
+    }
+    .vd-btn-calm:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.22); }
+    .vd-btn-calm:active { transform: scale(0.96); transition-duration: 75ms; }
+    .vd-gh-link { font-size: 13px; color: var(--muted); transition: color 150ms; }
+    .vd-gh-link:hover { color: var(--text); }
+    .vd-pager { display: flex; align-items: center; gap: 12px; }
+    .vd-nav-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      padding: 5px 8px;
+      border-radius: 7px;
+      transition: color 150ms, background 150ms;
+    }
+    .vd-nav-btn:hover:not(:disabled) { color: var(--text); background: rgba(255, 255, 255, 0.05); }
+    .vd-nav-btn:disabled { opacity: 0.32; cursor: not-allowed; }
+
+    /* 6. Open Source CTA & Footer */
+    .cta-box {
+      padding: 36px 32px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .cta-box h2 { margin: 0 0 6px; font-size: 24px; }
+    .cta-box p { margin: 0; color: var(--muted); font-size: 14.5px; max-width: 560px; }
+    .cta-btns { display: flex; flex-wrap: wrap; gap: 10px; }
 
     footer {
-      border-top: 1px solid var(--border); padding: 28px 0 40px; text-align: center;
-      color: var(--dim); font-size: 13px; margin-top: 48px;
+      position: relative;
+      z-index: 1;
+      padding: 26px 0 36px;
+      border-top: 1px solid var(--line);
+      margin-top: 32px;
+      color: var(--dim);
+      font-size: 13px;
     }
-    footer a { color: var(--muted); text-decoration: none; }
-    footer a:hover { color: var(--accent); }
-    @media (max-width: 680px) { .nav-links a { display: none; } .hero { padding-top: 48px; } }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .footer-links { display: flex; gap: 18px; flex-wrap: wrap; }
+    .footer-links a:hover { color: var(--text); }
+
+    /* HUD Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(16px);
+      background: #1C1E26;
+      border: 1px solid var(--line-strong);
+      color: var(--text);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 100;
+      transition: opacity 180ms var(--ease-out), transform 240ms var(--ease-spring);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Hidden utility */
+    [hidden] { display: none !important; }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .hero, .upd-grid { grid-template-columns: 1fr; gap: 32px; }
+      .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .nav { display: none; }
+      .vlog-shell { grid-template-columns: 1fr; }
+      .vlog-side { border-right: 0; border-bottom: 1px solid var(--line); }
+      .vlog-list { flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
+      .vlog-ver { width: auto; flex: 0 0 auto; gap: 8px; white-space: nowrap; }
+      .vlog-ver-date { display: none; }
+    }
+    @media (max-width: 600px) {
+      .wrap { width: min(100% - 24px, 1160px); }
+      .hero { padding: 36px 0 36px; }
+      section { padding: 44px 0; }
+      .bento { grid-template-columns: 1fr; }
+      .vlog-detail { padding: 20px 18px; }
+      .cta-box { padding: 24px 20px; }
+      .header .btn-primary { padding: 0 12px; font-size: 12.5px; height: 32px; }
+      .ver-pill { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .orb { display: none; }
+      .demo-win { transform: none !important; }
+    }
   </style>
 </head>
 <body>
-  <div class="orb orb-1"></div>
-  <div class="orb orb-2"></div>
-  <div class="orb orb-3"></div>
+  <div class="ambient" aria-hidden="true">
+    <div class="orb orb-a"></div>
+    <div class="orb orb-b"></div>
+  </div>
 
-  <nav>
-    <div class="container nav-inner">
-      <a class="brand" href="#">
-        <img src="assets/icon.png" alt="PulseDrop" />
+  <!-- 1. Sticky Glass Header -->
+  <header class="header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top">
+        <img src="assets/icon.png" alt="PulseDrop">
         <span>PulseDrop</span>
+        <span class="ver-pill tabular" id="navVer">v1.3.0</span>
       </a>
-      <div class="nav-links">
-        <a href="#features" id="nav-features">Возможности</a>
-        <a href="#vlog" id="nav-vlog">Влог обновлений</a>
+      <nav class="nav" aria-label="Primary">
+        <a href="#features" data-i18n="nav_features">Возможности</a>
+        <a href="#updater" data-i18n="nav_updater">Обновления</a>
+        <a href="#vlog" data-i18n="nav_vlog">Журнал</a>
         <a href="https://github.com/Master202p-dev/PulseDrop" target="_blank" rel="noopener">GitHub ↗</a>
-        <div class="lang-switch">
-          <button class="lang-btn active" id="btn-ru" onclick="setLang('ru')">RU</button>
-          <button class="lang-btn" id="btn-en" onclick="setLang('en')">EN</button>
+      </nav>
+      <div class="header-actions">
+        <div class="lang-seg" id="langSeg" data-lang="ru" role="group" aria-label="Language">
+          <div class="thumb" aria-hidden="true"></div>
+          <button type="button" data-set-lang="ru" aria-pressed="true">RU</button>
+          <button type="button" data-set-lang="en" aria-pressed="false">EN</button>
         </div>
+        <a class="btn btn-primary btn-sm" id="navDownloadBtn" href="https://github.com/Master202p-dev/PulseDrop/releases/download/v1.3.0/PulseDropSetup.exe" data-i18n="nav_dl">Скачать</a>
       </div>
     </div>
-  </nav>
+  </header>
 
-  <main class="container">
+  <main class="wrap" id="top">
+    <!-- 2. Hero -->
     <section class="hero">
-      <div class="pill-badge">
-        <span class="dot-live"></span>
-        <span id="hero-badge">PulseDrop v1.0.0 · Windows 10/11 · ~430 КБ</span>
+      <div>
+        <div class="pills">
+          <span class="pill"><span class="pill-dot"></span>Windows 10/11</span>
+          <span class="pill">C# / WPF · .NET 4.8</span>
+          <span class="pill">MIT · Open Source</span>
+        </div>
+        <h1 id="heroTitle">Скачивай видео без лишнего.<br><span class="accent-text">Быстро и красиво.</span></h1>
+        <p class="hero-sub" data-i18n="hero_sub">Нативное приложение для Windows с тёмным матовым стеклом, пружинной физикой 144+ FPS, вылазящей инструкцией и автопоиском yt-dlp, FFmpeg и JS Runtime.</p>
+        <div class="hero-cta">
+          <a class="btn btn-primary" id="heroDlBtn" href="https://github.com/Master202p-dev/PulseDrop/releases/download/v1.3.0/PulseDropSetup.exe">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+            <span id="heroDlLabel">Скачать PulseDropSetup.exe</span>
+          </a>
+          <a class="btn btn-glass" href="https://github.com/Master202p-dev/PulseDrop" target="_blank" rel="noopener" data-i18n="hero_gh">Открыть на GitHub ↗</a>
+        </div>
+        <div class="hero-meta tabular">
+          <span id="heroSizeText">PulseDropSetup.exe · ~694 КБ</span>
+          <button type="button" class="hash-chip" id="copyHashBtn" title="Copy SHA-256">
+            <span>SHA-256:</span>
+            <span id="heroHashShort">61873914…d505</span>
+          </button>
+        </div>
       </div>
-      <h1 id="hero-title">Загрузка видео,<br/>которой приятно пользоваться</h1>
-      <p class="hero-sub" id="hero-sub">
-        Нативное C# / WPF приложение с тёмным стеклом, плавными анимациями, интерактивной вылазящей инструкцией, современным выбором папки и 1-клик установкой yt-dlp и FFmpeg.
-      </p>
-      <div class="cta-row">
-        <a class="btn btn-primary" id="dl-installer" href="https://github.com/Master202p-dev/PulseDrop/releases/latest/download/PulseDropSetup.exe">
-          ↓ <span id="cta-dl">Скачать PulseDropSetup.exe</span>
-        </a>
-        <a class="btn btn-secondary" id="dl-portable" href="https://github.com/Master202p-dev/PulseDrop/releases/latest/download/PulseDrop.exe">
-          <span id="cta-portable">Портативный .exe</span>
-        </a>
-        <a class="btn btn-secondary" href="https://github.com/Master202p-dev/PulseDrop" target="_blank" rel="noopener">GitHub ↗</a>
+
+      <div class="stage-wrap">
+        <div class="stage-tabs" role="tablist" aria-label="Preview mode">
+          <button type="button" class="stage-tab" role="tab" id="tabDemo" aria-selected="true" data-i18n="tab_demo">Интерактивное демо</button>
+          <button type="button" class="stage-tab" role="tab" id="tabShot" aria-selected="false" data-i18n="tab_shot">Живой скриншот</button>
+        </div>
+
+        <!-- Interactive Demo -->
+        <div id="paneDemo" class="tilt-shell">
+          <div class="demo-win" id="demoWin">
+            <div class="demo-topbar">
+              <div class="demo-brand">
+                <img src="assets/icon.png" alt="">
+                <span>PulseDrop</span>
+              </div>
+              <div class="demo-win-btns" aria-label="Window controls">
+                <button type="button" class="gc-btn min" id="demoMin" title="Minimize">
+                  <svg viewBox="0 0 12 12"><path d="M2.5 6h7"/></svg>
+                </button>
+                <button type="button" class="gc-btn max" id="demoMax" title="Expand">
+                  <svg viewBox="0 0 12 12"><path d="M2.6 6.6v2.8h2.8M6.6 2.6h2.8v2.8"/></svg>
+                </button>
+                <button type="button" class="gc-btn cls" id="demoReset" title="Reset demo">
+                  <svg viewBox="0 0 12 12"><path d="M3.2 3.2l5.6 5.6M8.8 3.2L3.2 8.8"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="demo-body">
+              <div class="demo-url-row">
+                <input class="demo-input" id="demoInput" type="text" value="https://youtube.com/watch?v=demo4k" aria-label="Video URL">
+                <button type="button" class="demo-go" id="demoGo" title="Start download">↓</button>
+              </div>
+              <div class="demo-controls">
+                <div class="q-pills" id="qPills">
+                  <button type="button" class="q-pill" data-q="4K">4K</button>
+                  <button type="button" class="q-pill active" data-q="1080p">1080p</button>
+                  <button type="button" class="q-pill" data-q="720p">720p</button>
+                  <button type="button" class="q-pill" data-q="MP3">MP3</button>
+                </div>
+                <button type="button" class="sb-chip on" id="sbToggle">SponsorBlock ✓</button>
+              </div>
+              <div class="demo-queue" id="demoQueue"></div>
+              <div class="demo-hint">
+                <span data-i18n="demo_hint">Интерактивная симуляция без сети</span>
+                <span class="demo-status-ok tabular" id="demoTools">yt-dlp · ffmpeg · node · 4/4</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Screenshot -->
+        <div id="paneShot" hidden>
+          <div class="shot-card">
+            <img id="shotImg" src="assets/preview-app.png" alt="PulseDrop screenshot">
+            <div class="shot-bar" id="shotBar">
+              <button type="button" class="shot-btn active" data-shot="app" data-i18n="shot_app">Главное окно</button>
+              <button type="button" class="shot-btn" data-shot="settings" data-i18n="shot_settings">Настройки</button>
+              <button type="button" class="shot-btn" data-shot="guide" data-i18n="shot_guide">Инструкция</button>
+              <button type="button" class="shot-btn" data-shot="tools" data-i18n="shot_tools">Компоненты</button>
+            </div>
+          </div>
+        </div>
       </div>
-      <button class="hash-chip" id="sha-chip" title="Click to copy SHA-256">SHA-256: loading...</button>
     </section>
 
-    <section class="showcase">
-      <div class="tab-bar">
-        <button class="tab-btn active" id="shot-tab-main" onclick="setShot('main')">Главное окно</button>
-        <button class="tab-btn" id="shot-tab-settings" onclick="setShot('settings')">Настройки</button>
-        <button class="tab-btn" id="shot-tab-guide" onclick="setShot('guide')">Вылазящая инструкция</button>
-        <button class="tab-btn" id="shot-tab-tools" onclick="setShot('tools')">Поиск компонентов</button>
+    <!-- 3. Bento Features -->
+    <section id="features">
+      <div class="sec-head">
+        <div class="sec-kicker" data-i18n="feat_kicker">Возможности</div>
+        <h2 data-i18n="feat_title">Лёгкий как утилита, собранный как продукт</h2>
+        <p class="sec-desc" data-i18n="feat_desc">Никакого Electron и сотни мегабайт кэша — только нативный Windows-движок, честная физика интерфейса и прозрачные исходники.</p>
       </div>
-      <div class="shot-frame">
-        <img id="preview-img" src="assets/preview-app.png" alt="PulseDrop desktop screenshot" />
+      <div class="bento">
+        <article class="b-card">
+          <div class="b-top">
+            <div class="b-ico"><svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+            <span class="b-stat tabular" id="statAppSize">~476 КБ</span>
+          </div>
+          <h3 data-i18n="f1_t">Нативный C# / WPF</h3>
+          <p data-i18n="f1_d">Один компактный исполняемый файл без тяжёлых рантаймов — мгновенный запуск и минимальное потребление памяти.</p>
+        </article>
+        <article class="b-card">
+          <div class="b-top">
+            <div class="b-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+            <span class="b-stat tabular">144+ FPS</span>
+          </div>
+          <h3 data-i18n="f2_t">Пружинная физика окна</h3>
+          <p data-i18n="f2_d">Разблокированная частота кадров монитора, плавное перетаскивание Spring Follow и 0% нагрузки на процессор в покое.</p>
+        </article>
+        <article class="b-card">
+          <div class="b-top">
+            <div class="b-ico"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div>
+            <span class="b-stat">SHA-256</span>
+          </div>
+          <h3 data-i18n="f3_t">Проверка целостности</h3>
+          <p data-i18n="f3_d">Каждый файл обновления сверяется с эталонным хэшем манифеста до установки. Подменённый файл отклоняется автоматически.</p>
+        </article>
+        <article class="b-card">
+          <div class="b-top">
+            <div class="b-ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg></div>
+            <span class="b-stat tabular">4 / 4</span>
+          </div>
+          <h3 data-i18n="f4_t">Автопоиск компонентов</h3>
+          <p data-i18n="f4_d">Сам находит yt-dlp, ffmpeg, ffprobe и YouTube JS Runtime (Deno / Node.js / Bun) и докачивает недостающее в один клик.</p>
+        </article>
+        <article class="b-card">
+          <div class="b-top">
+            <div class="b-ico"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3V9z"/></svg></div>
+            <span class="b-stat">4K / FLAC</span>
+          </div>
+          <h3 data-i18n="f5_t">Видео, звук и обрезка</h3>
+          <p data-i18n="f5_d">Выбор качества, вырезка фрагмента по времени, субтитры, SponsorBlock, обложки, метаданные и пакетная очередь ссылок.</p>
+        </article>
+        <article class="b-card">
+          <div class="b-top">
+            <div class="b-ico"><svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></div>
+            <span class="b-stat tabular" data-i18n="f6_s">0 прав админа</span>
+          </div>
+          <h3 data-i18n="f6_t">Безопасная папка и RU/EN</h3>
+          <p data-i18n="f6_d">Устанавливается в профиль пользователя, бережёт личные файлы и сам подбирает язык при первом запуске.</p>
+        </article>
       </div>
     </section>
 
-    <section class="section" id="features">
-      <h2 class="section-title" id="feat-title">Всё нужное — в лёгком нативном окне</h2>
-      <p class="section-sub" id="feat-sub">Никакого тяжёлого Electron и ручной настройки PATH. Работает из коробки у вас и ваших друзей.</p>
-      <div class="grid-3" id="features-grid"></div>
+    <!-- 4. Smart Updater Simulation -->
+    <section id="updater">
+      <div class="upd-grid">
+        <div>
+          <div class="sec-kicker" data-i18n="upd_kicker">Умный установщик</div>
+          <h2 data-i18n="upd_title">Обновляет только нужное, не трогая ваши файлы</h2>
+          <p class="sec-desc" data-i18n="upd_desc">PulseDropSetup.exe проверяет папку установки по манифесту, удаляет устаревшие хвосты прошлых версий и никогда не перезаписывает ваши видео и заметки.</p>
+          <div class="upd-list">
+            <div class="upd-point">
+              <svg viewBox="0 0 24 24"><path d="m20 6-11 11-5-5"/></svg>
+              <span data-i18n="upd_p1">Выбор папки установки, ярлыки Рабочего стола и «Пуск», автозапуск после установки</span>
+            </div>
+            <div class="upd-point">
+              <svg viewBox="0 0 24 24"><path d="m20 6-11 11-5-5"/></svg>
+              <span data-i18n="upd_p2">Атомарная замена после проверки SHA-256 и встроенный оффлайн-пакет на случай сбоев сети</span>
+            </div>
+            <div class="upd-point">
+              <svg viewBox="0 0 24 24"><path d="m20 6-11 11-5-5"/></svg>
+              <span data-i18n="upd_p3">Автоматическая очистка старых .old и .tmp артефактов при сохранении пользовательских данных</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="sim-box">
+          <div class="sim-head">
+            <span class="sim-path">%LOCALAPPDATA%\Programs\PulseDrop</span>
+            <button type="button" class="btn btn-glass btn-sm" id="replaySimBtn" data-i18n="sim_replay">↻ Повторить проверку</button>
+          </div>
+          <div class="sim-rows" id="simRows"></div>
+          <div class="sim-foot">
+            <span id="simStatus" data-i18n="sim_wait">Готов к проверке ревизии</span>
+            <span class="tabular" id="simVer">manifest v1.3.0</span>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <section class="section" id="vlog">
-      <h2 class="section-title" id="vlog-title">Влог обновлений</h2>
-      <p class="section-sub" id="vlog-sub">Полная история релизов PulseDrop с прямыми ссылками на скачивание.</p>
-      <div class="vlog-meta">
-        <span class="pill-badge" style="margin:0" id="vlog-count">2 версии</span>
-        <span id="vlog-jumps" style="display:inline-flex;gap:6px;flex-wrap:wrap"></span>
-        <button class="filter-pill active" data-cat="all" onclick="setCat('all')" id="cat-all">Все выпуски</button>
-        <button class="filter-pill" data-cat="design" onclick="setCat('design')" id="cat-design">Дизайн</button>
-        <button class="filter-pill" data-cat="perf" onclick="setCat('perf')" id="cat-perf">Скорость</button>
-        <button class="filter-pill" data-cat="fix" onclick="setCat('fix')" id="cat-fix">Исправления</button>
+    <!-- 5. Editorial Master-Detail Devlog -->
+    <section id="vlog">
+      <div class="sec-head">
+        <div class="sec-kicker" data-i18n="vlog_kicker">Журнал обновлений</div>
+        <h2 data-i18n="vlog_title">История релизов</h2>
       </div>
-      <div id="vlog-list"></div>
+      <div class="vlog-shell" id="vlogShell">
+        <aside class="vlog-side">
+          <div class="vlog-side-head">
+            <span class="vlog-side-title" data-i18n="vlog_side_t">Версии</span>
+            <span class="vlog-count tabular" id="vlogCount">5 версий</span>
+          </div>
+          <div class="vlog-list" id="vlogList" role="tablist" aria-label="Release versions"></div>
+        </aside>
+        <article class="vlog-detail" id="vlogDetail" role="tabpanel" aria-live="polite"></article>
+      </div>
+    </section>
+
+    <!-- 6. Open Source CTA -->
+    <section>
+      <div class="cta-box">
+        <div>
+          <h2 data-i18n="cta_title">Открытый код под лицензией MIT</h2>
+          <p data-i18n="cta_desc">Весь исходный код PulseDrop, установщика и скрипта публикации открыт на GitHub. Проверяйте сборку, предлагайте идеи или собирайте самостоятельно через встроенный csc.exe.</p>
+        </div>
+        <div class="cta-btns">
+          <a class="btn btn-primary" id="ctaDlBtn" href="https://github.com/Master202p-dev/PulseDrop/releases/download/v1.3.0/PulseDropSetup.exe" data-i18n="cta_dl">Скачать релиз</a>
+          <a class="btn btn-glass" href="https://github.com/Master202p-dev/PulseDrop" target="_blank" rel="noopener" data-i18n="cta_src">Исходный код ↗</a>
+        </div>
+      </div>
     </section>
   </main>
 
   <footer>
-    <div class="container">
-      PulseDrop · MIT License · <a href="https://github.com/Master202p-dev/PulseDrop">Master202p-dev/PulseDrop</a> · <span id="foot-note">Создано Master202p</span>
+    <div class="wrap footer-inner">
+      <span>© 2026 PulseDrop by Master202p · Open Source (MIT)</span>
+      <div class="footer-links">
+        <a href="https://github.com/Master202p-dev/PulseDrop/releases" target="_blank" rel="noopener" data-i18n="ft_rel">Релизы</a>
+        <a href="https://github.com/Master202p-dev/PulseDrop/blob/main/CHANGELOG.md" target="_blank" rel="noopener" id="ftChangelog">CHANGELOG</a>
+        <a href="manifest.json" target="_blank" rel="noopener">manifest.json</a>
+      </div>
     </div>
   </footer>
 
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
   <script>
-    const FALLBACK_MANIFEST = {
-      app: "PulseDrop", version: "1.2.0", released: "2026-12-27",
-      installerUrl: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.2.0/PulseDropSetup.exe",
-      installerSize: 647168,
-      installerSha256: "",
-      files: [{ name: "PulseDrop.exe", url: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.2.0/PulseDrop.exe", size: 463872 }]
-    };
+    (function () {
+      "use strict";
 
-    const FALLBACK_VLOG = [
-      {
-        version: "1.2.0", date: "2026-12-27", latest: true,
-        title: "Обновлённое окно настроек, чистые края и плавные анимации",
-        title_en: "Refined Settings UI, Clean Window Edges & Smooth Animations",
-        categories: ["design", "fix", "perf"],
-        releaseUrl: "https://github.com/Master202p-dev/PulseDrop/releases/tag/v1.2.0",
-        downloadUrl: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.2.0/PulseDropSetup.exe",
-        story: "Полностью обновили окно настроек и диалоговые окна: тёмное стекло, плавные переключатели, мягкий световой блик сверху и чистая рамка окна.",
-        story_en: "Redesigned Settings and all modal dialogs: dark glass dropdowns, smooth toggle switches, subtle top glass highlights & clean window border.",
-        highlights: [
-          { type: "new", text: "Тёмно-стеклянные выпадающие списки, плавные переключатели и скруглённые поля ввода", text_en: "Dark glass dropdowns, smooth toggle switches & rounded input fields" },
-          { type: "fix", text: "Убрана двойная серая рамка вокруг окна и улучшены векторные кнопки управления", text_en: "Removed double gray window border & refined vector window controls" }
-        ]
-      },
-      {
-        version: "1.1.1", date: "2026-12-26", latest: false,
-        title: "Фикс блокировки файлов, чистые края окна и 60/120 FPS анимации",
-        title_en: "File-Lock Fix, Clean Window Edges & 60/120 FPS GPU Animations",
-        categories: ["fix", "perf", "design"],
-        releaseUrl: "https://github.com/Master202p-dev/PulseDrop/releases/tag/v1.1.1",
-        downloadUrl: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.1.1/PulseDropSetup.exe",
-        story: "Исправили блокировку временного файла при скачивании компонентов, перевели окно на аппаратный GPU WindowChrome + скругление DWM и убрали тормоза запуска.",
-        story_en: "Fixed temp-file locking when installing components, moved to hardware-accelerated WindowChrome + DWM rounded corners, and eliminated startup lag.",
-        highlights: [
-          { type: "fix", text: "Уникальные .part файлы, single-flight защита и автоповторы против Windows Defender", text_en: "Unique .part files, single-flight guard & antivirus-safe retries" },
-          { type: "perf", text: "GPU WindowChrome + DWM скругление без обрезанных краёв и задержек", text_en: "GPU WindowChrome + DWM corners with zero clipped edges or lag" }
-        ]
-      },
-      {
-        version: "1.1.0", date: "2026-12-26", latest: false,
-        title: "Поиск всех компонентов, опции установщика и анимации macOS",
-        title_en: "Full Dependency Scanner, Installer Options & macOS Animations",
-        categories: ["design", "perf"],
-        releaseUrl: "https://github.com/Master202p-dev/PulseDrop/releases/tag/v1.1.0",
-        downloadUrl: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.1.0/PulseDropSetup.exe",
-        story: "Теперь PulseDrop автоматически проверяет все 4 ключевых компонента (включая YouTube JS Runtime — Deno/Node.js/Bun), устанавливает недостающее в 1 клик, спрашивает папку установки/ярлыки/автозапуск в Setup и получил плавные пружинные анимации как в macOS.",
-        story_en: "PulseDrop now auto-discovers all 4 required dependencies (including YouTube JS Runtime — Deno/Node.js/Bun), installs anything missing in 1 click, asks where to install & create shortcuts/launch in Setup, and adds smooth macOS-style spring animations.",
-        highlights: [
-          { type: "new", text: "Сканер yt-dlp, FFmpeg, FFprobe и YouTube JS Runtime (Deno/Node.js/Bun) + «Установить всё недостающее»", text_en: "Scanner for yt-dlp, FFmpeg, FFprobe & YouTube JS Runtime + Install All Missing" },
-          { type: "new", text: "Setup спрашивает папку установки, создание ярлыков и запуск после скачивания", text_en: "Setup asks install folder, Desktop/Start Menu shortcuts & launch after install" },
-          { type: "new", text: "Пружинные анимации macOS и скользящая рамка подсветки шагов", text_en: "macOS-style spring animations & smoothly gliding spotlight ring" }
-        ]
-      },
-      {
-        version: "1.0.0", date: "2026-12-26", latest: false,
-        title: "Первый релиз PulseDrop — нативный C# загрузчик",
-        title_en: "Initial PulseDrop Release — Native C# Downloader",
-        categories: ["design", "perf", "fix"],
-        releaseUrl: "https://github.com/Master202p-dev/PulseDrop/releases/tag/v1.0.0",
-        downloadUrl: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.0.0/PulseDropSetup.exe",
-        story: "Создали лёгкое нативное приложение на C# / WPF весом ~430 КБ с эстетикой Apple, плавными анимациями, интерактивной вылазящей плашкой-инструкцией и умным установщиком с проверкой SHA-256.",
-        story_en: "Built a lightweight native C# / WPF desktop downloader (~430 KB) blending dark glass aesthetics, smooth animations, a clickable interactive guide banner, and a smart SHA-256 verified installer.",
-        highlights: [
-          { type: "new", text: "Вылазящая кликабельная плашка с инструкцией и подсветкой нужных кнопок", text_en: "Auto-peeking clickable Guide banner and slide-out drawer with spotlight ring" },
-          { type: "new", text: "Живое переключение RU | EN и тёмной / светлой темы без перезапуска", text_en: "Live RU | EN language switcher and Dark / Light themes" }
-        ]
-      }
-    ];
+      var FALLBACK_MANIFEST = {
+        app: "PulseDrop",
+        version: "1.3.0",
+        released: "2026-12-27",
+        repoUrl: "https://github.com/Master202p-dev/PulseDrop",
+        installerUrl: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.3.0/PulseDropSetup.exe",
+        installerSize: 710656,
+        installerSha256: "618739145675bd27640a432e9726eb43846e552efa1eb0219a15f6f27418d505",
+        files: [{ name: "PulseDrop.exe", size: 486912, sha256: "e89ce756dccd79a187832ff719942384fb945e820e490748d4495c365df3d5c6" }]
+      };
 
-    const COPY = {
-      ru: {
-        navFeatures: "Возможности", navVlog: "Влог обновлений",
-        heroTitle: "Загрузка видео,<br/>которой приятно пользоваться",
-        heroSub: "Нативное C# / WPF приложение с тёмным стеклом, плавными анимациями, интерактивной вылазящей инструкцией, современным выбором папки и 1-клик установкой yt-dlp и FFmpeg.",
-        ctaDl: "Скачать PulseDropSetup.exe", ctaPortable: "Портативный .exe",
-        shotMain: "Главное окно", shotSettings: "Настройки", shotGuide: "Вылазящая инструкция", shotTools: "Поиск компонентов",
-        featTitle: "Всё нужное — в лёгком нативном окне",
-        featSub: "Никакого тяжёлого Electron и ручной настройки PATH. Работает из коробки у вас и ваших друзей.",
-        vlogTitle: "Влог обновлений", vlogSub: "Полная история релизов PulseDrop с прямыми ссылками на скачивание.",
-        catAll: "Все выпуски", catDesign: "Дизайн", catPerf: "Скорость", catFix: "Исправления",
-        latest: "Актуальная", dlVer: "↓ Скачать v", ghRel: "Релиз на GitHub ↗",
-        tNew: "Новое", tPerf: "Скорость", tFix: "Исправлено", foot: "Создано Master202p",
-        features: [
-          ["⚡", "Нативный C# / WPF", "Весит около 430 КБ и мгновенно запускается на Windows 10/11 без установки .NET SDK или Electron."],
-          ["✨", "Стекло и анимации", "Фоновые градиентные свечения, кнопки-«светофор», плавные переходы и живые темы: Тёмная / Светлая."],
-          ["🧭", "Вылазящая инструкция", "Кликабельная плашка и выдвижная панель с 6 шагами, подсвечивающая нужные кнопки прямо в окне."],
-          ["📁", "Удобный выбор папки", "Современный диалог Windows, быстрые пресеты (Загрузки, Видео, Музыка, Рабочий стол) и история путей."],
-          ["🧰", "yt-dlp и FFmpeg в 1 клик", "Глубокий автопоиск (включая реестр PATH) и прямая HTTPS-загрузка без winget и прав администратора."],
-          ["🛡️", "Безопасный апдейтер", "Установщик проверяет SHA-256 и строго защищает ваши личные файлы, видео, фото и подпапки."]
-        ]
-      },
-      en: {
-        navFeatures: "Features", navVlog: "Devlog",
-        heroTitle: "Video downloading<br/>crafted to feel effortless",
-        heroSub: "Native C# / WPF desktop app with dark glass visuals, smooth animations, an interactive pop-up guide, modern folder presets, and 1-click yt-dlp & FFmpeg setup.",
-        ctaDl: "Download PulseDropSetup.exe", ctaPortable: "Portable .exe",
-        shotMain: "Main Window", shotSettings: "Settings", shotGuide: "Pop-up Guide", shotTools: "Components Scanner",
-        featTitle: "Everything you need, feather-light & native",
-        featSub: "No bloated Electron and no manual PATH tweaks. Works out of the box on any Windows 10/11 PC.",
-        vlogTitle: "Release Devlog", vlogSub: "Full history of PulseDrop releases with direct downloads.",
-        catAll: "All releases", catDesign: "Design", catPerf: "Speed", catFix: "Fixes",
-        latest: "Latest", dlVer: "↓ Download v", ghRel: "GitHub Release ↗",
-        tNew: "New", tPerf: "Speed", tFix: "Fixed", foot: "Made by Master202p",
-        features: [
-          ["⚡", "Native C# / WPF", "Only ~430 KB and launches instantaneously on Windows 10/11 with zero extra runtimes or Electron."],
-          ["✨", "Glass & Animations", "Drifting radial ambient glows, traffic-light controls, smooth transitions, and Dark / Light themes."],
-          ["🧭", "Interactive Pop-up Guide", "Clickable banner & slide-out drawer with 6 steps that spotlight the exact button right above."],
-          ["📁", "Smart Folder Picker", "Modern Windows folder dialog, quick presets (Downloads, Videos, Music, Desktop), and recent folders."],
-          ["🧰", "1-Click yt-dlp & FFmpeg", "Deep auto-discovery (including Registry PATH) and direct HTTPS install with no winget or UAC."],
-          ["🛡️", "Safe Smart Updater", "SHA-256 verified installer that strictly protects personal media, documents, and subfolders."]
-        ]
-      }
-    };
+      var FALLBACK_VLOG = [
+        {
+          version: "1.3.0",
+          date: "2026-12-27",
+          latest: true,
+          title: "Пружинная физика 144+ FPS, стеклянные кнопки окна и чистый заголовок",
+          title_en: "144+ FPS Spring Physics, Glass Circle Controls & Cleaner Header",
+          releaseUrl: "https://github.com/Master202p-dev/PulseDrop/releases/tag/v1.3.0",
+          downloadUrl: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.3.0/PulseDropSetup.exe",
+          story: "Переработали физику движения и взаимодействия во всём приложении и установщике: разблокировали высокую частоту кадров, перенесли переключатель языка в «Настройки», вывели стеклянные кнопки окна 28×28 px направо и обновили тактильный отклик каждой кнопки.",
+          story_en: "Overhauled motion physics and controls across both the app and installer: unlocked high refresh rates, moved the language switcher into Settings, placed 28×28 px Glass Circle window controls on the right, and upgraded tactile button feedback.",
+          highlights: [
+            { type: "new", text: "Стеклянные кнопки окна 28×28 px справа с векторными глифами, цветной подсветкой при наведении и неактивным режимом", text_en: "28×28 px Glass Circle window controls on the right with vector glyphs, colored hover glow, and inactive dimming" },
+            { type: "new", text: "Переключатель «Русский | English» перенесён из заголовка в «Настройки» с мгновенным переводом открытого окна и автоопределением при первом запуске", text_en: "Moved Русский | English switch out of the header into Settings with instant live re-translation and first-run auto-detection" },
+            { type: "new", text: "Обновлённый PulseDropSetup.exe со стеклянными карточками языка и синхронным переключателем RU | EN в шапке", text_en: "Redesigned PulseDropSetup.exe with large glass language cards synced 2-way with a compact RU | EN header switch" },
+            { type: "perf", text: "Разблокирована частота ≥ 144 FPS и добавлено пружинное перетаскивание окна Spring Follow (0% CPU в покое)", text_en: "Unlocked ≥ 144 FPS rendering and added Spring Follow window drag physics (0% idle CPU)" },
+            { type: "perf", text: "Пятифазная тактильная реакция кнопок с бликом за курсором и плавное открытие/сворачивание/закрытие окон", text_en: "Five-phase tactile button response with pointer spotlight glare and smooth window lifecycle transitions" }
+          ]
+        },
+        {
+          version: "1.2.0",
+          date: "2026-12-27",
+          latest: false,
+          title: "Обновлённое окно настроек, чистые края и плавные анимации",
+          title_en: "Refined Settings UI, Clean Window Edges & Smooth Animations",
+          releaseUrl: "https://github.com/Master202p-dev/PulseDrop/releases/tag/v1.2.0",
+          downloadUrl: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.2.0/PulseDropSetup.exe",
+          story: "Полностью обновили окно настроек и диалоговые окна: вместо стандартных белых списков и чекбоксов теперь тёмное стекло, плавные переключатели, мягкий световой блик сверху и тактильные кнопки. Также убрали двойную серую рамку вокруг окна.",
+          story_en: "Redesigned Settings and all modal dialogs: replaced standard white controls with dark glass dropdowns, smooth toggle switches, subtle top highlights, and responsive buttons. Also removed the double gray window border.",
+          highlights: [
+            { type: "new", text: "Тёмно-стеклянные выпадающие списки, плавные переключатели со скользящим бегунком и скруглённые поля ввода", text_en: "Dark glass dropdown menus, smooth sliding toggle switches, and rounded input fields" },
+            { type: "fix", text: "Убрана двойная светло-серая рамка вокруг окна и улучшены векторные кнопки управления с подсказками при наведении", text_en: "Removed double gray window border and refined vector window buttons with hover glyphs" },
+            { type: "perf", text: "Плавные прерываемые анимации кнопок и окон, табличные цифры в счётчиках и потряхивание при ошибке ссылки", text_en: "Interruptible button & window animations, tabular numerals for counters, and invalid-URL shake" }
+          ]
+        },
+        {
+          version: "1.1.1",
+          date: "2026-12-26",
+          latest: false,
+          title: "Исправление блокировки файлов, нативный WindowChrome и быстрый старт",
+          title_en: "File-Lock Fix, Native WindowChrome & Instant Startup",
+          releaseUrl: "https://github.com/Master202p-dev/PulseDrop/releases/tag/v1.1.1",
+          downloadUrl: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.1.1/PulseDropSetup.exe",
+          story: "Исправили ошибку блокировки временного файла при скачивании FFmpeg/Deno/yt-dlp, перевели окно на аппаратный WindowChrome со скруглением DWM и убрали программное размытие корневого окна.",
+          story_en: "Fixed the temp-file lock error while downloading FFmpeg/Deno/yt-dlp, switched to hardware-accelerated WindowChrome with native DWM rounded corners, and eliminated root software blur.",
+          highlights: [
+            { type: "fix", text: "Устранена ошибка доступа к .part файлу: уникальные временные имена, защита от повторного запуска и автоповторы", text_en: "Fixed .part file-lock error with unique temp filenames, single-flight guard, and antivirus-safe retries" },
+            { type: "fix", text: "Убраны обрезанные края окна и треугольник изменения размера через нативный GPU WindowChrome", text_en: "Removed clipped window edges and resize grip via native GPU WindowChrome and DWM rounded corners" },
+            { type: "perf", text: "Мгновенный запуск без задержки и стабильная аппаратная отрисовка интерфейса", text_en: "Instant startup with zero delay and consistent hardware-accelerated rendering" }
+          ]
+        },
+        {
+          version: "1.1.0",
+          date: "2026-12-26",
+          latest: false,
+          title: "Поиск всех компонентов и расширенные опции установщика",
+          title_en: "Full Dependency Scanner & Enhanced Installer Options",
+          releaseUrl: "https://github.com/Master202p-dev/PulseDrop/releases/tag/v1.1.0",
+          downloadUrl: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.1.0/PulseDropSetup.exe",
+          story: "Теперь PulseDrop автоматически проверяет все 4 ключевых компонента (включая YouTube JS Runtime — Deno/Node.js/Bun), устанавливает недостающее в 1 клик и спрашивает папку, ярлыки и автозапуск при установке.",
+          story_en: "PulseDrop now auto-discovers all 4 core dependencies (including YouTube JS Runtime — Deno/Node.js/Bun), installs missing items in 1 click, and prompts for folder, shortcuts, and launch in Setup.",
+          highlights: [
+            { type: "new", text: "Сканер yt-dlp.exe, ffmpeg.exe, ffprobe.exe и YouTube JS Runtime (Deno / Node.js / Bun) с кнопкой установки в 1 клик", text_en: "Scanner for yt-dlp.exe, ffmpeg.exe, ffprobe.exe & YouTube JS Runtime (Deno / Node.js / Bun) with 1-click install" },
+            { type: "new", text: "В PulseDropSetup.exe добавлены выбор папки установки, переключатели ярлыков и запуска после установки", text_en: "Added install folder picker, shortcut toggles, and launch-after-install option to PulseDropSetup.exe" },
+            { type: "perf", text: "Автопередача --js-runtimes в yt-dlp и скользящая рамка подсветки шагов в инструкции", text_en: "Automatic --js-runtimes flag for yt-dlp and smoothly gliding spotlight ring in the guide" }
+          ]
+        },
+        {
+          version: "1.0.0",
+          date: "2026-12-26",
+          latest: false,
+          title: "Первый релиз PulseDrop — нативный C# загрузчик",
+          title_en: "Initial PulseDrop Release — Native C# Downloader",
+          releaseUrl: "https://github.com/Master202p-dev/PulseDrop/releases/tag/v1.0.0",
+          downloadUrl: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.0.0/PulseDropSetup.exe",
+          story: "Первый релиз лёгкого нативного приложения на C# / WPF с тёмным стеклом, вылазящей кликабельной плашкой-инструкцией и умным установщиком с проверкой SHA-256.",
+          story_en: "Initial release of the lightweight native C# / WPF desktop downloader with dark glass UI, clickable instruction banner, and SHA-256 verified installer.",
+          highlights: [
+            { type: "new", text: "Вылазящая кликабельная плашка с инструкцией и выдвижная панель с подсветкой кнопок", text_en: "Auto-peeking clickable Download Guide banner and slide-out drawer with live spotlight ring" },
+            { type: "new", text: "Выбор папки Windows, быстрые пресеты, история недавних папок и тёмная / светлая темы", text_en: "Native Windows folder picker, quick presets, recent folders, and Dark / Light themes" },
+            { type: "new", text: "Умный установщик PulseDropSetup.exe с проверкой SHA-256 и защитой личных файлов", text_en: "Smart PulseDropSetup.exe installer with SHA-256 verification and personal file protection" }
+          ]
+        }
+      ];
 
-    let lang = new URLSearchParams(location.search).get("lang") || localStorage.getItem("pulsedrop_lang") || "ru";
-    if (lang !== "en") lang = "ru";
-    let shot = "main";
-    let cat = "all";
-    let manifest = FALLBACK_MANIFEST;
-    let vlog = FALLBACK_VLOG;
-
-    function fmtSize(b) {
-      if (!b) return "";
-      return lang === "en" ? (b / 1024).toFixed(0) + " KB" : (b / 1024).toFixed(0) + " КБ";
-    }
-
-    function applyUI() {
-      const c = COPY[lang];
-      document.documentElement.lang = lang;
-      document.getElementById("btn-ru").classList.toggle("active", lang === "ru");
-      document.getElementById("btn-en").classList.toggle("active", lang === "en");
-      document.getElementById("nav-features").textContent = c.navFeatures;
-      document.getElementById("nav-vlog").textContent = c.navVlog;
-      document.getElementById("hero-title").innerHTML = c.heroTitle;
-      document.getElementById("hero-sub").textContent = c.heroSub;
-      document.getElementById("cta-dl").textContent = c.ctaDl;
-      document.getElementById("cta-portable").textContent = c.ctaPortable;
-      document.getElementById("shot-tab-main").textContent = c.shotMain;
-      document.getElementById("shot-tab-settings").textContent = c.shotSettings;
-      document.getElementById("shot-tab-guide").textContent = c.shotGuide;
-      document.getElementById("shot-tab-tools").textContent = c.shotTools;
-      document.getElementById("feat-title").textContent = c.featTitle;
-      document.getElementById("feat-sub").textContent = c.featSub;
-      document.getElementById("vlog-title").textContent = c.vlogTitle;
-      document.getElementById("vlog-sub").textContent = c.vlogSub;
-      document.getElementById("cat-all").textContent = c.catAll;
-      document.getElementById("cat-design").textContent = c.catDesign;
-      document.getElementById("cat-perf").textContent = c.catPerf;
-      document.getElementById("cat-fix").textContent = c.catFix;
-      document.getElementById("foot-note").textContent = c.foot;
-
-      const appSize = (manifest.files && manifest.files[0]) ? fmtSize(manifest.files[0].size) : "~430";
-      document.getElementById("hero-badge").textContent = `PulseDrop v${manifest.version} · Windows 10/11 · ${appSize}`;
-      document.getElementById("dl-installer").href = manifest.installerUrl || FALLBACK_MANIFEST.installerUrl;
-      if (manifest.files && manifest.files[0] && manifest.files[0].url) {
-        document.getElementById("dl-portable").href = manifest.files[0].url;
-      }
-      const sha = manifest.installerSha256 || "";
-      document.getElementById("sha-chip").textContent = sha ? `SHA-256: ${sha.slice(0, 16)}… (copy)` : "SHA-256: verified in Release";
-      document.getElementById("sha-chip").onclick = () => {
-        if (sha && navigator.clipboard) {
-          navigator.clipboard.writeText(sha);
-          document.getElementById("sha-chip").textContent = lang === "en" ? "SHA-256 copied!" : "SHA-256 скопирован!";
+      var I18N = {
+        ru: {
+          nav_features: "Возможности",
+          nav_updater: "Обновления",
+          nav_vlog: "Журнал",
+          nav_dl: "Скачать",
+          hero_html: 'Скачивай видео без лишнего.<br><span class="accent-text">Быстро и красиво.</span>',
+          hero_sub: "Нативное приложение для Windows с тёмным матовым стеклом, пружинной физикой 144+ FPS, вылазящей инструкцией и автопоиском yt-dlp, FFmpeg и JS Runtime.",
+          hero_dl: "Скачать PulseDropSetup.exe",
+          hero_gh: "Открыть на GitHub ↗",
+          tab_demo: "Интерактивное демо",
+          tab_shot: "Живой скриншот",
+          demo_hint: "Интерактивная симуляция без сети",
+          shot_app: "Главное окно",
+          shot_settings: "Настройки",
+          shot_guide: "Инструкция",
+          shot_tools: "Компоненты",
+          feat_kicker: "Возможности",
+          feat_title: "Лёгкий как утилита, собранный как продукт",
+          feat_desc: "Никакого Electron и сотни мегабайт кэша — только нативный Windows-движок, честная физика интерфейса и прозрачные исходники.",
+          f1_t: "Нативный C# / WPF",
+          f1_d: "Один компактный исполняемый файл без тяжёлых рантаймов — мгновенный запуск и минимальное потребление памяти.",
+          f2_t: "Пружинная физика окна",
+          f2_d: "Разблокированная частота кадров монитора, плавное перетаскивание Spring Follow и 0% нагрузки на процессор в покое.",
+          f3_t: "Проверка целостности",
+          f3_d: "Каждый файл обновления сверяется с эталонным хэшем манифеста до установки. Подменённый файл отклоняется автоматически.",
+          f4_t: "Автопоиск компонентов",
+          f4_d: "Сам находит yt-dlp, ffmpeg, ffprobe и YouTube JS Runtime (Deno / Node.js / Bun) и докачивает недостающее в один клик.",
+          f5_t: "Видео, звук и обрезка",
+          f5_d: "Выбор качества, вырезка фрагмента по времени, субтитры, SponsorBlock, обложки, метаданные и пакетная очередь ссылок.",
+          f6_s: "0 прав админа",
+          f6_t: "Безопасная папка и RU/EN",
+          f6_d: "Устанавливается в профиль пользователя, бережёт личные файлы и сам подбирает язык при первом запуске.",
+          upd_kicker: "Умный установщик",
+          upd_title: "Обновляет только нужное, не трогая ваши файлы",
+          upd_desc: "PulseDropSetup.exe проверяет папку установки по манифесту, удаляет устаревшие хвосты прошлых версий и никогда не перезаписывает ваши видео и заметки.",
+          upd_p1: "Выбор папки установки, ярлыки Рабочего стола и «Пуск», автозапуск после установки",
+          upd_p2: "Атомарная замена после проверки SHA-256 и встроенный оффлайн-пакет на случай сбоев сети",
+          upd_p3: "Автоматическая очистка старых .old и .tmp артефактов при сохранении пользовательских данных",
+          sim_replay: "↻ Повторить проверку",
+          sim_scanning: "Проверка хэшей SHA-256...",
+          sim_done: "Готово: 1 обновить, 1 удалить, 2 сохранить",
+          sim_wait: "Готов к проверке ревизии",
+          sim_pending: "Ожидает",
+          sim_update: "Обновить",
+          sim_keep: "Сохранить",
+          sim_remove: "Удалить",
+          vlog_kicker: "Журнал обновлений",
+          vlog_title: "История релизов",
+          vlog_side_t: "Версии",
+          vlog_latest: "актуальная",
+          vlog_new: "Новое",
+          vlog_perf: "Улучшено",
+          vlog_fix: "Исправлено",
+          vlog_dl: "Скачать",
+          vlog_gh: "Релиз на GitHub ↗",
+          vlog_newer: "← Новее",
+          vlog_older: "Старше →",
+          cta_title: "Открытый код под лицензией MIT",
+          cta_desc: "Весь исходный код PulseDrop, установщика и скрипта публикации открыт на GitHub. Проверяйте сборку, предлагайте идеи или собирайте самостоятельно через встроенный csc.exe.",
+          cta_dl: "Скачать релиз",
+          cta_src: "Исходный код ↗",
+          ft_rel: "Релизы",
+          copied: "SHA-256 скопирован",
+          kb: "КБ",
+          done: "Готово",
+          demo_added: "Добавлено в очередь"
+        },
+        en: {
+          nav_features: "Features",
+          nav_updater: "Updater",
+          nav_vlog: "Changelog",
+          nav_dl: "Download",
+          hero_html: 'Download video effortlessly.<br><span class="accent-text">Fast and refined.</span>',
+          hero_sub: "Native Windows desktop app with dark matte glass, 144+ FPS spring physics, interactive guide drawer, and automatic yt-dlp, FFmpeg & JS Runtime discovery.",
+          hero_dl: "Download PulseDropSetup.exe",
+          hero_gh: "View on GitHub ↗",
+          tab_demo: "Interactive Demo",
+          tab_shot: "Live Screenshot",
+          demo_hint: "Offline interactive simulation",
+          shot_app: "Main Window",
+          shot_settings: "Settings",
+          shot_guide: "Guide",
+          shot_tools: "Dependencies",
+          feat_kicker: "Features",
+          feat_title: "Light like a utility, crafted like a product",
+          feat_desc: "No Electron and no bloated cache — just a native Windows engine, tactile window physics, and open source code.",
+          f1_t: "Native C# / WPF",
+          f1_d: "One compact executable with zero heavy runtimes — instant launch and minimal memory footprint.",
+          f2_t: "Spring Window Physics",
+          f2_d: "Unlocked high refresh rate, smooth Spring Follow window dragging, and 0% CPU usage while idle.",
+          f3_t: "Integrity Verified",
+          f3_d: "Every update file is matched against the manifest SHA-256 hash before install. Tampered files are rejected automatically.",
+          f4_t: "Dependency Scanner",
+          f4_d: "Auto-discovers yt-dlp, ffmpeg, ffprobe & YouTube JS Runtime (Deno / Node.js / Bun) and installs missing items in 1 click.",
+          f5_t: "Video, Audio & Trim",
+          f5_d: "Quality picker, time trimming, subtitles, SponsorBlock, cover art, metadata, and batch URL queue.",
+          f6_s: "No admin rights",
+          f6_t: "Safe Folder & RU/EN",
+          f6_d: "Installs into your user profile, protects personal files, and auto-detects language on first run.",
+          upd_kicker: "Smart Installer",
+          upd_title: "Updates only what changed, keeps your files safe",
+          upd_desc: "PulseDropSetup.exe inspects the install directory against the manifest, cleans obsolete leftovers, and never overwrites your videos or notes.",
+          upd_p1: "Folder picker, Desktop & Start Menu shortcuts, and launch-after-install toggles",
+          upd_p2: "Atomic swap after SHA-256 check plus embedded offline package for spotty connections",
+          upd_p3: "Automatic cleanup of stale .old and .tmp artifacts while preserving personal data",
+          sim_replay: "↻ Replay check",
+          sim_scanning: "Verifying SHA-256 hashes...",
+          sim_done: "Done: 1 update, 1 remove, 2 preserved",
+          sim_wait: "Ready to inspect folder",
+          sim_pending: "Pending",
+          sim_update: "Update",
+          sim_keep: "Keep",
+          sim_remove: "Remove",
+          vlog_kicker: "Changelog",
+          vlog_title: "Release History",
+          vlog_side_t: "Releases",
+          vlog_latest: "latest",
+          vlog_new: "Added",
+          vlog_perf: "Improved",
+          vlog_fix: "Fixed",
+          vlog_dl: "Download",
+          vlog_gh: "GitHub Release ↗",
+          vlog_newer: "← Newer",
+          vlog_older: "Older →",
+          cta_title: "Open source under MIT license",
+          cta_desc: "Full source code for PulseDrop, the installer, and the release script is open on GitHub. Audit the build, open issues, or compile locally with built-in csc.exe.",
+          cta_dl: "Download release",
+          cta_src: "Source code ↗",
+          ft_rel: "Releases",
+          copied: "SHA-256 copied",
+          kb: "KB",
+          done: "Done",
+          demo_added: "Queued"
         }
       };
 
-      const img = document.getElementById("preview-img");
-      img.src = shot === "guide" ? "assets/preview-guide.png" : shot === "tools" ? "assets/preview-tools.png" : shot === "settings" ? "assets/preview-settings.png" : (lang === "en" ? "assets/preview-app-en.png" : "assets/preview-app.png");
+      function ruPlural(n, one, few, many) {
+        var mod100 = n % 100;
+        var mod10 = n % 10;
+        if (mod100 >= 11 && mod100 <= 14) return n + " " + many;
+        if (mod10 === 1) return n + " " + one;
+        if (mod10 >= 2 && mod10 <= 4) return n + " " + few;
+        return n + " " + many;
+      }
 
-      const fg = document.getElementById("features-grid");
-      fg.innerHTML = c.features.map(([ico, t, d]) =>
-        `<div class="card in"><div class="card-ico">${ico}</div><h3>${t}</h3><p>${d}</p></div>`
-      ).join("");
+      var state = {
+        lang: (new URLSearchParams(location.search).get("lang") === "en") ? "en" : "ru",
+        manifest: FALLBACK_MANIFEST,
+        vlog: FALLBACK_VLOG,
+        selectedVer: FALLBACK_VLOG[0].version,
+        shot: "app",
+        quality: "1080p",
+        sb: true,
+        queue: [],
+        simTimer: null
+      };
 
-      const filtered = cat === "all" ? vlog : vlog.filter(r => (r.categories || []).includes(cat));
-      document.getElementById("vlog-count").textContent = lang === "en"
-        ? `${filtered.length} ${filtered.length === 1 ? "release" : "releases"}`
-        : `${filtered.length} ${filtered.length === 1 ? "версия" : "версий"}`;
+      function $(id) { return document.getElementById(id); }
+      function t(key) { return (I18N[state.lang] && I18N[state.lang][key]) || I18N.ru[key] || key; }
+      function esc(s) {
+        return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
 
-      document.getElementById("vlog-jumps").innerHTML = vlog.map(r =>
-        `<a class="filter-pill" style="text-decoration:none" href="#rel-${r.version}">v${r.version} · ${r.date}</a>`
-      ).join("");
-      document.getElementById("vlog-list").innerHTML = filtered.map(r => `
-        <div class="release-card" id="rel-${r.version}">
-          <div class="rel-head">
-            <div><span class="rel-ver">v${r.version}</span>${r.latest ? `<span class="badge-latest">${c.latest}</span>` : ""}</div>
-            <span class="rel-date">${r.date}</span>
-          </div>
-          <h3 style="margin:4px 0 8px">${lang === "en" ? (r.title_en || r.title) : r.title}</h3>
-          <p style="margin:0;color:var(--muted);font-size:14.5px">${lang === "en" ? (r.story_en || r.story) : r.story}</p>
-          <ul class="rel-list">
-            ${(r.highlights || []).map(h => `<li><span class="tag tag-${h.type}">${h.type === "perf" ? c.tPerf : h.type === "fix" ? c.tFix : c.tNew}</span><span>${lang === "en" ? (h.text_en || h.text) : h.text}</span></li>`).join("")}
-          </ul>
-          <div style="display:flex;flex-wrap:wrap;gap:10px">
-            <a class="btn btn-primary" style="padding:9px 18px;font-size:13.5px" href="${r.downloadUrl}">${c.dlVer}${r.version}</a>
-            <a class="btn btn-secondary" style="padding:9px 18px;font-size:13.5px" href="${r.releaseUrl}" target="_blank" rel="noopener">${c.ghRel}</a>
-          </div>
-        </div>
-      `).join("");
-    }
+      var toastTimer = null;
+      function showToast(msg) {
+        var el = $("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.classList.remove("show"); }, 2200);
+      }
 
-    function setLang(l) {
-      lang = l;
-      localStorage.setItem("pulsedrop_lang", l);
-      const u = new URL(location.href);
-      u.searchParams.set("lang", l);
-      history.replaceState(null, "", u.toString());
-      applyUI();
-    }
-    function setShot(s) {
-      shot = s;
-      document.getElementById("shot-tab-main").classList.toggle("active", s === "main");
-      document.getElementById("shot-tab-settings").classList.toggle("active", s === "settings");
-      document.getElementById("shot-tab-guide").classList.toggle("active", s === "guide");
-      document.getElementById("shot-tab-tools").classList.toggle("active", s === "tools");
-      applyUI();
-    }
-    function setCat(c) {
-      cat = c;
-      document.querySelectorAll(".filter-pill").forEach(b => b.classList.toggle("active", b.dataset.cat === c));
-      applyUI();
-    }
+      function applyManifestUI() {
+        var m = state.manifest;
+        var ver = m.version || "1.3.0";
+        var url = m.installerUrl || ("https://github.com/Master202p-dev/PulseDrop/releases/download/v" + ver + "/PulseDropSetup.exe");
+        $("navVer").textContent = "v" + ver;
+        $("simVer").textContent = "manifest v" + ver;
+        $("navDownloadBtn").href = url;
+        $("heroDlBtn").href = url;
+        $("ctaDlBtn").href = url;
+        var kb = m.installerSize ? Math.round(m.installerSize / 1024) : 694;
+        $("heroSizeText").textContent = "PulseDropSetup.exe · ~" + kb + " " + t("kb");
+        if (m.files && m.files[0] && m.files[0].size) {
+          $("statAppSize").textContent = "~" + Math.round(m.files[0].size / 1024) + " " + t("kb");
+        }
+        var h = m.installerSha256 || "";
+        $("heroHashShort").textContent = h.length > 14 ? (h.slice(0, 8) + "…" + h.slice(-4)) : h;
+      }
 
-    applyUI();
-    fetch("manifest.json?v=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(d => { if (d) { manifest = d; applyUI(); } }).catch(() => {});
-    fetch("changelog.json?v=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(d => { if (Array.isArray(d) && d.length) { vlog = d; applyUI(); } }).catch(() => {});
+      function updateShotSrc() {
+        var img = $("shotImg");
+        if (state.shot === "app") img.src = state.lang === "en" ? "assets/preview-app-en.png" : "assets/preview-app.png";
+        else if (state.shot === "settings") img.src = "assets/preview-settings.png";
+        else if (state.shot === "guide") img.src = "assets/preview-guide.png";
+        else img.src = "assets/preview-tools.png";
+      }
+
+      function applyLang() {
+        document.documentElement.lang = state.lang;
+        var seg = $("langSeg");
+        seg.setAttribute("data-lang", state.lang);
+        seg.querySelectorAll("button").forEach(function (b) {
+          b.setAttribute("aria-pressed", b.getAttribute("data-set-lang") === state.lang ? "true" : "false");
+        });
+        $("heroTitle").innerHTML = t("hero_html");
+        $("heroDlLabel").textContent = t("hero_dl");
+        document.querySelectorAll("[data-i18n]").forEach(function (el) {
+          var key = el.getAttribute("data-i18n");
+          if (I18N[state.lang][key]) el.textContent = I18N[state.lang][key];
+        });
+        $("ftChangelog").href = state.lang === "en"
+          ? "https://github.com/Master202p-dev/PulseDrop/blob/main/CHANGELOG.en.md"
+          : "https://github.com/Master202p-dev/PulseDrop/blob/main/CHANGELOG.md";
+        applyManifestUI();
+        updateShotSrc();
+        renderVlogList();
+        renderVlogDetail(state.selectedVer, false);
+        renderQueue();
+        renderSimRows(state.simFinal ? "done" : "idle");
+      }
+
+      /* Interactive Demo */
+      function seedDemoQueue() {
+        state.queue = [
+          { id: 1, title: state.lang === "en" ? "Ambient Rain — 4K HDR Loop" : "Ночной город — 4K HDR", q: "4K", p: 100, done: true },
+          { id: 2, title: state.lang === "en" ? "Deep Focus Synth Mix" : "Микс для работы · FLAC", q: "1080p", p: 68, done: false }
+        ];
+        renderQueue();
+      }
+
+      function renderQueue() {
+        var box = $("demoQueue");
+        box.innerHTML = state.queue.map(function (item) {
+          return '<div class="q-item">' +
+            '<div class="q-top"><span class="q-title">' + esc(item.title) + '</span>' +
+            '<span class="q-meta tabular">' + esc(item.q) + ' · ' + (item.done ? t("done") : (Math.round(item.p) + "%")) + '</span></div>' +
+            '<div class="q-bar"><div class="q-fill' + (item.done ? " done" : "") + '" style="width:' + Math.min(100, item.p) + '%"></div></div>' +
+          '</div>';
+        }).join("");
+      }
+
+      function enqueueDemo() {
+        var raw = $("demoInput").value.trim() || "https://youtube.com/watch?v=clip";
+        var id = Date.now();
+        var label = raw.replace(/^https?:\/\/(www\.)?/, "").slice(0, 32);
+        var entry = { id: id, title: label + (state.sb ? " · clean" : ""), q: state.quality, p: 8, done: false };
+        state.queue.unshift(entry);
+        if (state.queue.length > 3) state.queue.pop();
+        renderQueue();
+        showToast(t("demo_added") + " · " + state.quality);
+        var timer = setInterval(function () {
+          entry.p += 14 + Math.random() * 14;
+          if (entry.p >= 100) {
+            entry.p = 100;
+            entry.done = true;
+            clearInterval(timer);
+          }
+          renderQueue();
+        }, 210);
+      }
+
+      /* Smart Updater Simulation */
+      var SIM_ITEMS = [
+        { name: "PulseDrop.exe", act: "update" },
+        { name: "video_archive.mp4", act: "keep" },
+        { name: "PulseDrop.exe.old", act: "remove" },
+        { name: "notes.txt", act: "keep" }
+      ];
+
+      function renderSimRows(mode) {
+        var box = $("simRows");
+        box.innerHTML = SIM_ITEMS.map(function (it, idx) {
+          var cls = "sim-badge";
+          var label = t("sim_pending");
+          if (mode === "done" || (typeof mode === "number" && idx <= mode)) {
+            cls += " " + it.act;
+            label = t("sim_" + it.act);
+          }
+          return '<div class="sim-row' + (typeof mode === "number" && idx === mode ? " scanning" : "") + '">' +
+            '<span class="sim-file">' + esc(it.name) + '</span>' +
+            '<span class="' + cls + '">' + esc(label) + '</span>' +
+          '</div>';
+        }).join("");
+        if (mode === "done") $("simStatus").textContent = t("sim_done");
+        else if (typeof mode === "number") $("simStatus").textContent = t("sim_scanning");
+        else $("simStatus").textContent = t("sim_wait");
+      }
+
+      function runSim() {
+        clearInterval(state.simTimer);
+        state.simFinal = false;
+        var step = 0;
+        renderSimRows(0);
+        state.simTimer = setInterval(function () {
+          step++;
+          if (step >= SIM_ITEMS.length) {
+            clearInterval(state.simTimer);
+            state.simFinal = true;
+            renderSimRows("done");
+          } else {
+            renderSimRows(step);
+          }
+        }, 420);
+      }
+
+      /* Master-Detail Devlog */
+      function renderVlogList() {
+        var list = $("vlogList");
+        var count = state.vlog.length;
+        $("vlogCount").textContent = state.lang === "ru"
+          ? ruPlural(count, "версия", "версии", "версий")
+          : (count + (count === 1 ? " release" : " releases"));
+        list.innerHTML = state.vlog.map(function (r) {
+          var active = r.version === state.selectedVer;
+          return '<button type="button" class="vlog-ver" role="tab" aria-selected="' + active + '" data-ver="' + esc(r.version) + '">' +
+            '<span class="vlog-ver-left"><span class="vlog-dot" aria-hidden="true"></span><span class="tabular">v' + esc(r.version) + '</span></span>' +
+            '<span class="vlog-ver-date tabular">' + esc(r.date) + '</span>' +
+          '</button>';
+        }).join("");
+        list.querySelectorAll("button").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var v = btn.getAttribute("data-ver");
+            if (v !== state.selectedVer) selectVersion(v, true);
+          });
+        });
+      }
+
+      function renderVlogDetail(ver, animate) {
+        var idx = state.vlog.findIndex(function (r) { return r.version === ver; });
+        if (idx < 0) idx = 0;
+        var r = state.vlog[idx];
+        var box = $("vlogDetail");
+
+        function fill() {
+          var title = state.lang === "en" ? (r.title_en || r.title) : r.title;
+          var story = state.lang === "en" ? (r.story_en || r.story) : r.story;
+          var groups = { new: [], perf: [], fix: [] };
+          (r.highlights || []).forEach(function (h) {
+            var key = groups[h.type] ? h.type : "new";
+            groups[key].push(state.lang === "en" ? (h.text_en || h.text) : h.text);
+          });
+          var groupMeta = [
+            ["new", t("vlog_new")],
+            ["perf", t("vlog_perf")],
+            ["fix", t("vlog_fix")]
+          ];
+          var groupsHtml = groupMeta.map(function (gm) {
+            var items = groups[gm[0]];
+            if (!items.length) return "";
+            return '<div class="vd-group"><h4>' + esc(gm[1]) + '</h4><ul>' +
+              items.map(function (txt) { return '<li>' + esc(txt) + '</li>'; }).join("") +
+            '</ul></div>';
+          }).join("");
+
+          var hasNewer = idx > 0;
+          var hasOlder = idx < state.vlog.length - 1;
+          box.innerHTML =
+            '<div>' +
+              '<div class="vd-meta">' +
+                '<span class="vd-ver tabular">v' + esc(r.version) + '</span>' +
+                (r.latest ? '<span class="vd-latest">' + esc(t("vlog_latest")) + '</span>' : '') +
+                '<span class="tabular">' + esc(r.date) + '</span>' +
+              '</div>' +
+              '<h3 class="vd-title">' + esc(title) + '</h3>' +
+              '<p class="vd-story">' + esc(story) + '</p>' +
+              '<div class="vd-groups">' + groupsHtml + '</div>' +
+            '</div>' +
+            '<div class="vd-actions">' +
+              '<div class="vd-dl-wrap">' +
+                '<a class="vd-btn-calm" href="' + esc(r.downloadUrl) + '">' + esc(t("vlog_dl")) + ' v' + esc(r.version) + '</a>' +
+                '<a class="vd-gh-link" href="' + esc(r.releaseUrl) + '" target="_blank" rel="noopener">' + esc(t("vlog_gh")) + '</a>' +
+              '</div>' +
+              '<div class="vd-pager">' +
+                '<button type="button" class="vd-nav-btn" id="vdNewer"' + (hasNewer ? "" : " disabled") + '>' + esc(t("vlog_newer")) + '</button>' +
+                '<button type="button" class="vd-nav-btn" id="vdOlder"' + (hasOlder ? "" : " disabled") + '>' + esc(t("vlog_older")) + '</button>' +
+              '</div>' +
+            '</div>';
+
+          if (hasNewer) $("vdNewer").addEventListener("click", function () { selectVersion(state.vlog[idx - 1].version, true); });
+          if (hasOlder) $("vdOlder").addEventListener("click", function () { selectVersion(state.vlog[idx + 1].version, true); });
+        }
+
+        if (animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          box.classList.add("swapping");
+          setTimeout(function () {
+            fill();
+            box.classList.remove("swapping");
+          }, 120);
+        } else {
+          fill();
+        }
+      }
+
+      function selectVersion(ver, updateHash) {
+        state.selectedVer = ver;
+        renderVlogList();
+        renderVlogDetail(ver, true);
+        if (updateHash && history.replaceState) history.replaceState(null, "", "#v" + ver);
+      }
+
+      function applyHashVersion() {
+        var m = (location.hash || "").match(/^#v(\d+\.\d+\.\d+)$/);
+        if (m && state.vlog.some(function (r) { return r.version === m[1]; })) {
+          state.selectedVer = m[1];
+        } else if (state.vlog[0]) {
+          state.selectedVer = state.vlog[0].version;
+        }
+      }
+
+      /* Pointer spotlight on .btn & soft ±4° tilt on demo */
+      document.querySelectorAll(".btn").forEach(function (btn) {
+        btn.addEventListener("pointermove", function (e) {
+          var rect = btn.getBoundingClientRect();
+          btn.style.setProperty("--mx", (e.clientX - rect.left) + "px");
+          btn.style.setProperty("--my", (e.clientY - rect.top) + "px");
+        });
+      });
+
+      var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var demoWin = $("demoWin");
+      if (!reducedMotion && window.matchMedia("(pointer: fine)").matches) {
+        $("paneDemo").addEventListener("pointermove", function (e) {
+          var r = demoWin.getBoundingClientRect();
+          var rx = ((e.clientY - (r.top + r.height / 2)) / (r.height / 2)) * -3.5;
+          var ry = ((e.clientX - (r.left + r.width / 2)) / (r.width / 2)) * 3.5;
+          demoWin.style.transform = "rotateX(" + rx.toFixed(2) + "deg) rotateY(" + ry.toFixed(2) + "deg)";
+        });
+        $("paneDemo").addEventListener("pointerleave", function () { demoWin.style.transform = "rotateX(0deg) rotateY(0deg)"; });
+      }
+
+      /* Events */
+      $("langSeg").querySelectorAll("button").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          state.lang = btn.getAttribute("data-set-lang");
+          if (history.replaceState) {
+            var q = state.lang === "en" ? "?lang=en" : location.pathname;
+            history.replaceState(null, "", q + (location.hash || ""));
+          }
+          applyLang();
+        });
+      });
+
+      $("copyHashBtn").addEventListener("click", function () {
+        var h = state.manifest.installerSha256 || "";
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(h).then(function () { showToast(t("copied")); }).catch(function () { showToast(h.slice(0, 16) + "…"); });
+        } else {
+          showToast(h.slice(0, 16) + "…");
+        }
+      });
+
+      $("tabDemo").addEventListener("click", function () {
+        $("tabDemo").setAttribute("aria-selected", "true");
+        $("tabShot").setAttribute("aria-selected", "false");
+        $("paneDemo").hidden = false;
+        $("paneShot").hidden = true;
+      });
+      $("tabShot").addEventListener("click", function () {
+        $("tabShot").setAttribute("aria-selected", "true");
+        $("tabDemo").setAttribute("aria-selected", "false");
+        $("paneShot").hidden = false;
+        $("paneDemo").hidden = true;
+      });
+      $("shotBar").querySelectorAll("button").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          state.shot = btn.getAttribute("data-shot");
+          $("shotBar").querySelectorAll("button").forEach(function (b) { b.classList.toggle("active", b === btn); });
+          updateShotSrc();
+        });
+      });
+
+      $("qPills").querySelectorAll("button").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          state.quality = btn.getAttribute("data-q");
+          $("qPills").querySelectorAll("button").forEach(function (b) { b.classList.toggle("active", b === btn); });
+        });
+      });
+      $("sbToggle").addEventListener("click", function () {
+        state.sb = !state.sb;
+        $("sbToggle").classList.toggle("on", state.sb);
+        $("sbToggle").textContent = state.sb ? "SponsorBlock ✓" : "SponsorBlock";
+      });
+      $("demoGo").addEventListener("click", enqueueDemo);
+      $("demoInput").addEventListener("keydown", function (e) { if (e.key === "Enter") enqueueDemo(); });
+      $("demoReset").addEventListener("click", seedDemoQueue);
+      $("demoMin").addEventListener("click", function () { demoWin.style.transform = "scale(0.96)"; setTimeout(function () { demoWin.style.transform = ""; }, 180); });
+      $("demoMax").addEventListener("click", function () { demoWin.style.transform = "scale(1.015)"; setTimeout(function () { demoWin.style.transform = ""; }, 180); });
+      $("replaySimBtn").addEventListener("click", runSim);
+
+      document.addEventListener("visibilitychange", function () {
+        document.body.classList.toggle("paused", document.hidden);
+      });
+      window.addEventListener("hashchange", function () {
+        applyHashVersion();
+        renderVlogList();
+        renderVlogDetail(state.selectedVer, true);
+      });
+
+      /* Init & Live Fetch (gracefully keeps fallback under file://) */
+      seedDemoQueue();
+      applyHashVersion();
+      applyLang();
+      runSim();
+
+      if (location.protocol === "http:" || location.protocol === "https:") {
+        var bust = "?v=1.3.0&t=" + Date.now();
+        fetch("manifest.json" + bust, { cache: "no-store" })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (data) { if (data && data.version) { state.manifest = data; applyManifestUI(); } })
+          .catch(function () {});
+        fetch("changelog.json" + bust, { cache: "no-store" })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (data) {
+            if (Array.isArray(data) && data.length) {
+              state.vlog = data;
+              applyHashVersion();
+              renderVlogList();
+              renderVlogDetail(state.selectedVer, false);
+            }
+          })
+          .catch(function () {});
+      }
+    })();
   </script>
 </body>
 </html>

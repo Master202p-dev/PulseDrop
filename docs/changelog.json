@@ -1,31 +1,71 @@
 [
   {
-    "version": "1.2.0",
+    "version": "1.3.0",
     "date": "2026-12-27",
     "latest": true,
+    "title": "Пружинная физика 144+ FPS, стеклянные кнопки окна и чистый заголовок",
+    "title_en": "144+ FPS Spring Physics, Glass Circle Controls & Cleaner Header",
+    "tag": "release",
+    "categories": ["design", "perf"],
+    "releaseUrl": "https://github.com/Master202p-dev/PulseDrop/releases/tag/v1.3.0",
+    "downloadUrl": "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.3.0/PulseDropSetup.exe",
+    "story": "Переработали физику движения и взаимодействия во всём приложении и установщике: разблокировали высокую частоту кадров, перенесли переключатель языка в «Настройки», вывели стеклянные кнопки окна 28×28 px направо и обновили тактильный отклик каждой кнопки.",
+    "story_en": "Overhauled motion physics and controls across both the app and installer: unlocked high refresh rates, moved the language switcher into Settings, placed 28×28 px Glass Circle window controls on the right, and upgraded tactile button feedback.",
+    "highlights": [
+      {
+        "type": "new",
+        "text": "Стеклянные кнопки окна 28×28 px справа с векторными глифами, цветной подсветкой при наведении и неактивным режимом",
+        "text_en": "28×28 px Glass Circle window controls on the right with vector glyphs, colored hover glow, and inactive dimming"
+      },
+      {
+        "type": "new",
+        "text": "Переключатель «Русский | English» перенесён из заголовка в «Настройки» с мгновенным переводом открытого окна и автоопределением при первом запуске",
+        "text_en": "Moved Русский | English switch out of the header into Settings with instant live re-translation and first-run auto-detection"
+      },
+      {
+        "type": "new",
+        "text": "Обновлённый PulseDropSetup.exe со стеклянными карточками языка и синхронным переключателем RU | EN в шапке",
+        "text_en": "Redesigned PulseDropSetup.exe with large glass language cards synced 2-way with a compact RU | EN header switch"
+      },
+      {
+        "type": "perf",
+        "text": "Разблокирована частота ≥ 144 FPS и добавлено пружинное перетаскивание окна Spring Follow (0% CPU в покое)",
+        "text_en": "Unlocked ≥ 144 FPS rendering and added Spring Follow window drag physics (0% idle CPU)"
+      },
+      {
+        "type": "perf",
+        "text": "Пятифазная тактильная реакция кнопок с бликом за курсором и плавное открытие/сворачивание/закрытие окон",
+        "text_en": "Five-phase tactile button response with pointer spotlight glare and smooth window lifecycle transitions"
+      }
+    ]
+  },
+  {
+    "version": "1.2.0",
+    "date": "2026-12-27",
+    "latest": false,
     "title": "Обновлённое окно настроек, чистые края и плавные анимации",
     "title_en": "Refined Settings UI, Clean Window Edges & Smooth Animations",
     "tag": "design",
     "categories": ["design", "fix", "perf"],
     "releaseUrl": "https://github.com/Master202p-dev/PulseDrop/releases/tag/v1.2.0",
     "downloadUrl": "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.2.0/PulseDropSetup.exe",
-    "story": "Полностью обновили окно настроек и диалоговые окна: вместо стандартных белых списков и чекбоксов теперь тёмное стекло, плавные переключатели, мягкий световой блик сверху и тактильные кнопки. Также убрали двойную серую рамку вокруг окна и улучшили кнопки управления окном.",
-    "story_en": "Redesigned Settings and all modal dialogs: replaced standard white controls with dark glass dropdowns, smooth toggle switches, subtle top glass highlights, and responsive buttons. Also removed the double gray window border and refined window control buttons.",
+    "story": "Полностью обновили окно настроек и диалоговые окна: вместо стандартных белых списков и чекбоксов теперь тёмное стекло, плавные переключатели, мягкий световой блик сверху и тактильные кнопки. Также убрали двойную серую рамку вокруг окна.",
+    "story_en": "Redesigned Settings and all modal dialogs: replaced standard white controls with dark glass dropdowns, smooth toggle switches, subtle top glass highlights, and responsive buttons. Also removed the double gray window border.",
     "highlights": [
       {
         "type": "new",
-        "text": "Тёмно-стеклянные выпадающие списки, плавные переключатели и скруглённые поля ввода",
-        "text_en": "Dark glass dropdown menus, smooth toggle switches & rounded input fields"
+        "text": "Тёмно-стеклянные выпадающие списки, плавные переключатели со скользящим бегунком и скруглённые поля ввода",
+        "text_en": "Dark glass dropdown menus, smooth sliding toggle switches, and rounded input fields"
       },
       {
         "type": "fix",
-        "text": "Убрана двойная светло-серая рамка вокруг окна; улучшены векторные кнопки управления окном с подсказками при наведении",
-        "text_en": "Removed double gray window border; refined vector window control buttons with hover glyphs & inactive dimming"
+        "text": "Убрана двойная светло-серая рамка вокруг окна и улучшены векторные кнопки управления с подсказками при наведении",
+        "text_en": "Removed double gray window border and refined vector window control buttons with hover glyphs"
       },
       {
         "type": "perf",
         "text": "Плавные прерываемые анимации кнопок и окон, табличные цифры в счётчиках, потряхивание при ошибке ссылки и поддержка системного отключения анимаций",
-        "text_en": "Smooth interruptible button & window animations, tabular numerals for live counters, invalid-URL shake & Reduced Motion support"
+        "text_en": "Smooth interruptible button & window animations, tabular numerals for live counters, invalid-URL shake, and Reduced Motion support"
       }
     ]
   },
@@ -33,29 +73,29 @@
     "version": "1.1.1",
     "date": "2026-12-26",
     "latest": false,
-    "title": "Фикс блокировки файлов, чистые края окна и 60/120 FPS анимации",
-    "title_en": "File-Lock Fix, Clean Window Edges & 60/120 FPS GPU Animations",
+    "title": "Исправление блокировки файлов, нативный WindowChrome и быстрый старт",
+    "title_en": "File-Lock Fix, Native WindowChrome & Instant Startup",
     "tag": "fix",
     "categories": ["fix", "perf", "design"],
     "releaseUrl": "https://github.com/Master202p-dev/PulseDrop/releases/tag/v1.1.1",
     "downloadUrl": "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.1.1/PulseDropSetup.exe",
-    "story": "Исправили ошибку блокировки временного файла при скачивании FFmpeg/Deno/yt-dlp, полностью перевели окно на аппаратный GPU WindowChrome со скруглением DWM и убрали программный блюр — теперь окно открывается мгновенно, без видимых краёв, а анимации работают плавно на 60/120 FPS.",
-    "story_en": "Fixed the temp-file lock error while downloading FFmpeg/Deno/yt-dlp, switched to hardware-accelerated WindowChrome with native DWM rounded corners, and eliminated software blur so the window opens instantly with clean edges and silky-smooth 60/120 FPS animations.",
+    "story": "Исправили ошибку блокировки временного файла при скачивании FFmpeg/Deno/yt-dlp, полностью перевели окно на аппаратный GPU WindowChrome со скруглением DWM и убрали программное размытие корневого окна.",
+    "story_en": "Fixed the temp-file lock error while downloading FFmpeg/Deno/yt-dlp, switched to hardware-accelerated WindowChrome with native DWM rounded corners, and eliminated root software blur so the window opens instantly.",
     "highlights": [
       {
         "type": "fix",
-        "text": "Исправлена ошибка «Процесс не может получить доступ к файлу» (уникальные .part файлы, блокировка повторных запусков и автоповторы при проверке антивирусом)",
-        "text_en": "Fixed file-lock error when installing components (unique .part files, single-flight guard & antivirus-safe retries)"
+        "text": "Устранена ошибка доступа к .part файлу: уникальные временные имена, блокировка повторных запусков и автоповторы при проверке антивирусом",
+        "text_en": "Fixed .part file-lock error with unique temp filenames, single-flight guard, and antivirus-safe retries"
       },
       {
         "type": "fix",
-        "text": "Убраны обрезанные края/тень окна и треугольник ресайза — нативный GPU WindowChrome + DWM скругление Windows 11",
-        "text_en": "Removed clipped window shadow edges & resize grip via native GPU WindowChrome + Windows 11 DWM rounded corners"
+        "text": "Убраны обрезанные края/тень окна и треугольник ресайза через нативный GPU WindowChrome и скругление DWM Windows 11",
+        "text_en": "Removed clipped window shadow edges and resize grip via native GPU WindowChrome and Windows 11 DWM rounded corners"
       },
       {
         "type": "perf",
-        "text": "Убрано программное размытие корневого окна: мгновенный старт без задержки и плавные 60/120 FPS анимации как в macOS",
-        "text_en": "Removed root software blur & AllowsTransparency lag: instant launch and buttery-smooth 60/120 FPS animations"
+        "text": "Убрано программное размытие корневого окна: мгновенный старт без задержки и плавная аппаратная отрисовка",
+        "text_en": "Removed root software blur lag: instant launch and consistent hardware-accelerated rendering"
       }
     ]
   },
@@ -63,14 +103,14 @@
     "version": "1.1.0",
     "date": "2026-12-26",
     "latest": false,
-    "title": "Поиск всех компонентов, опции установщика и анимации macOS",
-    "title_en": "Full Dependency Scanner, Installer Options & macOS Animations",
+    "title": "Поиск всех компонентов и расширенные опции установщика",
+    "title_en": "Full Dependency Scanner & Enhanced Installer Options",
     "tag": "release",
     "categories": ["design", "perf"],
     "releaseUrl": "https://github.com/Master202p-dev/PulseDrop/releases/tag/v1.1.0",
     "downloadUrl": "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.1.0/PulseDropSetup.exe",
-    "story": "Теперь PulseDrop автоматически проверяет все 4 ключевых компонента (включая YouTube JS Runtime — Deno/Node.js/Bun), устанавливает недостающее в 1 клик, спрашивает папку установки/ярлыки/автозапуск в Setup и получил плавные пружинные анимации как в macOS.",
-    "story_en": "PulseDrop now auto-discovers all 4 required dependencies (including YouTube JS Runtime — Deno/Node.js/Bun), installs anything missing in 1 click, asks where to install & create shortcuts/launch in Setup, and adds smooth macOS-style spring animations.",
+    "story": "Теперь PulseDrop автоматически проверяет все 4 ключевых компонента (включая YouTube JS Runtime — Deno/Node.js/Bun), устанавливает недостающее в 1 клик, спрашивает папку установки, ярлыки и автозапуск в Setup.",
+    "story_en": "PulseDrop now auto-discovers all 4 required dependencies (including YouTube JS Runtime — Deno/Node.js/Bun), installs anything missing in 1 click, and prompts for folder, shortcuts, and launch in Setup.",
     "highlights": [
       {
         "type": "new",
@@ -79,18 +119,13 @@
       },
       {
         "type": "new",
-        "text": "В PulseDropSetup.exe добавлены выбор папки установки (IFileOpenDialog), iOS-переключатели «Ярлык на рабочем столе», «Ярлык в меню Пуск» и «Запустить после установки»",
+        "text": "В PulseDropSetup.exe добавлены выбор папки установки (IFileOpenDialog), плавные переключатели «Ярлык на рабочем столе», «Ярлык в меню Пуск» и «Запустить после установки»",
         "text_en": "PulseDropSetup.exe now includes install folder picker (IFileOpenDialog) plus toggles for Desktop shortcut, Start Menu shortcut & Launch after install"
       },
       {
-        "type": "new",
-        "text": "Пружинные анимации в стиле macOS: открытие окна и модалок, dock-увеличение вкладок при наведении и скользящая рамка подсветки шагов",
-        "text_en": "macOS-style spring animations: window & sheet entrance, dock-like hover magnification on tabs & smoothly gliding spotlight ring"
-      },
-      {
         "type": "perf",
-        "text": "Автопередача --js-runtimes в yt-dlp для стабильного скачивания видео с YouTube",
-        "text_en": "Automatically passes --js-runtimes to yt-dlp for reliable YouTube downloads"
+        "text": "Автопередача --js-runtimes в yt-dlp и плавная скользящая рамка подсветки шагов в инструкции",
+        "text_en": "Automatically passes --js-runtimes to yt-dlp and adds a smoothly gliding spotlight ring in the guide"
       }
     ]
   },
@@ -104,8 +139,8 @@
     "categories": ["design", "perf", "fix"],
     "releaseUrl": "https://github.com/Master202p-dev/PulseDrop/releases/tag/v1.0.0",
     "downloadUrl": "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.0.0/PulseDropSetup.exe",
-    "story": "Создали лёгкое нативное приложение на C# / WPF весом ~430 КБ с эстетикой Apple, плавными анимациями, интерактивной вылазящей плашкой-инструкцией и умным установщиком с проверкой SHA-256.",
-    "story_en": "Built a lightweight native C# / WPF desktop downloader (~430 KB) blending dark glass aesthetics, smooth animations, a clickable interactive guide banner, and a smart SHA-256 verified installer.",
+    "story": "Создали лёгкое нативное приложение на C# / WPF с тёмным стеклом, плавными анимациями, интерактивной вылазящей плашкой-инструкцией и умным установщиком с проверкой SHA-256.",
+    "story_en": "Built a lightweight native C# / WPF desktop downloader with dark glass UI, smooth animations, a clickable interactive guide banner, and a smart SHA-256 verified installer.",
     "highlights": [
       {
         "type": "new",

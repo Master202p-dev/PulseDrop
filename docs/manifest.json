@@ -1,28 +1,28 @@
 {
     "app":  "PulseDrop",
-    "version":  "1.2.0",
+    "version":  "1.3.0",
     "released":  "2026-12-27",
     "siteUrl":  "https://Master202p-dev.github.io/PulseDrop/",
     "repoUrl":  "https://github.com/Master202p-dev/PulseDrop",
-    "installerUrl":  "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.2.0/PulseDropSetup.exe",
-    "installerSize":  647168,
-    "installerSha256":  "f4c392ee2ad170bcaef34a1a241e6260c3d56b302220b3f12cbdddef199edb6c",
+    "installerUrl":  "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.3.0/PulseDropSetup.exe",
+    "installerSize":  710656,
+    "installerSha256":  "618739145675bd27640a432e9726eb43846e552efa1eb0219a15f6f27418d505",
     "notes":  [
-                  "Полное обновление настроек и модальных окон: кастомные стеклянные ComboBox, плавные переключатели и скруглённые поля ввода",
-                  "Убрана двойная серая рамка DWM вокруг окна; обновлены векторные кнопки-«светофор» macOS (глифы наведения группой и серый неактивный режим)",
-                  "Пружинные 60/120 FPS анимации с прерываемостью, табличные цифры и потряхивание поля при ошибке ввода"
+                  "Стеклянные кнопки окна 28×28 px справа, переключатель языка перенесён в «Настройки» и определяется автоматически при первом запуске",
+                  "Разблокирована частота ≥ 144 FPS и добавлена пружинная физика перетаскивания окна Spring Follow (0% CPU в покое)",
+                  "Полная тактильная реакция кнопок с бликом за курсором и обновлённый установщик PulseDropSetup.exe"
               ],
     "notes_en":  [
-                     "Complete Settings \u0026 modal redesign: custom dark-glass ComboBoxes, smooth toggle switches \u0026 rounded glass inputs",
-                     "Removed bright double DWM border around window; upgraded vector macOS traffic-light dots (group hover glyphs \u0026 inactive gray state)",
-                     "Interruptible 60/120 FPS spring animations, tabular numerals \u0026 horizontal error shake"
+                     "28×28 px Glass Circle window controls on the right; language switcher moved into Settings with first-run auto-detection",
+                     "Unlocked ≥ 144 FPS animation rate and added Spring Follow window drag physics (0% idle CPU)",
+                     "Full tactile button response with pointer spotlight glare and redesigned PulseDropSetup.exe"
                  ],
     "files":  [
                   {
                       "name":  "PulseDrop.exe",
-                      "sha256":  "c474cbff87afe7d558b0d2e264690033e177ab2e05a8231c8344830d9dfccd24",
-                      "size":  463872,
-                      "url":  "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.2.0/PulseDrop.exe",
+                      "sha256":  "e89ce756dccd79a187832ff719942384fb945e820e490748d4495c365df3d5c6",
+                      "size":  486912,
+                      "url":  "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.3.0/PulseDrop.exe",
                       "required":  true
                   }
               ],
