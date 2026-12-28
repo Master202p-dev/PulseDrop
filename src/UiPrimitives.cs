@@ -246,40 +246,42 @@ namespace PulseDrop
             string glowHex = ToHex(Color.FromArgb(140, hoverBg.R, hoverBg.G, hoverBg.B));
             string glowZeroHex = ToHex(Color.FromArgb(0, hoverBg.R, hoverBg.G, hoverBg.B));
             string dHover = XamlDur(160);
+            string dExit = XamlDur(220);
             string dPress = XamlDur(75);
             string dRelease = XamlDur(280);
             string springXml = SpringEaseXml(0.45);
-            string cubicColorXml = ReduceMotion ? "" : "<ColorAnimation.EasingFunction><CubicEase EasingMode='EaseOut'/></ColorAnimation.EasingFunction>";
+            string cubicXml = CubicEaseOutXml();
 
             string xaml =
                 "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' " +
                 "xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='Button'>" +
-                "  <Grid RenderTransformOrigin='0.5,0.5' Background='Transparent'>" +
+                "  <Grid RenderTransformOrigin='0.5,0.5' Background='Transparent' SnapsToDevicePixels='True'>" +
                 "    <Grid.RenderTransform><ScaleTransform x:Name='sc' ScaleX='1' ScaleY='1'/></Grid.RenderTransform>" +
                 "    <Border x:Name='halo' Margin='-4' CornerRadius='18' Opacity='0' IsHitTestVisible='False'>" +
                 "      <Border.Background><RadialGradientBrush><GradientStop Color='" + glowHex + "' Offset='0'/><GradientStop Color='" + glowZeroHex + "' Offset='1'/></RadialGradientBrush></Border.Background>" +
                 "    </Border>" +
-                "    <Border x:Name='bg' CornerRadius='14' Background='{TemplateBinding Background}' " +
-                "            BorderThickness='1' BorderBrush='{TemplateBinding BorderBrush}'>" +
-                "      <Canvas Width='12' Height='12' HorizontalAlignment='Center' VerticalAlignment='Center'>" +
-                "        <Path x:Name='glyph' Data='" + data + "' Stroke='{TemplateBinding Foreground}' " +
-                "              StrokeThickness='1.5' StrokeStartLineCap='Round' StrokeEndLineCap='Round' StrokeLineJoin='Round'/>" +
-                "      </Canvas>" +
-                "    </Border>" +
+                "    <Border CornerRadius='14' Background='{TemplateBinding Background}' BorderThickness='1' BorderBrush='{TemplateBinding BorderBrush}'/>" +
+                "    <Border x:Name='hoverBg' CornerRadius='14' Background='" + ToHex(hoverBg) + "' BorderThickness='1' BorderBrush='" + ToHex(hoverBorder) + "' Opacity='0' IsHitTestVisible='False'/>" +
+                "    <Canvas Width='12' Height='12' HorizontalAlignment='Center' VerticalAlignment='Center' IsHitTestVisible='False'>" +
+                "      <Path x:Name='glyphRest' Data='" + data + "' Stroke='{TemplateBinding Foreground}' " +
+                "            StrokeThickness='1.5' StrokeStartLineCap='Round' StrokeEndLineCap='Round' StrokeLineJoin='Round'/>" +
+                "      <Path x:Name='glyphHover' Data='" + data + "' Stroke='" + ToHex(hoverFg) + "' Opacity='0' " +
+                "            StrokeThickness='1.5' StrokeStartLineCap='Round' StrokeEndLineCap='Round' StrokeLineJoin='Round'/>" +
+                "    </Canvas>" +
                 "  </Grid>" +
                 "  <ControlTemplate.Triggers>" +
                 "    <Trigger Property='IsMouseOver' Value='True'>" +
                 "      <Trigger.EnterActions><BeginStoryboard><Storyboard>" +
-                "        <DoubleAnimation Storyboard.TargetName='halo' Storyboard.TargetProperty='Opacity' To='1' Duration='" + dHover + "'>" + CubicEaseOutXml() + "</DoubleAnimation>" +
-                "        <ColorAnimation Storyboard.TargetName='bg' Storyboard.TargetProperty='(Border.Background).(SolidColorBrush.Color)' To='" + ToHex(hoverBg) + "' Duration='" + dHover + "'>" + cubicColorXml + "</ColorAnimation>" +
-                "        <ColorAnimation Storyboard.TargetName='bg' Storyboard.TargetProperty='(Border.BorderBrush).(SolidColorBrush.Color)' To='" + ToHex(hoverBorder) + "' Duration='" + dHover + "'>" + cubicColorXml + "</ColorAnimation>" +
-                "        <ColorAnimation Storyboard.TargetName='glyph' Storyboard.TargetProperty='(Shape.Stroke).(SolidColorBrush.Color)' To='" + ToHex(hoverFg) + "' Duration='" + dHover + "'>" + cubicColorXml + "</ColorAnimation>" +
+                "        <DoubleAnimation Storyboard.TargetName='halo' Storyboard.TargetProperty='Opacity' To='1' Duration='" + dHover + "'>" + cubicXml + "</DoubleAnimation>" +
+                "        <DoubleAnimation Storyboard.TargetName='hoverBg' Storyboard.TargetProperty='Opacity' To='1' Duration='" + dHover + "'>" + cubicXml + "</DoubleAnimation>" +
+                "        <DoubleAnimation Storyboard.TargetName='glyphHover' Storyboard.TargetProperty='Opacity' To='1' Duration='" + dHover + "'>" + cubicXml + "</DoubleAnimation>" +
+                "        <DoubleAnimation Storyboard.TargetName='glyphRest' Storyboard.TargetProperty='Opacity' To='0' Duration='" + dHover + "'>" + cubicXml + "</DoubleAnimation>" +
                 "      </Storyboard></BeginStoryboard></Trigger.EnterActions>" +
                 "      <Trigger.ExitActions><BeginStoryboard><Storyboard>" +
-                "        <DoubleAnimation Storyboard.TargetName='halo' Storyboard.TargetProperty='Opacity' To='0' Duration='" + dHover + "'>" + CubicEaseOutXml() + "</DoubleAnimation>" +
-                "        <ColorAnimation Storyboard.TargetName='bg' Storyboard.TargetProperty='(Border.Background).(SolidColorBrush.Color)' Duration='" + dHover + "'>" + cubicColorXml + "</ColorAnimation>" +
-                "        <ColorAnimation Storyboard.TargetName='bg' Storyboard.TargetProperty='(Border.BorderBrush).(SolidColorBrush.Color)' Duration='" + dHover + "'>" + cubicColorXml + "</ColorAnimation>" +
-                "        <ColorAnimation Storyboard.TargetName='glyph' Storyboard.TargetProperty='(Shape.Stroke).(SolidColorBrush.Color)' Duration='" + dHover + "'>" + cubicColorXml + "</ColorAnimation>" +
+                "        <DoubleAnimation Storyboard.TargetName='halo' Storyboard.TargetProperty='Opacity' To='0' Duration='" + dExit + "'>" + cubicXml + "</DoubleAnimation>" +
+                "        <DoubleAnimation Storyboard.TargetName='hoverBg' Storyboard.TargetProperty='Opacity' To='0' Duration='" + dExit + "'>" + cubicXml + "</DoubleAnimation>" +
+                "        <DoubleAnimation Storyboard.TargetName='glyphHover' Storyboard.TargetProperty='Opacity' To='0' Duration='" + dExit + "'>" + cubicXml + "</DoubleAnimation>" +
+                "        <DoubleAnimation Storyboard.TargetName='glyphRest' Storyboard.TargetProperty='Opacity' To='1' Duration='" + dExit + "'>" + cubicXml + "</DoubleAnimation>" +
                 "      </Storyboard></BeginStoryboard></Trigger.ExitActions>" +
                 "    </Trigger>" +
                 "    <Trigger Property='IsPressed' Value='True'>" +

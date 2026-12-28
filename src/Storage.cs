@@ -78,12 +78,16 @@ namespace PulseDrop
                                 s.Quality = "1080p";
                             if (string.IsNullOrEmpty(s.Container))
                                 s.Container = "mp4";
+                            if (string.IsNullOrEmpty(s.AudioLang))
+                                s.AudioLang = "auto";
                             if (string.IsNullOrEmpty(s.FilenameTemplate))
                                 s.FilenameTemplate = "%(title).150s [%(id)s].%(ext)s";
                             if (string.IsNullOrEmpty(s.Lang))
                                 s.Lang = "ru";
                             if (string.IsNullOrEmpty(s.Theme))
                                 s.Theme = "dark";
+                            if (s.InstallId == null)
+                                s.InstallId = "";
                             return s;
                         }
                     }

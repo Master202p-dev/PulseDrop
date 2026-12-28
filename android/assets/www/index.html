@@ -1,0 +1,1114 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+  <title>PulseDrop</title>
+  <style>
+    :root {
+      --bg: #0A0B0E;
+      --surface: #121317;
+      --surface-2: #1A1B23;
+      --line: rgba(255,255,255,0.09);
+      --line-strong: rgba(255,255,255,0.16);
+      --rim-top: rgba(255,255,255,0.22);
+      --text: #F2F3F7;
+      --muted: #A1A5B5;
+      --dim: #8A8F9F;
+      --accent: #FF3B73;
+      --accent-2: #D91856;
+      --accent-soft: rgba(255,59,115,0.14);
+      --accent-border: rgba(255,59,115,0.38);
+      --ok: #30D158;
+      --warn: #FEBC2E;
+      --err: #FF5F57;
+      --safe-t: env(safe-area-inset-top, 0px);
+      --safe-b: env(safe-area-inset-bottom, 0px);
+      --font: "Segoe UI", Roboto, system-ui, sans-serif;
+      --mono: "Cascadia Code", Consolas, ui-monospace, monospace;
+    }
+    body.light {
+      --bg: #F3F4F8;
+      --surface: #FFFFFF;
+      --surface-2: #EBEEF5;
+      --line: rgba(0,0,0,0.09);
+      --line-strong: rgba(0,0,0,0.15);
+      --rim-top: rgba(255,255,255,0.9);
+      --text: #16181F;
+      --muted: #505466;
+      --dim: #666B7E;
+    }
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.45;
+      overflow-x: hidden;
+      overscroll-behavior-y: contain;
+    }
+    button, input, select { font-family: inherit; color: inherit; touch-action: manipulation; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      padding-top: var(--safe-t);
+      padding-bottom: calc(68px + var(--safe-b));
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      height: 54px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(10,11,14,0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+    body.light .topbar { background: rgba(243,244,248,0.9); }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
+    .brand img { width: 28px; height: 28px; border-radius: 8px; }
+    .ver-badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+    }
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      cursor: pointer;
+      transition: transform 120ms ease, background 150ms ease;
+    }
+    .icon-btn:active { transform: scale(0.92); }
+
+    .view { padding: 16px; flex: 1; }
+    .view[hidden] { display: none !important; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-top-color: var(--rim-top);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .section-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--dim);
+      margin: 0 0 10px;
+    }
+
+    .url-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .url-input {
+      flex: 1;
+      min-width: 0;
+      height: 46px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface-2);
+      font-size: 14px;
+      outline: none;
+    }
+    .url-input:focus { border-color: var(--accent); }
+
+    .btn {
+      height: 44px;
+      padding: 0 16px;
+      border-radius: 12px;
+      border: 1px solid var(--line-strong);
+      border-top-color: var(--rim-top);
+      background: var(--surface-2);
+      font-size: 13.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 110ms ease, filter 150ms ease;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn-primary {
+      background: linear-gradient(180deg, #FF4D80 0%, var(--accent-2) 100%);
+      border-color: rgba(255,130,168,0.45);
+      color: #fff;
+    }
+    .btn-go { width: 48px; height: 46px; padding: 0; font-size: 20px; }
+    .btn-sm { height: 36px; padding: 0 12px; border-radius: 10px; font-size: 12.5px; }
+    .btn-danger { color: var(--err); border-color: rgba(255,95,87,0.35); background: rgba(255,95,87,0.1); }
+    @media (hover: hover) {
+      .btn-primary:hover { filter: brightness(1.06); }
+    }
+
+    .chip-row { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; }
+    .chip {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip.active {
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .chip.ok.active {
+      border-color: rgba(48,209,88,0.42);
+      background: rgba(48,209,88,0.14);
+      color: var(--ok);
+    }
+
+    .sel-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .field-lbl { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 5px; }
+    select.sel {
+      width: 100%;
+      height: 42px;
+      padding: 0 12px;
+      border-radius: 11px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface-2);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .hint-box {
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      font-size: 12.5px;
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+
+    .queue-item {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 13px;
+      margin-bottom: 10px;
+    }
+    .qi-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 6px; }
+    .qi-title { font-weight: 600; font-size: 14px; word-break: break-word; }
+    .qi-meta { font-size: 12px; color: var(--dim); margin-bottom: 10px; word-break: break-all; }
+    .qi-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+    .qi-del {
+      width: 32px; height: 32px; flex: 0 0 32px; border-radius: 9px;
+      border: 1px solid var(--line); background: var(--surface-2); color: var(--muted);
+      font-size: 15px; display: grid; place-items: center; cursor: pointer;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 36px 18px;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+
+    .step-item {
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      margin-bottom: 9px;
+    }
+    .step-num {
+      display: inline-grid; place-items: center;
+      width: 22px; height: 22px; border-radius: 7px;
+      background: var(--accent-soft); color: var(--accent);
+      font-size: 12px; font-weight: 700; margin-right: 8px;
+    }
+    .step-title { font-weight: 600; font-size: 14px; margin-bottom: 4px; display: flex; align-items: center; }
+    .step-desc { font-size: 12.8px; color: var(--muted); }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .setting-row:last-child { border-bottom: 0; padding-bottom: 2px; }
+    .setting-row:first-child { padding-top: 2px; }
+    .sr-title { font-size: 14px; font-weight: 500; }
+    .sr-sub { font-size: 12px; color: var(--dim); }
+
+    .toggle {
+      width: 48px; height: 28px; flex: 0 0 48px;
+      border-radius: 999px; border: 0; padding: 3px;
+      background: rgba(255,255,255,0.2);
+      cursor: pointer; position: relative;
+      transition: background 180ms ease;
+    }
+    body.light .toggle { background: rgba(0,0,0,0.2); }
+    .toggle.on { background: var(--ok); }
+    .toggle::after {
+      content: ""; display: block; width: 22px; height: 22px; border-radius: 50%;
+      background: #fff; transform: translateX(0); transition: transform 200ms cubic-bezier(0.22,1.35,0.36,1);
+    }
+    .toggle.on::after { transform: translateX(20px); }
+
+    .seg {
+      display: inline-grid; grid-template-columns: 1fr 1fr; padding: 2px;
+      border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line);
+    }
+    .seg button {
+      border: 0; background: transparent; height: 32px; padding: 0 12px;
+      border-radius: 8px; font-size: 12.5px; font-weight: 600; color: var(--muted); cursor: pointer;
+    }
+    .seg button.active { background: var(--accent); color: #fff; }
+
+    .code-box {
+      width: 100%;
+      min-height: 160px;
+      max-height: 280px;
+      overflow: auto;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      left: 0; right: 0; bottom: 0; z-index: 25;
+      height: calc(64px + var(--safe-b));
+      padding-bottom: var(--safe-b);
+      background: rgba(18,19,23,0.94);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
+    body.light .bottom-nav { background: rgba(255,255,255,0.95); }
+    .nav-btn {
+      border: 0; background: transparent; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      font-size: 11.5px; font-weight: 600; cursor: pointer;
+    }
+    .nav-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+    .nav-btn.active { color: var(--accent); }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 50;
+      background: rgba(0,0,0,0.68);
+      display: flex; align-items: center; justify-content: center;
+      padding: 18px;
+    }
+    .modal-backdrop[hidden] { display: none !important; }
+    .modal-card {
+      width: 100%; max-width: 420px; max-height: 85vh; overflow: auto;
+      background: var(--surface); border: 1px solid var(--line-strong); border-top-color: var(--rim-top);
+      border-radius: 18px; padding: 18px;
+    }
+    .modal-title { font-size: 17px; font-weight: 700; margin: 0 0 8px; }
+    .modal-desc { font-size: 13.5px; color: var(--muted); margin: 0 0 14px; }
+    .modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+    .toast {
+      position: fixed; left: 50%; bottom: calc(78px + var(--safe-b)); z-index: 80;
+      transform: translateX(-50%) translateY(16px);
+      background: #1E2028; color: #fff; border: 1px solid var(--line-strong);
+      padding: 9px 16px; border-radius: 999px; font-size: 13px;
+      opacity: 0; pointer-events: none; transition: opacity 160ms, transform 180ms;
+      max-width: calc(100% - 32px); text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <img src="icon.png" alt="PulseDrop">
+        <span>PulseDrop</span>
+        <span class="ver-badge tabular" id="hdrVer">v1.4</span>
+      </div>
+      <button type="button" class="icon-btn" id="btnPasteTop" title="Paste URL">📋</button>
+    </header>
+
+    <!-- View: Home / Queue -->
+    <main class="view" id="viewHome">
+      <div class="card">
+        <div class="url-row">
+          <input class="url-input" id="urlInput" type="text" placeholder="Вставьте ссылку на видео..." autocomplete="off" autocapitalize="none" spellcheck="false">
+          <button type="button" class="btn btn-primary btn-go" id="btnAdd" aria-label="Add">↓</button>
+        </div>
+
+        <div class="chip-row" id="qualityChips">
+          <button type="button" class="chip" data-q="4K">4K</button>
+          <button type="button" class="chip active" data-q="1080p">1080p</button>
+          <button type="button" class="chip" data-q="720p">720p</button>
+          <button type="button" class="chip" data-q="mp3">MP3</button>
+          <button type="button" class="chip" data-q="flac">FLAC</button>
+        </div>
+
+        <div class="chip-row">
+          <button type="button" class="chip ok" id="chipSb">SponsorBlock</button>
+          <button type="button" class="chip ok" id="chipCc">CC</button>
+        </div>
+
+        <div class="sel-row">
+          <div>
+            <label class="field-lbl" for="audioLangSel" id="lblAudioLang">Озвучка YouTube</label>
+            <select class="sel" id="audioLangSel">
+              <option value="auto">Авто (RU)</option>
+              <option value="ru">Русский (ru)</option>
+              <option value="original">Оригинал видео</option>
+              <option value="en">Английский (en)</option>
+              <option value="default">По умолчанию yt-dlp</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-lbl" for="containerSel" id="lblContainer">Контейнер</label>
+            <select class="sel" id="containerSel">
+              <option value="mp4">MP4</option>
+              <option value="mkv">MKV</option>
+              <option value="webm">WebM</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="hint-box" id="companionHint"></div>
+      <div id="queueList"></div>
+    </main>
+
+    <!-- View: Guide -->
+    <section class="view" id="viewGuide" hidden>
+      <div class="card">
+        <div class="section-label" id="guideKicker">ИНСТРУКЦИЯ</div>
+        <div id="guideSteps"></div>
+      </div>
+    </section>
+
+    <!-- View: Settings -->
+    <section class="view" id="viewSettings" hidden>
+      <div class="card">
+        <div class="section-label" id="setGeneralLbl">ОСНОВНЫЕ</div>
+        <div class="setting-row">
+          <div>
+            <div class="sr-title" id="setLangTitle">Язык интерфейса</div>
+            <div class="sr-sub" id="setLangSub">Мгновенно меняет язык</div>
+          </div>
+          <div class="seg">
+            <button type="button" id="btnLangRu" class="active">RU</button>
+            <button type="button" id="btnLangEn">EN</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="sr-title" id="setThemeTitle">Светлая тема</div>
+            <div class="sr-sub" id="setThemeSub">Тёмная по умолчанию</div>
+          </div>
+          <button type="button" class="toggle" id="tglTheme" aria-label="Theme"></button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="sr-title" id="setUpdTitle">Обновления</div>
+            <div class="sr-sub tabular" id="setUpdSub">PulseDrop v1.4</div>
+          </div>
+          <button type="button" class="btn btn-sm" id="btnCheckUpdate">Проверить</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-label" id="setDiagLbl">ДИАГНОСТИКА (OPT-IN)</div>
+        <div class="setting-row">
+          <div>
+            <div class="sr-title" id="setTelTitle">Анонимная статистика</div>
+            <div class="sr-sub" id="setTelSub">Без файлов, ссылок и личных данных</div>
+          </div>
+          <button type="button" class="toggle" id="tglTel" aria-label="Telemetry"></button>
+        </div>
+        <div class="chip-row" style="margin-top:12px;margin-bottom:0;">
+          <button type="button" class="btn btn-sm" id="btnShowSample">JSON</button>
+          <button type="button" class="btn btn-sm" id="btnShowLog">Лог</button>
+          <button type="button" class="btn btn-sm" id="btnSendLogs">/sendlogs</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <nav class="bottom-nav" aria-label="Navigation">
+    <button type="button" class="nav-btn active" data-nav="home" id="navHome">
+      <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+      <span id="navHomeLbl">Загрузки</span>
+    </button>
+    <button type="button" class="nav-btn" data-nav="guide" id="navGuide">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.5-2.5 2-2.5 3.5"/><circle cx="12" cy="17" r="0.6"/></svg>
+      <span id="navGuideLbl">Инструкция</span>
+    </button>
+    <button type="button" class="nav-btn" data-nav="settings" id="navSettings">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .67.39 1.28 1 1.58.29.14.61.21.93.21H21a2 2 0 0 1 0 4h-.09c-.67 0-1.28.39-1.58 1z"/></svg>
+      <span id="navSettingsLbl">Настройки</span>
+    </button>
+  </nav>
+
+  <!-- Custom HTML modals (ZERO confirm / prompt / alert!) -->
+  <div class="modal-backdrop" id="consentModal" hidden>
+    <div class="modal-card">
+      <h2 class="modal-title" id="conTitle">Анонимная диагностика (Opt-In)</h2>
+      <p class="modal-desc" id="conDesc">Помогает быстрее чинить баги. Без файлов, ссылок, путей и личных данных. Можно отключить в любой момент.</p>
+      <div class="setting-row" style="border:0;padding:4px 0 0;">
+        <span class="sr-title" id="conToggleLbl">Разрешить диагностику</span>
+        <button type="button" class="toggle" id="conToggle" aria-label="Opt-in"></button>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-sm" id="conWhatBtn">Что отправляется?</button>
+        <button type="button" class="btn btn-primary btn-sm" id="conSaveBtn">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="infoModal" hidden>
+    <div class="modal-card">
+      <h2 class="modal-title" id="infoTitle">JSON</h2>
+      <div class="code-box" id="infoBody"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-sm" id="infoCopyBtn">Копировать</button>
+        <button type="button" class="btn btn-primary btn-sm" id="infoCloseBtn">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="confirmModal" hidden>
+    <div class="modal-card">
+      <h2 class="modal-title" id="cfmTitle">Подтверждение</h2>
+      <p class="modal-desc" id="cfmDesc"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-sm" id="cfmCancelBtn">Отмена</button>
+        <button type="button" class="btn btn-danger btn-sm" id="cfmOkBtn">Удалить</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* 1. Core helpers declared FIRST to prevent TDZ / ReferenceError! */
+      function $(id) { return document.getElementById(id); }
+      var bridge = (typeof window !== "undefined" && window.PulseDropBridge) ? window.PulseDropBridge : null;
+
+      function esc(s) {
+        return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+
+      var toastTimer = null;
+      function toast(msg) {
+        var el = $("toast");
+        if (!el) return;
+        el.textContent = String(msg || "");
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.classList.remove("show"); }, 2200);
+      }
+
+      function recordAction(act, ok, ms, detail) {
+        try {
+          if (bridge && bridge.recordAction) bridge.recordAction(act, !!ok, ms || 0, detail || "");
+        } catch (e) {}
+      }
+
+      window.onerror = function (msg) {
+        toast("JS: " + String(msg || "error"));
+        try { if (bridge && bridge.reportJsError) bridge.reportJsError(String(msg || "error")); } catch (e) {}
+        return false;
+      };
+
+      /* 2. State & Localization */
+      var I18N = {
+        ru: {
+          placeholder: "Вставьте ссылку на видео...",
+          audio_lbl: "Озвучка YouTube",
+          cont_lbl: "Контейнер",
+          hint: "Прямые ссылки (.mp4/.mp3/.png и др.) качаются сразу в Загрузки. Для YouTube-ссылок создаётся готовая команда yt-dlp с нужной русской озвучкой для Termux / ПК.",
+          empty: "Список пуст. Поделитесь ссылкой из YouTube или вставьте её сверху.",
+          dl_direct: "Скачать файл",
+          copy_cmd: "Команда yt-dlp",
+          share: "Поделиться",
+          nav_home: "Загрузки",
+          nav_guide: "Инструкция",
+          nav_settings: "Настройки",
+          guide_kicker: "ИНСТРУКЦИЯ ПО ANDROID",
+          set_general: "ОСНОВНЫЕ",
+          set_lang_t: "Язык интерфейса",
+          set_lang_s: "Мгновенно меняет язык",
+          set_theme_t: "Светлая тема",
+          set_theme_s: "Тёмная по умолчанию",
+          set_upd_t: "Обновления",
+          set_check: "Проверить",
+          set_diag: "ДИАГНОСТИКА (OPT-IN)",
+          set_tel_t: "Анонимная статистика",
+          set_tel_s: "Без файлов, ссылок и личных данных",
+          btn_log: "Лог",
+          con_title: "Анонимная диагностика (Opt-In)",
+          con_desc: "Помогает быстрее чинить баги. Без файлов, ссылок, путей и личных данных. Можно отключить в любой момент.",
+          con_tgl: "Разрешить диагностику",
+          con_what: "Что отправляется?",
+          con_save: "Сохранить",
+          copy: "Копировать",
+          close: "Закрыть",
+          cancel: "Отмена",
+          remove: "Удалить",
+          cfm_del_t: "Удалить запись?",
+          cfm_del_d: "Эта ссылка будет удалена из локальной очереди.",
+          added: "Добавлено",
+          invalid_url: "Введите корректную ссылку http:// или https://",
+          cmd_copied: "Команда yt-dlp скопирована",
+          dm_started: "Загрузка начата в Загрузки/PulseDrop",
+          dm_err: "Ошибка загрузки файла",
+          upd_checking: "Проверяю обновления...",
+          upd_latest: "У вас последняя версия",
+          upd_new: "Доступна новая версия",
+          logs_sending: "Отправляю лог действий...",
+          logs_ok: "Лог действий отправлен",
+          logs_fail: "Не удалось отправить лог",
+          deleted: "Запись удалена",
+          copied: "Скопировано",
+          empty_log: "Журнал действий пока пуст.",
+          opt_auto: "Авто (RU)",
+          opt_ru: "Русский (ru)",
+          opt_orig: "Оригинал видео",
+          opt_en: "Английский (en)",
+          opt_def: "По умолчанию yt-dlp",
+          steps: [
+            ["1", "Поделитесь ссылкой", "В YouTube нажмите «Поделиться» → выберите PulseDrop, либо вставьте ссылку вручную сверху."],
+            ["2", "Выберите качество и озвучку", "Укажите 4K/1080p/MP3/FLAC и язык озвучки («Авто RU» защищает от английского AI-дубляжа)."],
+            ["3", "Прямые медиафайлы", "Ссылки на .mp4, .webm, .mp3, .m4a, .wav, .png, .jpg скачиваются напрямую в Downloads/PulseDrop."],
+            ["4", "YouTube через Termux или ПК", "Нажмите «Команда yt-dlp» или «Поделиться», чтобы отправить готовую команду с нужной дорожкой."],
+            ["5", "Диагностика /sendlogs", "Введите /sendlogs в строку ссылки или нажмите кнопку в Настройках для ручной отправки лога."]
+          ]
+        },
+        en: {
+          placeholder: "Paste a video or direct media URL...",
+          audio_lbl: "YouTube audio",
+          cont_lbl: "Container",
+          hint: "Direct links (.mp4/.mp3/.png, etc.) download straight to Downloads. For YouTube links, PulseDrop builds a ready yt-dlp command with your preferred audio track for Termux / PC.",
+          empty: "Queue is empty. Share a link from YouTube or paste one above.",
+          dl_direct: "Download file",
+          copy_cmd: "yt-dlp command",
+          share: "Share",
+          nav_home: "Queue",
+          nav_guide: "Guide",
+          nav_settings: "Settings",
+          guide_kicker: "ANDROID GUIDE",
+          set_general: "GENERAL",
+          set_lang_t: "Interface language",
+          set_lang_s: "Applies instantly",
+          set_theme_t: "Light theme",
+          set_theme_s: "Dark by default",
+          set_upd_t: "Updates",
+          set_check: "Check",
+          set_diag: "DIAGNOSTICS (OPT-IN)",
+          set_tel_t: "Anonymous diagnostics",
+          set_tel_s: "No files, links, or personal data",
+          btn_log: "Log",
+          con_title: "Anonymous Diagnostics (Opt-In)",
+          con_desc: "Helps fix bugs faster. Never sends files, links, paths, or personal data. You can turn it off anytime.",
+          con_tgl: "Allow diagnostics",
+          con_what: "What is sent?",
+          con_save: "Save",
+          copy: "Copy",
+          close: "Close",
+          cancel: "Cancel",
+          remove: "Delete",
+          cfm_del_t: "Delete item?",
+          cfm_del_d: "This link will be removed from the local queue.",
+          added: "Added",
+          invalid_url: "Enter a valid http:// or https:// link",
+          cmd_copied: "yt-dlp command copied",
+          dm_started: "Download started in Downloads/PulseDrop",
+          dm_err: "Download failed",
+          upd_checking: "Checking updates...",
+          upd_latest: "You are on the latest version",
+          upd_new: "New version available",
+          logs_sending: "Sending action log...",
+          logs_ok: "Action log sent",
+          logs_fail: "Could not send log",
+          deleted: "Item deleted",
+          copied: "Copied",
+          empty_log: "Action log is empty.",
+          opt_auto: "Auto (region)",
+          opt_ru: "Russian (ru)",
+          opt_orig: "Original track",
+          opt_en: "English (en)",
+          opt_def: "yt-dlp default",
+          steps: [
+            ["1", "Share a link", "In YouTube tap Share → choose PulseDrop, or paste a URL into the top bar."],
+            ["2", "Pick quality & audio", "Select 4K/1080p/MP3/FLAC and your preferred audio track language."],
+            ["3", "Direct media links", "Direct .mp4, .webm, .mp3, .m4a, .wav, .png, .jpg links download straight into Downloads/PulseDrop."],
+            ["4", "YouTube via Termux or PC", "Tap yt-dlp command or Share to pass the pre-built command with the right audio track."],
+            ["5", "Diagnostics /sendlogs", "Type /sendlogs in the URL box or tap the button in Settings to send anonymized logs."]
+          ]
+        }
+      };
+
+      var state = {
+        version: "1.4",
+        lang: "ru",
+        theme: "dark",
+        quality: "1080p",
+        audioLang: "auto",
+        container: "mp4",
+        sponsorBlock: false,
+        subtitles: false,
+        telemetryEnabled: false,
+        telemetryPromptShown: false,
+        consentDraft: false,
+        queue: [],
+        confirmCb: null
+      };
+
+      function t(k) { return (I18N[state.lang] && I18N[state.lang][k]) || I18N.ru[k] || k; }
+
+      function loadInitialState() {
+        if (bridge && bridge.getAppInfo) {
+          try {
+            var info = JSON.parse(bridge.getAppInfo());
+            if (info.version) state.version = info.version;
+            if (info.lang) state.lang = info.lang === "en" ? "en" : "ru";
+            if (info.theme) state.theme = info.theme === "light" ? "light" : "dark";
+            if (info.quality) state.quality = info.quality;
+            if (info.audioLang) state.audioLang = info.audioLang;
+            state.sponsorBlock = !!info.sponsorBlock;
+            state.subtitles = !!info.subtitles;
+            state.telemetryEnabled = !!info.telemetryEnabled;
+            state.telemetryPromptShown = !!info.telemetryPromptShown;
+          } catch (e) {}
+          try {
+            var q = JSON.parse(bridge.loadQueueJson() || "[]");
+            if (Array.isArray(q)) state.queue = q;
+          } catch (e) {}
+        } else {
+          try {
+            var saved = JSON.parse(localStorage.getItem("pd_mobile_q") || "[]");
+            if (Array.isArray(saved)) state.queue = saved;
+          } catch (e) {}
+        }
+      }
+
+      function persistQueue() {
+        var json = JSON.stringify(state.queue.slice(0, 80));
+        if (bridge && bridge.saveQueueJson) bridge.saveQueueJson(json);
+        else { try { localStorage.setItem("pd_mobile_q", json); } catch (e) {} }
+      }
+
+      function savePref(k, v) {
+        if (bridge && bridge.saveSetting) bridge.saveSetting(k, String(v));
+      }
+
+      function isDirectMediaUrl(url) {
+        return /\.(mp4|webm|mkv|mov|mp3|m4a|wav|flac|ogg|png|jpg|jpeg|webp)(\?|#|$)/i.test(String(url || ""));
+      }
+
+      function buildYtDlpCommand(item) {
+        var q = String(item.q || "1080p").toLowerCase();
+        var c = String(item.c || "mp4").toLowerCase();
+        var al = String(item.audioLang || "auto").toLowerCase();
+        var eff = al === "auto" ? (state.lang === "en" ? "en" : "ru") : al;
+        var isAudio = (q === "mp3" || q === "flac");
+        var fmt;
+        if (isAudio) {
+          fmt = eff === "default" ? "bestaudio/best" : (eff === "original" ? "bestaudio[format_note*=original]/bestaudio/best" : "bestaudio[language^=" + eff + "]/bestaudio[format_note*=original]/bestaudio/best");
+        } else {
+          var h = q === "4k" ? 2160 : (q === "720p" ? 720 : 1080);
+          var au = eff === "default" ? "bestaudio" : (eff === "original" ? "(bestaudio[format_note*=original]/bestaudio)" : "(bestaudio[language^=" + eff + "]/bestaudio[format_note*=original]/bestaudio)");
+          fmt = "bestvideo[height<=" + h + "]+" + au + "/best[height<=" + h + "]/best";
+        }
+        var parts = ["yt-dlp", "-f", '"' + fmt + '"'];
+        if (eff !== "default" && eff !== "original") {
+          parts.push("--extractor-args", '"youtube:lang=' + eff + '"');
+        }
+        if (isAudio) parts.push("-x", "--audio-format", q);
+        else parts.push("--merge-output-format", c);
+        if (item.sb) parts.push("--sponsorblock-remove", "sponsor,intro,outro");
+        if (item.cc) parts.push("--write-subs", "--write-auto-subs", "--sub-langs", "ru,en");
+        parts.push('"' + item.url + '"');
+        return parts.join(" ");
+      }
+
+      function copyText(txt, toastMsg) {
+        if (bridge && bridge.copyText) {
+          bridge.copyText(txt);
+          toast(toastMsg || t("copied"));
+          return;
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(function () { toast(toastMsg || t("copied")); }).catch(function () { toast(toastMsg || t("copied")); });
+        } else {
+          toast(toastMsg || t("copied"));
+        }
+      }
+
+      function openInfoModal(title, text) {
+        $("infoTitle").textContent = title;
+        $("infoBody").textContent = text;
+        $("infoModal").hidden = false;
+      }
+
+      function openConfirmModal(title, desc, cb) {
+        $("cfmTitle").textContent = title;
+        $("cfmDesc").textContent = desc;
+        state.confirmCb = cb;
+        $("confirmModal").hidden = false;
+      }
+
+      function closeAllModals() {
+        var changed = false;
+        ["consentModal", "infoModal", "confirmModal"].forEach(function (id) {
+          var el = $(id);
+          if (el && !el.hidden) { el.hidden = true; changed = true; }
+        });
+        state.confirmCb = null;
+        return changed;
+      }
+
+      function renderQueue() {
+        var box = $("queueList");
+        if (!state.queue.length) {
+          box.innerHTML = '<div class="empty">' + esc(t("empty")) + '</div>';
+          return;
+        }
+        box.innerHTML = state.queue.map(function (it) {
+          var direct = isDirectMediaUrl(it.url);
+          return '<div class="queue-item" data-id="' + esc(it.id) + '">' +
+            '<div class="qi-top">' +
+              '<div class="qi-title">' + esc(it.title || it.url) + '</div>' +
+              '<button type="button" class="qi-del" data-act="del" data-id="' + esc(it.id) + '" aria-label="Delete">×</button>' +
+            '</div>' +
+            '<div class="qi-meta tabular">' + esc(it.q) + ' · ' + esc(it.audioLang) + (it.author ? (' · ' + esc(it.author)) : '') + '</div>' +
+            '<div class="qi-actions">' +
+              (direct
+                ? '<button type="button" class="btn btn-primary btn-sm" data-act="dm" data-id="' + esc(it.id) + '">' + esc(t("dl_direct")) + '</button>'
+                : '<button type="button" class="btn btn-primary btn-sm" data-act="cmd" data-id="' + esc(it.id) + '">' + esc(t("copy_cmd")) + '</button>') +
+              '<button type="button" class="btn btn-sm" data-act="share" data-id="' + esc(it.id) + '">' + esc(t("share")) + '</button>' +
+            '</div>' +
+          '</div>';
+        }).join("");
+      }
+
+      function renderGuide() {
+        $("guideKicker").textContent = t("guide_kicker");
+        $("guideSteps").innerHTML = t("steps").map(function (s) {
+          return '<div class="step-item">' +
+            '<div class="step-title"><span class="step-num">' + esc(s[0]) + '</span><span>' + esc(s[1]) + '</span></div>' +
+            '<div class="step-desc">' + esc(s[2]) + '</div>' +
+          '</div>';
+        }).join("");
+      }
+
+      function applyUI() {
+        document.documentElement.lang = state.lang;
+        document.body.classList.toggle("light", state.theme === "light");
+        $("hdrVer").textContent = "v" + state.version;
+        $("setUpdSub").textContent = "PulseDrop v" + state.version;
+        $("urlInput").placeholder = t("placeholder");
+        $("lblAudioLang").textContent = t("audio_lbl");
+        $("lblContainer").textContent = t("cont_lbl");
+        $("companionHint").textContent = t("hint");
+        $("navHomeLbl").textContent = t("nav_home");
+        $("navGuideLbl").textContent = t("nav_guide");
+        $("navSettingsLbl").textContent = t("nav_settings");
+        $("setGeneralLbl").textContent = t("set_general");
+        $("setLangTitle").textContent = t("set_lang_t");
+        $("setLangSub").textContent = t("set_lang_s");
+        $("setThemeTitle").textContent = t("set_theme_t");
+        $("setThemeSub").textContent = t("set_theme_s");
+        $("setUpdTitle").textContent = t("set_upd_t");
+        $("btnCheckUpdate").textContent = t("set_check");
+        $("setDiagLbl").textContent = t("set_diag");
+        $("setTelTitle").textContent = t("set_tel_t");
+        $("setTelSub").textContent = t("set_tel_s");
+        $("btnShowLog").textContent = t("btn_log");
+        $("conTitle").textContent = t("con_title");
+        $("conDesc").textContent = t("con_desc");
+        $("conToggleLbl").textContent = t("con_tgl");
+        $("conWhatBtn").textContent = t("con_what");
+        $("conSaveBtn").textContent = t("con_save");
+        $("infoCopyBtn").textContent = t("copy");
+        $("infoCloseBtn").textContent = t("close");
+        $("cfmCancelBtn").textContent = t("cancel");
+        $("cfmOkBtn").textContent = t("remove");
+        $("btnLangRu").classList.toggle("active", state.lang === "ru");
+        $("btnLangEn").classList.toggle("active", state.lang === "en");
+        $("tglTheme").classList.toggle("on", state.theme === "light");
+        $("tglTel").classList.toggle("on", state.telemetryEnabled);
+        $("conToggle").classList.toggle("on", state.consentDraft);
+        $("chipSb").classList.toggle("active", state.sponsorBlock);
+        $("chipCc").classList.toggle("active", state.subtitles);
+
+        var opts = $("audioLangSel").options;
+        if (opts && opts.length >= 5) {
+          opts[0].text = t("opt_auto");
+          opts[1].text = t("opt_ru");
+          opts[2].text = t("opt_orig");
+          opts[3].text = t("opt_en");
+          opts[4].text = t("opt_def");
+        }
+        $("audioLangSel").value = state.audioLang;
+        $("containerSel").value = state.container;
+
+        $("qualityChips").querySelectorAll(".chip").forEach(function (c) {
+          c.classList.toggle("active", c.getAttribute("data-q") === state.quality);
+        });
+        renderQueue();
+        renderGuide();
+      }
+
+      function switchTab(tab) {
+        $("viewHome").hidden = tab !== "home";
+        $("viewGuide").hidden = tab !== "guide";
+        $("viewSettings").hidden = tab !== "settings";
+        $("navHome").classList.toggle("active", tab === "home");
+        $("navGuide").classList.toggle("active", tab === "guide");
+        $("navSettings").classList.toggle("active", tab === "settings");
+        recordAction("tab_open", true, 0, tab);
+      }
+
+      function addUrl(rawInput) {
+        var raw = String(rawInput || "").trim();
+        if (raw === "/sendlogs" || raw === "/logs") {
+          $("urlInput").value = "";
+          triggerSendLogs();
+          return;
+        }
+        if (!/^https?:\/\/\S+/i.test(raw)) {
+          toast(t("invalid_url"));
+          recordAction("url_invalid", false, 0, "validation");
+          return;
+        }
+        var item = {
+          id: "t" + Date.now(),
+          url: raw,
+          title: raw.replace(/^https?:\/\/(www\.)?/, "").slice(0, 48),
+          author: "",
+          q: state.quality,
+          c: state.container,
+          audioLang: state.audioLang,
+          sb: state.sponsorBlock,
+          cc: state.subtitles
+        };
+        state.queue.unshift(item);
+        persistQueue();
+        $("urlInput").value = "";
+        renderQueue();
+        toast(t("added"));
+        recordAction("add_url", true, 0, item.q + "," + item.audioLang);
+
+        if (isDirectMediaUrl(raw)) {
+          startDirectDownload(item);
+        } else if (bridge && bridge.fetchOEmbedAsync && /youtu\.?be/i.test(raw)) {
+          bridge.fetchOEmbedAsync(raw, item.id);
+        }
+      }
+
+      function startDirectDownload(item) {
+        if (!bridge || !bridge.downloadDirectMedia) {
+          copyText(item.url, t("copied"));
+          return;
+        }
+        try {
+          var name = item.url.split("/").pop().split("?")[0] || "media.mp4";
+          var res = JSON.parse(bridge.downloadDirectMedia(item.url, name));
+          toast(res.ok ? t("dm_started") : (t("dm_err") + ": " + (res.error || "")));
+        } catch (e) {
+          toast(t("dm_err"));
+        }
+      }
+
+      function triggerSendLogs() {
+        toast(t("logs_sending"));
+        if (bridge && bridge.sendLogsAsync) bridge.sendLogsAsync();
+        else toast(t("logs_fail"));
+      }
+
+      /* Global Android bridge callbacks */
+      window.onSharedUrl = function (u) {
+        switchTab("home");
+        addUrl(u);
+      };
+      window.onOEmbed = function (taskId, title, author) {
+        for (var i = 0; i < state.queue.length; i++) {
+          if (state.queue[i].id === taskId) {
+            state.queue[i].title = title;
+            state.queue[i].author = author || "";
+            persistQueue();
+            renderQueue();
+            break;
+          }
+        }
+      };
+      window.onUpdateCheck = function (rawJson) {
+        try {
+          var r = JSON.parse(rawJson);
+          if (!r.ok) { toast(r.error || "offline"); return; }
+          if (r.newer) {
+            toast(t("upd_new") + ": v" + r.remote);
+            openInfoModal(t("upd_new") + " v" + r.remote, "Current: v" + r.current + "\nLatest: v" + r.remote + "\n" + (r.url || ""));
+          } else {
+            toast(t("upd_latest") + " (v" + r.current + ")");
+          }
+        } catch (e) { toast("error"); }
+      };
+      window.onSendLogs = function (ok) {
+        toast(ok ? t("logs_ok") : t("logs_fail"));
+      };
+      window.handleAndroidBack = function () {
+        if (closeAllModals()) return true;
+        if (!$("viewHome").hidden) return false;
+        switchTab("home");
+        return true;
+      };
+
+      /* Event bindings */
+      $("btnAdd").onclick = function () { addUrl($("urlInput").value); };
+      $("urlInput").onkeydown = function (e) { if (e.key === "Enter") addUrl($("urlInput").value); };
+      $("btnPasteTop").onclick = function () {
+        var txt = (bridge && bridge.getClipboardText) ? bridge.getClipboardText() : "";
+        if (txt) { $("urlInput").value = txt; switchTab("home"); toast(t("added")); }
+        else toast(t("placeholder"));
+      };
+      $("qualityChips").onclick = function (e) {
+        var btn = e.target && e.target.closest ? e.target.closest(".chip") : null;
+        if (!btn) return;
+        state.quality = btn.getAttribute("data-q");
+        savePref("quality", state.quality);
+        applyUI();
+      };
+      $("chipSb").onclick = function () { state.sponsorBlock = !state.sponsorBlock; savePref("sponsorBlock", state.sponsorBlock); applyUI(); };
+      $("chipCc").onclick = function () { state.subtitles = !state.subtitles; savePref("subtitles", state.subtitles); applyUI(); };
+      $("audioLangSel").onchange = function () { state.audioLang = $("audioLangSel").value; savePref("audioLang", state.audioLang); };
+      $("containerSel").onchange = function () { state.container = $("containerSel").value; };
+
+      $("queueList").onclick = function (e) {
+        var btn = e.target && e.target.closest ? e.target.closest("button[data-act]") : null;
+        if (!btn) return;
+        var act = btn.getAttribute("data-act");
+        var id = btn.getAttribute("data-id");
+        var item = null;
+        for (var i = 0; i < state.queue.length; i++) if (state.queue[i].id === id) { item = state.queue[i]; break; }
+        if (!item) return;
+
+        if (act === "dm") startDirectDownload(item);
+        else if (act === "cmd") copyText(buildYtDlpCommand(item), t("cmd_copied"));
+        else if (act === "share") {
+          var cmd = isDirectMediaUrl(item.url) ? item.url : buildYtDlpCommand(item);
+          if (bridge && bridge.shareText) bridge.shareText(cmd);
+          else copyText(cmd, t("cmd_copied"));
+        } else if (act === "del") {
+          openConfirmModal(t("cfm_del_t"), t("cfm_del_d"), function () {
+            state.queue = state.queue.filter(function (x) { return x.id !== id; });
+            persistQueue();
+            renderQueue();
+            toast(t("deleted"));
+          });
+        }
+      };
+
+      $("navHome").onclick = function () { switchTab("home"); };
+      $("navGuide").onclick = function () { switchTab("guide"); };
+      $("navSettings").onclick = function () { switchTab("settings"); };
+
+      $("btnLangRu").onclick = function () { state.lang = "ru"; savePref("lang", "ru"); applyUI(); };
+      $("btnLangEn").onclick = function () { state.lang = "en"; savePref("lang", "en"); applyUI(); };
+      $("tglTheme").onclick = function () { state.theme = state.theme === "light" ? "dark" : "light"; savePref("theme", state.theme); applyUI(); };
+      $("btnCheckUpdate").onclick = function () {
+        toast(t("upd_checking"));
+        if (bridge && bridge.checkUpdateAsync) bridge.checkUpdateAsync();
+        else toast(t("upd_latest") + " (v" + state.version + ")");
+      };
+      $("tglTel").onclick = function () {
+        state.telemetryEnabled = !state.telemetryEnabled;
+        if (bridge && bridge.setTelemetryOptIn) bridge.setTelemetryOptIn(state.telemetryEnabled, true);
+        applyUI();
+      };
+      $("btnShowSample").onclick = function () {
+        var sample = (bridge && bridge.getSampleTelemetryJson) ? bridge.getSampleTelemetryJson() : JSON.stringify({ app: "PulseDrop", version: state.version, event: "start", os_ver: "Android" }, null, 2);
+        try { sample = JSON.stringify(JSON.parse(sample), null, 2); } catch (e) {}
+        openInfoModal(t("con_what"), sample);
+      };
+      $("btnShowLog").onclick = function () {
+        var raw = (bridge && bridge.getActionLogJson) ? bridge.getActionLogJson() : "[]";
+        var txt = t("empty_log");
+        try { var arr = JSON.parse(raw); if (arr.length) txt = arr.join("\n"); } catch (e) {}
+        openInfoModal(state.lang === "en" ? "Action Log" : "Журнал действий", txt);
+      };
+      $("btnSendLogs").onclick = triggerSendLogs;
+
+      $("conToggle").onclick = function () { state.consentDraft = !state.consentDraft; $("conToggle").classList.toggle("on", state.consentDraft); };
+      $("conWhatBtn").onclick = function () { $("btnShowSample").onclick(); };
+      $("conSaveBtn").onclick = function () {
+        state.telemetryEnabled = state.consentDraft;
+        state.telemetryPromptShown = true;
+        if (bridge && bridge.setTelemetryOptIn) bridge.setTelemetryOptIn(state.telemetryEnabled, true);
+        $("consentModal").hidden = true;
+        applyUI();
+      };
+
+      $("infoCopyBtn").onclick = function () { copyText($("infoBody").textContent, t("copied")); };
+      $("infoCloseBtn").onclick = function () { $("infoModal").hidden = true; };
+      $("cfmCancelBtn").onclick = function () { $("confirmModal").hidden = true; state.confirmCb = null; };
+      $("cfmOkBtn").onclick = function () {
+        var cb = state.confirmCb;
+        $("confirmModal").hidden = true;
+        state.confirmCb = null;
+        if (cb) cb();
+      };
+
+      /* Init */
+      loadInitialState();
+      applyUI();
+      if (bridge && !state.telemetryPromptShown) {
+        state.consentDraft = false;
+        $("conToggle").classList.remove("on");
+        $("consentModal").hidden = false;
+      }
+    })();
+  </script>
+</body>
+</html>

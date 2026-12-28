@@ -4,10 +4,9 @@ using System.IO;
 
 namespace PulseDrop
 {
-    public static class AppInfo
+    public static partial class AppInfo
     {
         public const string Name = "PulseDrop";
-        public const string Version = "1.3.1";
         public const string Author = "Master202p";
         public const string RepoOwner = "Master202p-dev";
         public const string RepoName = "PulseDrop";
@@ -25,6 +24,7 @@ namespace PulseDrop
         public string Quality { get; set; }
         public string Container { get; set; }
         public string AudioBitrate { get; set; }
+        public string AudioLang { get; set; }
         public string FilenameTemplate { get; set; }
         public bool Subtitles { get; set; }
         public string SubtitleLangs { get; set; }
@@ -38,6 +38,9 @@ namespace PulseDrop
         public bool ShowInstructionPopup { get; set; }
         public bool AutoOpenFolder { get; set; }
         public int MaxConcurrent { get; set; }
+        public bool TelemetryEnabled { get; set; }
+        public bool TelemetryPromptShown { get; set; }
+        public string InstallId { get; set; }
 
         public AppSettings()
         {
@@ -48,6 +51,7 @@ namespace PulseDrop
             Quality = "1080p";
             Container = "mp4";
             AudioBitrate = "320";
+            AudioLang = "auto";
             FilenameTemplate = "%(title).150s [%(id)s].%(ext)s";
             Subtitles = false;
             SubtitleLangs = "ru,en,ru-orig";
@@ -61,6 +65,9 @@ namespace PulseDrop
             ShowInstructionPopup = true;
             AutoOpenFolder = false;
             MaxConcurrent = 3;
+            TelemetryEnabled = false;
+            TelemetryPromptShown = false;
+            InstallId = "";
         }
 
         public static string GetDefaultDownloadDir()
@@ -84,6 +91,7 @@ namespace PulseDrop
         public string Thumbnail { get; set; }
         public string Quality { get; set; }
         public string Container { get; set; }
+        public string AudioLang { get; set; }
         public string FormatId { get; set; }
         public bool IsAudio { get; set; }
         public bool Subtitles { get; set; }
@@ -118,6 +126,7 @@ namespace PulseDrop
             Thumbnail = "";
             Quality = "1080p";
             Container = "mp4";
+            AudioLang = "auto";
             FormatId = "";
             TrimStart = "";
             TrimEnd = "";
@@ -226,6 +235,9 @@ namespace PulseDrop
         public string installerUrl { get; set; }
         public long installerSize { get; set; }
         public string installerSha256 { get; set; }
+        public string androidUrl { get; set; }
+        public long androidSize { get; set; }
+        public string androidSha256 { get; set; }
         public List<string> notes { get; set; }
         public List<string> notes_en { get; set; }
         public List<ManifestFile> files { get; set; }

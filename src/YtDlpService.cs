@@ -235,12 +235,14 @@ namespace PulseDrop
 
             string quality = (task.Quality ?? "1080p").Trim().ToLowerInvariant();
             string container = AllowedContainers.Contains(task.Container ?? "") ? task.Container.ToLowerInvariant() : "mp4";
+            string audioLang = string.IsNullOrEmpty(task.AudioLang) ? (Settings.AudioLang ?? "auto") : task.AudioLang;
+            string effAudioLang = ResolveEffectiveAudioLang(audioLang);
             bool isAudio = AllowedAudio.Contains(quality);
             task.IsAudio = isAudio;
 
-            string fmtSpec = BuildFormatSelector(quality, container);
+            string fmtSpec = BuildFormatSelector(quality, container, audioLang);
             if (!string.IsNullOrEmpty(task.FormatId) && Regex.IsMatch(task.FormatId, @"^[\w+./-]+$"))
-                fmtSpec = (isAudio || task.FormatId.IndexOf('+') >= 0) ? task.FormatId : (task.FormatId + "+bestaudio/" + task.FormatId);
+                fmtSpec = (isAudio || task.FormatId.IndexOf('+') >= 0) ? task.FormatId : (task.FormatId + "+" + BuildAudioExpr(effAudioLang, false) + "/" + task.FormatId);
 
             List<string> args = new List<string>();
             args.Add("--no-quiet");
@@ -257,6 +259,14 @@ namespace PulseDrop
             args.Add("--print"); args.Add("after_move:[FILE]|%(filepath)s");
             args.Add("--progress-template"); args.Add("download:[PD]|%(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s|%(progress._total_bytes_str)s|%(progress._downloaded_bytes_str)s|%(progress.status)s");
 
+            bool hasCustomExtArgs = !string.IsNullOrEmpty(Settings.CustomArgs) &&
+                Settings.CustomArgs.IndexOf("--extractor-args", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (!hasCustomExtArgs && !string.IsNullOrEmpty(effAudioLang) && effAudioLang != "original")
+            {
+                args.Add("--extractor-args");
+                args.Add("youtube:lang=" + effAudioLang);
+            }
+
             if (Tools.FfmpegReady)
             {
                 args.Add("--ffmpeg-location");
@@ -266,6 +276,12 @@ namespace PulseDrop
             {
                 args.Add("--js-runtimes");
                 args.Add(Tools.JsRuntimeName + ":" + Tools.JsRuntimePath);
+            }
+            string effInfoLang = ResolveEffectiveAudioLang(Settings.AudioLang);
+            if (!string.IsNullOrEmpty(effInfoLang) && effInfoLang != "original")
+            {
+                args.Add("--extractor-args");
+                args.Add("youtube:lang=" + effInfoLang);
             }
 
             if (isAudio)
@@ -340,19 +356,69 @@ namespace PulseDrop
             return JoinArgs(args);
         }
 
-        private static string BuildFormatSelector(string quality, string container)
+        public static string ResolveEffectiveAudioLang(string audioLang)
         {
-            if (AllowedAudio.Contains(quality)) return "bestaudio/best";
-            if (quality == "best") return "bestvideo+bestaudio/best";
-            Match m = Regex.Match(quality, @"^(\d{3,4})p?$");
+            string raw = (audioLang ?? "auto").Trim().ToLowerInvariant();
+            if (raw == "default") return "";
+            if (raw == "original") return "original";
+            if (raw == "auto" || string.IsNullOrEmpty(raw))
+            {
+                if (!Loc.IsEn) return "ru";
+                try
+                {
+                    if (string.Equals(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, "ru", StringComparison.OrdinalIgnoreCase))
+                        return "ru";
+                }
+                catch { }
+                return "en";
+            }
+            if (Regex.IsMatch(raw, "^[a-z]{2,3}$")) return raw;
+            return "";
+        }
+
+        private static string BuildAudioExpr(string effLang, bool preferM4a)
+        {
+            if (string.IsNullOrEmpty(effLang))
+                return preferM4a ? "(bestaudio[ext=m4a]/bestaudio)" : "bestaudio";
+            if (effLang == "original")
+            {
+                return preferM4a
+                    ? "(bestaudio[format_note*=original][ext=m4a]/bestaudio[format_note*=original]/bestaudio[ext=m4a]/bestaudio)"
+                    : "(bestaudio[format_note*=original]/bestaudio)";
+            }
+            return preferM4a
+                ? string.Format("(bestaudio[language^={0}][ext=m4a]/bestaudio[language^={0}]/bestaudio[format_note*=original][ext=m4a]/bestaudio[format_note*=original]/bestaudio[ext=m4a]/bestaudio)", effLang)
+                : string.Format("(bestaudio[language^={0}]/bestaudio[format_note*=original]/bestaudio)", effLang);
+        }
+
+        public static string BuildFormatSelector(string quality, string container, string audioLang)
+        {
+            string q = (quality ?? "1080p").Trim().ToLowerInvariant();
+            string c = (container ?? "mp4").Trim().ToLowerInvariant();
+            string eff = ResolveEffectiveAudioLang(audioLang);
+
+            if (AllowedAudio.Contains(q))
+            {
+                if (string.IsNullOrEmpty(eff)) return "bestaudio/best";
+                if (eff == "original") return "bestaudio[format_note*=original]/bestaudio/best";
+                return string.Format("bestaudio[language^={0}]/bestaudio[format_note*=original]/bestaudio/best", eff);
+            }
+
+            string audioAny = BuildAudioExpr(eff, false);
+            if (q == "best") return "bestvideo+" + audioAny + "/best";
+
+            Match m = Regex.Match(q, @"^(\d{3,4})p?$");
             if (m.Success)
             {
                 int h = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
-                if (container == "mp4")
-                    return string.Format("bestvideo[height<={0}][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<={0}]+bestaudio/best[height<={0}]/best", h);
-                return string.Format("bestvideo[height<={0}]+bestaudio/best[height<={0}]/best", h);
+                if (c == "mp4")
+                {
+                    string audioM4a = BuildAudioExpr(eff, true);
+                    return string.Format("bestvideo[height<={0}][ext=mp4]+{1}/bestvideo[height<={0}]+{2}/best[height<={0}]/best", h, audioM4a, audioAny);
+                }
+                return string.Format("bestvideo[height<={0}]+{1}/best[height<={0}]/best", h, audioAny);
             }
-            return "bestvideo[height<=1080]+bestaudio/best[height<=1080]/best";
+            return "bestvideo[height<=1080]+" + audioAny + "/best[height<=1080]/best";
         }
 
         private void RunTask(DownloadTask task)
@@ -575,6 +641,12 @@ namespace PulseDrop
             {
                 args.Add("--js-runtimes");
                 args.Add(Tools.JsRuntimeName + ":" + Tools.JsRuntimePath);
+            }
+            string effInfoLang = ResolveEffectiveAudioLang(Settings.AudioLang);
+            if (!string.IsNullOrEmpty(effInfoLang) && effInfoLang != "original")
+            {
+                args.Add("--extractor-args");
+                args.Add("youtube:lang=" + effInfoLang);
             }
             string ck = (Settings.CookiesBrowser ?? "none").Trim().ToLowerInvariant();
             if (AllowedCookies.Contains(ck) && ck != "none")

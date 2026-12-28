@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Net;
@@ -15,8 +16,6 @@ using System.Windows.Media.Animation;
 [assembly: AssemblyDescription("Smart open-source installer and updater for PulseDrop")]
 [assembly: AssemblyCompany("Master202p")]
 [assembly: AssemblyProduct("PulseDrop")]
-[assembly: AssemblyVersion("1.3.1.0")]
-[assembly: AssemblyFileVersion("1.3.1.0")]
 
 namespace PulseDrop
 {
@@ -24,9 +23,12 @@ namespace PulseDrop
     {
         private bool _updateMode;
         private string _installDir;
+        private int _parentPid;
+        private string _targetVer;
         private bool _createDesktopShortcut = true;
         private bool _createStartMenuShortcut = true;
         private bool _launchAfterInstall = true;
+        private bool _telemetryOptIn = false;
         private AppManifest _manifest;
         private RevisionReport _report;
         private ThemePalette _theme;
@@ -35,26 +37,36 @@ namespace PulseDrop
         private StackPanel _contentHost;
         private GlassUi.GlassSegmentedSwitch _headerLangSwitch;
         private StackPanel _winControls;
-        private SmoothWindowPhysics _physics;
+        private FunnelWindowAnimator _funnel;
         private int _step;
         private bool _installDone;
-        private bool _closingAnimated;
         private TextBox _dirBox;
         private TextBlock _progTitle;
         private string _progPhase = "prep";
         private string _progItemName = "";
+        private string _progError = "";
 
-        public SetupWindow(bool updateMode, string initialLang)
+        public SetupWindow(bool updateMode, string initialLang, string dirArg, int parentPid, string targetVer)
         {
-            SmoothWindowPhysics.UnlockHighRefreshRate();
             _theme = ThemePalette.Dark();
             _updateMode = updateMode;
-            _installDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", AppInfo.Name);
+            _parentPid = parentPid;
+            _targetVer = (targetVer ?? "").Trim().TrimStart('v', 'V');
+            _installDir = !string.IsNullOrWhiteSpace(dirArg)
+                ? dirArg.Trim().TrimEnd('\\')
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", AppInfo.Name);
+            if (_installDir.Length == 2 && _installDir[1] == ':') _installDir += "\\";
+            if (_updateMode)
+            {
+                _createDesktopShortcut = false;
+                _createStartMenuShortcut = false;
+                _launchAfterInstall = true;
+            }
             if (!string.IsNullOrEmpty(initialLang)) Loc.InitLanguage(initialLang);
 
             Title = AppInfo.Name + " Setup";
             Width = 600;
-            Height = 560;
+            Height = 606;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             ResizeMode = ResizeMode.NoResize;
             UseLayoutRounding = true;
@@ -78,7 +90,7 @@ namespace PulseDrop
                 BorderBrush = new SolidColorBrush(_theme.Border),
                 Background = new SolidColorBrush(_theme.BgTopbar)
             };
-            _physics = new SmoothWindowPhysics(this, hdr, null);
+            FunnelWindowAnimator.AttachNativeDrag(this, hdr, null);
 
             DockPanel hd = new DockPanel();
 
@@ -112,7 +124,7 @@ namespace PulseDrop
             rightSide.Children.Add(sep);
 
             _winControls = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            _winControls.Children.Add(GlassUi.MakeGlassCircleWindowBtn(GlassWinBtnKind.Minimize, true, delegate { WindowState = WindowState.Minimized; }));
+            _winControls.Children.Add(GlassUi.MakeGlassCircleWindowBtn(GlassWinBtnKind.Minimize, true, delegate { if (_funnel != null) _funnel.AnimateMinimize(380); else WindowState = WindowState.Minimized; }));
             _winControls.Children.Add(GlassUi.MakeGlassCircleWindowBtn(GlassWinBtnKind.Close, true, Close));
             rightSide.Children.Add(_winControls);
 
@@ -135,32 +147,25 @@ namespace PulseDrop
             dp.Children.Add(_contentHost);
             _card.Child = dp;
             Content = _card;
+            _funnel = new FunnelWindowAnimator(this, _card);
 
             SourceInitialized += delegate { DwmHelper.ApplyNativeRoundedCorners(this, true); };
             Activated += delegate { _winControls.BeginAnimation(OpacityProperty, GlassUi.MakeEase(null, 1.0, 150)); };
             Deactivated += delegate { _winControls.BeginAnimation(OpacityProperty, GlassUi.MakeEase(null, 0.45, 150)); };
             Closing += delegate (object s, System.ComponentModel.CancelEventArgs e)
             {
-                if (!_closingAnimated && !GlassUi.ReduceMotion && IsVisible)
+                if (_funnel != null && !_funnel.IsClosing && !GlassUi.ReduceMotion && IsVisible)
                 {
                     e.Cancel = true;
-                    _closingAnimated = true;
-                    DoubleAnimation fade = GlassUi.MakeEaseIn(null, 0, 150);
-                    fade.Completed += delegate { Close(); };
-                    dp.BeginAnimation(OpacityProperty, fade);
+                    _funnel.AnimateClose(null);
                 }
             };
             Loaded += delegate
             {
-                if (GlassUi.ReduceMotion) return;
-                TranslateTransform tr = new TranslateTransform(0, 18);
-                dp.RenderTransform = tr;
-                dp.Opacity = 0.1;
-                dp.BeginAnimation(OpacityProperty, GlassUi.MakeEase(0.1, 1.0, 230));
-                tr.BeginAnimation(TranslateTransform.YProperty, GlassUi.MakeSpring(18, 0, 300, 0.22));
+                if (_funnel != null) _funnel.PlayOpen(380);
             };
 
-            if (_updateMode) { _step = 1; LoadManifestAndInspect(); }
+            if (_updateMode) { _step = 2; _installDone = false; RunInstall(); }
             else { _step = 0; RenderCurrentStep(false); }
         }
 
@@ -422,6 +427,8 @@ namespace PulseDrop
             optStack.Children.Add(new GlassUi.GlassSwitchControl(Loc.T("Создать ярлык в меню «Пуск»", "Create Start Menu shortcut"), _createStartMenuShortcut, _theme, okGreen, delegate (bool v) { _createStartMenuShortcut = v; }).Root);
             optStack.Children.Add(new Border { Height = 1, Background = new SolidColorBrush(_theme.Border), Margin = new Thickness(0, 6, 0, 6) });
             optStack.Children.Add(new GlassUi.GlassSwitchControl(Loc.T("Запустить PulseDrop после установки", "Launch PulseDrop after installation"), _launchAfterInstall, _theme, okGreen, delegate (bool v) { _launchAfterInstall = v; }).Root);
+            optStack.Children.Add(new Border { Height = 1, Background = new SolidColorBrush(_theme.Border), Margin = new Thickness(0, 6, 0, 6) });
+            optStack.Children.Add(new GlassUi.GlassSwitchControl(Loc.T("Отправлять анонимную диагностику (Opt-In, без файлов и ссылок)", "Send anonymous diagnostics (Opt-In, no files or URLs)"), _telemetryOptIn, _theme, okGreen, delegate (bool v) { _telemetryOptIn = v; }).Root);
             optBox.Child = optStack;
             _contentHost.Children.Add(optBox);
 
@@ -467,10 +474,18 @@ namespace PulseDrop
 
         private void RefreshProgressTexts()
         {
-            if (_progTitle != null) _progTitle.Text = Loc.T("Установка PulseDrop...", "Installing PulseDrop...");
+            if (_progTitle != null)
+                _progTitle.Text = _updateMode
+                    ? Loc.T("Обновление PulseDrop...", "Updating PulseDrop...")
+                    : Loc.T("Установка PulseDrop...", "Installing PulseDrop...");
             if (_progMsg != null)
             {
-                if (_progPhase == "item") _progMsg.Text = _progItemName;
+                if (_progPhase == "error") _progMsg.Text = _progError;
+                else if (_progPhase == "wait_pid") _progMsg.Text = Loc.T("Ожидание закрытия предыдущей версии...", "Waiting for previous instance to exit...");
+                else if (_progPhase == "manifest") _progMsg.Text = Loc.T("Проверка манифеста и версии...", "Validating manifest and version...");
+                else if (_progPhase == "item") _progMsg.Text = Loc.T("Подготовка и проверка SHA-256: ", "Staging & verifying SHA-256: ") + _progItemName;
+                else if (_progPhase == "swap") _progMsg.Text = Loc.T("Атомарное обновление файлов...", "Applying atomic swap...");
+                else if (_progPhase == "verify") _progMsg.Text = Loc.T("Контрольная проверка SHA-256 и версии...", "Final SHA-256 & version check...");
                 else if (_progPhase == "shortcut") _progMsg.Text = Loc.T("Создание ярлыков...", "Creating shortcuts...");
                 else _progMsg.Text = Loc.T("Подготовка...", "Preparing...");
             }
@@ -480,9 +495,12 @@ namespace PulseDrop
         {
             _progPhase = "prep";
             _progItemName = "";
+            _progError = "";
             _progTitle = new TextBlock
             {
-                Text = Loc.T("Установка PulseDrop...", "Installing PulseDrop..."),
+                Text = _updateMode
+                    ? Loc.T("Обновление PulseDrop...", "Updating PulseDrop...")
+                    : Loc.T("Установка PulseDrop...", "Installing PulseDrop..."),
                 FontSize = 20,
                 FontWeight = FontWeights.Bold,
                 Foreground = new SolidColorBrush(_theme.Text),
@@ -553,31 +571,102 @@ namespace PulseDrop
             RenderCurrentStep(true);
             Thread t = new Thread(delegate ()
             {
+                string stagingDir = null;
                 try
                 {
+                    if (_parentPid > 0)
+                    {
+                        Dispatcher.BeginInvoke(new Action(delegate () { _progPhase = "wait_pid"; RefreshProgressTexts(); GlassUi.AnimateProgress(_pb, 16, 180); }));
+                        UpdaterCore.WaitForProcessExit(_parentPid, 15000);
+                    }
+
                     if (!Directory.Exists(_installDir)) Directory.CreateDirectory(_installDir);
+                    string exePath = Path.Combine(_installDir, "PulseDrop.exe");
+                    string oldVer = UpdaterCore.ReadExecutableVersion(exePath);
+
+                    Dispatcher.BeginInvoke(new Action(delegate () { _progPhase = "manifest"; RefreshProgressTexts(); GlassUi.AnimateProgress(_pb, 26, 180); }));
+                    if (_manifest == null)
+                    {
+                        try { _manifest = UpdaterCore.FetchOnlineManifest(AppInfo.ManifestUrl, 8000, null); }
+                        catch
+                        {
+                            AppManifest emb = LoadEmbeddedManifest();
+                            if (!string.IsNullOrEmpty(_targetVer) && UpdaterCore.CompareVersions(emb.version, _targetVer) != 0)
+                                throw new InvalidDataException(Loc.T("Нет сети, а встроенный пакет имеет другую версию", "Offline and embedded package version does not match target"));
+                            _manifest = emb;
+                        }
+                    }
+
+                    string validErr;
+                    if (!UpdaterCore.ValidateManifestIntegrity(_manifest, _targetVer, out validErr))
+                        throw new InvalidDataException(validErr);
+
+                    if (_updateMode && !string.IsNullOrEmpty(oldVer) && UpdaterCore.CompareVersions(_manifest.version, oldVer) < 0)
+                        throw new InvalidOperationException(Loc.T("Откат на более старую версию запрещён (" + oldVer + " → " + _manifest.version + ")", "Downgrade is blocked (" + oldVer + " -> " + _manifest.version + ")"));
+
+                    string spaceErr;
+                    if (!UpdaterCore.HasFreeSpaceForUpdate(_installDir, UpdaterCore.ComputeRequiredUpdateBytes(_manifest), out spaceErr))
+                        throw new IOException(spaceErr);
+
+                    _report = UpdaterCore.InspectDirectory(_installDir, _manifest);
+
+                    // 1. Stage & verify SHA-256 of EVERY file before touching the live folder!
+                    stagingDir = Path.Combine(_installDir, ".staging-v" + _manifest.version + "-" + Guid.NewGuid().ToString("N").Substring(0, 6));
+                    Directory.CreateDirectory(stagingDir);
+                    List<string> stagedNames = new List<string>();
+                    string expectedExeSha = "";
+
                     if (_report != null)
                     {
                         foreach (RevisionItem item in _report.Items)
                         {
+                            if (string.Equals(item.Name, "PulseDrop.exe", StringComparison.OrdinalIgnoreCase))
+                                expectedExeSha = item.ExpectedSha256;
+
                             if (item.Action != FileActionKind.Download && item.Action != FileActionKind.Update) continue;
-                            Dispatcher.BeginInvoke(new Action(delegate () { _progPhase = "item"; _progItemName = item.Name; RefreshProgressTexts(); GlassUi.AnimateProgress(_pb, 56, 220); }));
-                            string tmp = item.FullPath + ".part";
-                            if (!TryDownloadFile(item.DownloadUrl, tmp))
-                                TryExtractEmbedded(item.Name, tmp);
-                            UpdaterCore.VerifyAndInstallFile(tmp, item.FullPath, item.ExpectedSha256);
+                            string itemName = item.Name;
+                            Dispatcher.BeginInvoke(new Action(delegate () { _progPhase = "item"; _progItemName = itemName; RefreshProgressTexts(); GlassUi.AnimateProgress(_pb, 56, 220); }));
+
+                            string partPath = Path.Combine(stagingDir, item.Name + "." + Guid.NewGuid().ToString("N").Substring(0, 8) + ".part");
+                            string stagedPath = Path.Combine(stagingDir, item.Name);
+
+                            bool okDl = TryDownloadFile(item.DownloadUrl, partPath);
+                            if (!okDl)
+                            {
+                                // Offline fallback allowed ONLY if embedded binary SHA-256 strictly matches manifest!
+                                TryExtractEmbedded(item.Name, partPath);
+                            }
+                            UpdaterCore.VerifyStagedFile(partPath, stagedPath, item.ExpectedSha256);
+                            stagedNames.Add(item.Name);
                         }
-                        UpdaterCore.SafeDeleteObsolete(_report);
                     }
 
-                    AppSettings s = Storage.LoadSettings();
-                    s.Lang = Loc.Current;
-                    Storage.SaveSettings(s);
+                    // 2. Atomic swap with full rollback on any error!
+                    if (stagedNames.Count > 0)
+                    {
+                        Dispatcher.BeginInvoke(new Action(delegate () { _progPhase = "swap"; RefreshProgressTexts(); GlassUi.AnimateProgress(_pb, 76, 180); }));
+                        UpdaterCore.SwapWithRollback(_installDir, stagingDir, stagedNames.ToArray(), string.IsNullOrEmpty(oldVer) ? "prev" : oldVer);
+                    }
 
-                    string exePath = Path.Combine(_installDir, "PulseDrop.exe");
+                    // 3. Clean obsolete PulseDrop artifacts & verify installed executable SHA-256 + FileVersionInfo
+                    UpdaterCore.SafeDeleteObsolete(_report);
+                    Dispatcher.BeginInvoke(new Action(delegate () { _progPhase = "verify"; RefreshProgressTexts(); GlassUi.AnimateProgress(_pb, 88, 160); }));
+                    UpdaterCore.VerifyInstalledExecutable(exePath, expectedExeSha, _manifest.version);
+
+                    if (!_updateMode)
+                    {
+                        AppSettings s = Storage.LoadSettings();
+                        s.Lang = Loc.Current;
+                        s.TelemetryEnabled = _telemetryOptIn;
+                        s.TelemetryPromptShown = true;
+                        if (string.IsNullOrEmpty(s.InstallId)) s.InstallId = Guid.NewGuid().ToString("N");
+                        Storage.SaveSettings(s);
+                        TryAddToUserPath(_installDir);
+                    }
+
                     if (_createDesktopShortcut && File.Exists(exePath))
                     {
-                        Dispatcher.BeginInvoke(new Action(delegate () { _progPhase = "shortcut"; RefreshProgressTexts(); GlassUi.AnimateProgress(_pb, 84, 200); }));
+                        Dispatcher.BeginInvoke(new Action(delegate () { _progPhase = "shortcut"; RefreshProgressTexts(); GlassUi.AnimateProgress(_pb, 94, 150); }));
                         TryCreateShortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "PulseDrop.lnk"), exePath);
                     }
                     if (_createStartMenuShortcut && File.Exists(exePath))
@@ -586,12 +675,17 @@ namespace PulseDrop
                         TryCreateShortcut(Path.Combine(startDir, "PulseDrop.lnk"), exePath);
                     }
 
+                    string launchArgs = "--lang " + Loc.Current;
+                    if (_updateMode && !string.IsNullOrEmpty(oldVer))
+                        launchArgs += " --updated-from " + oldVer;
+
                     Dispatcher.BeginInvoke(new Action(delegate ()
                     {
-                        GlassUi.AnimateProgress(_pb, 100, 180);
+                        GlassUi.AnimateProgress(_pb, 100, 160);
                         if (_launchAfterInstall && File.Exists(exePath))
                         {
-                            Process.Start(new ProcessStartInfo(exePath, "--lang " + Loc.Current) { UseShellExecute = true });
+                            Process.Start(new ProcessStartInfo(exePath, launchArgs) { UseShellExecute = true });
+                            if (_funnel != null) _funnel.SuppressAnimations = true;
                             Close();
                         }
                         else
@@ -603,11 +697,48 @@ namespace PulseDrop
                 }
                 catch (Exception ex)
                 {
-                    Dispatcher.BeginInvoke(new Action(delegate () { _progMsg.Text = ex.Message; _progMsg.Foreground = new SolidColorBrush(_theme.Danger); }));
+                    string errText = ex.Message;
+                    Dispatcher.BeginInvoke(new Action(delegate ()
+                    {
+                        _progPhase = "error";
+                        _progError = errText;
+                        RefreshProgressTexts();
+                        if (_progMsg != null) _progMsg.Foreground = new SolidColorBrush(_theme.Danger);
+                        Button closeErr = GlassUi.MakeInteractiveButton(Loc.T("Закрыть", "Close"), "glass", _theme, 11, 36, false, Close);
+                        closeErr.HorizontalAlignment = HorizontalAlignment.Center;
+                        closeErr.Margin = new Thickness(0, 18, 0, 0);
+                        _contentHost.Children.Add(closeErr);
+                    }));
+                }
+                finally
+                {
+                    try { if (!string.IsNullOrEmpty(stagingDir) && Directory.Exists(stagingDir)) Directory.Delete(stagingDir, true); } catch { }
                 }
             });
             t.IsBackground = true;
             t.Start();
+        }
+
+        private static void TryAddToUserPath(string installDir)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(installDir)) return;
+                string full = Path.GetFullPath(installDir).TrimEnd('\\');
+                string tempRoot = Path.GetFullPath(Path.GetTempPath()).TrimEnd('\\');
+                if (full.StartsWith(tempRoot, StringComparison.OrdinalIgnoreCase)) return;
+
+                string current = Environment.GetEnvironmentVariable("PATH", EnvironmentVariableTarget.User) ?? "";
+                string[] parts = current.Split(new char[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
+                foreach (string p in parts)
+                {
+                    if (string.Equals(p.Trim().TrimEnd('\\'), full, StringComparison.OrdinalIgnoreCase))
+                        return;
+                }
+                string updated = string.IsNullOrEmpty(current) ? full : (current.TrimEnd(';') + ";" + full);
+                Environment.SetEnvironmentVariable("PATH", updated, EnvironmentVariableTarget.User);
+            }
+            catch { }
         }
 
         private static void TryCreateShortcut(string shortcutPath, string targetExe)
@@ -665,16 +796,21 @@ namespace PulseDrop
         public static void Main(string[] args)
         {
             ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls;
-            SmoothWindowPhysics.UnlockHighRefreshRate();
             bool updateMode = false;
             string lang = null;
+            string dirArg = null;
+            int pid = 0;
+            string targetVer = null;
             for (int i = 0; i < args.Length; i++)
             {
                 if (string.Equals(args[i], "--update", StringComparison.OrdinalIgnoreCase)) updateMode = true;
                 else if (string.Equals(args[i], "--lang", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) lang = args[++i];
+                else if (string.Equals(args[i], "--dir", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) dirArg = args[++i];
+                else if (string.Equals(args[i], "--pid", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) int.TryParse(args[++i], out pid);
+                else if (string.Equals(args[i], "--target-ver", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) targetVer = args[++i];
             }
             Application app = new Application();
-            app.Run(new SetupWindow(updateMode, lang));
+            app.Run(new SetupWindow(updateMode, lang, dirArg, pid, targetVer));
         }
     }
 }

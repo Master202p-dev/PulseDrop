@@ -731,6 +731,37 @@ namespace PulseDrop
             ShowGlassPopup(anchor, sp, PlacementMode.Bottom);
         }
 
+        private static string[] GetAudioLangLabels()
+        {
+            return new string[]
+            {
+                Loc.T("Авто (RU приоритет)", "Auto (region)"),
+                Loc.T("Русский (ru)", "Russian (ru)"),
+                Loc.T("Оригинал видео", "Original track"),
+                Loc.T("Английский (en)", "English (en)"),
+                Loc.T("По умолчанию yt-dlp", "yt-dlp default")
+            };
+        }
+
+        private static readonly string[] AudioLangCodes = new string[] { "auto", "ru", "original", "en", "default" };
+
+        private static string AudioLangToLabel(string code)
+        {
+            string[] labels = GetAudioLangLabels();
+            string norm = (code ?? "auto").Trim().ToLowerInvariant();
+            for (int i = 0; i < AudioLangCodes.Length; i++)
+                if (AudioLangCodes[i] == norm) return labels[i];
+            return labels[0];
+        }
+
+        private static string LabelToAudioLang(string label)
+        {
+            string[] labels = GetAudioLangLabels();
+            for (int i = 0; i < labels.Length; i++)
+                if (string.Equals(labels[i], label, StringComparison.OrdinalIgnoreCase)) return AudioLangCodes[i];
+            return "auto";
+        }
+
         private void ShowMoreOptionsPopover(FrameworkElement anchor)
         {
             StackPanel sp = new StackPanel { Width = 290, Margin = new Thickness(8) };
@@ -741,6 +772,11 @@ namespace PulseDrop
             sp.Children.Add(new GlassUi.GlassSwitchControl(Loc.T("Встроить метаданные", "Embed metadata"), _draftEmbedMeta, _theme, okGreen, delegate (bool v) { _draftEmbedMeta = v; }).Root);
             sp.Children.Add(new GlassUi.GlassSwitchControl(Loc.T("Вырезать рекламу (SponsorBlock)", "Remove sponsors (SponsorBlock)"), _draftSponsorBlock, _theme, okGreen, delegate (bool v) { _draftSponsorBlock = v; RenderDraftChips(); }).Root);
 
+            sp.Children.Add(new TextBlock { Text = Loc.T("Язык озвучки", "Audio track language"), FontSize = 11, Foreground = new SolidColorBrush(_theme.TextMuted), Margin = new Thickness(0, 8, 0, 4) });
+            ComboBox cbAudioLang = GlassUi.MakeGlassComboBox(GetAudioLangLabels(), AudioLangToLabel(_draftAudioLang), _theme);
+            cbAudioLang.SelectionChanged += delegate { if (cbAudioLang.SelectedItem != null) { _draftAudioLang = LabelToAudioLang(cbAudioLang.SelectedItem.ToString()); RefreshInlineToolStates(); RenderDraftChips(); } };
+            sp.Children.Add(cbAudioLang);
+
             sp.Children.Add(new TextBlock { Text = Loc.T("Контейнер", "Container"), FontSize = 11, Foreground = new SolidColorBrush(_theme.TextMuted), Margin = new Thickness(0, 8, 0, 4) });
             ComboBox cbCont = GlassUi.MakeGlassComboBox(new string[] { "mp4", "mkv", "webm" }, _draftContainer, _theme);
             cbCont.SelectionChanged += delegate { if (cbCont.SelectedItem != null) _draftContainer = cbCont.SelectedItem.ToString(); };
@@ -748,7 +784,7 @@ namespace PulseDrop
 
             sp.Children.Add(new TextBlock { Text = Loc.T("Cookies браузера", "Browser cookies"), FontSize = 11, Foreground = new SolidColorBrush(_theme.TextMuted), Margin = new Thickness(0, 8, 0, 4) });
             ComboBox cbCook = GlassUi.MakeGlassComboBox(new string[] { "none", "edge", "chrome", "firefox", "brave", "opera", "vivaldi" }, _draftCookies, _theme);
-            cbCook.SelectionChanged += delegate { if (cbCook.SelectedItem != null) { _draftCookies = cbCook.SelectedItem.ToString(); RenderDraftChips(); } };
+            cbCook.SelectionChanged += delegate { if (cbCook.SelectedItem != null) { _draftCookies = cbCook.SelectedItem.ToString(); RefreshInlineToolStates(); RenderDraftChips(); } };
             sp.Children.Add(cbCook);
 
             ShowGlassPopup(anchor, sp, PlacementMode.Bottom);
@@ -772,7 +808,7 @@ namespace PulseDrop
             _modalCard.BorderBrush = GlassUi.MakeSpecularBorderBrush(_theme.IsDark);
 
             DockPanel dp = new DockPanel();
-            Border hdr = new Border { Padding = new Thickness(20, 14, 16, 12), BorderThickness = new Thickness(0, 0, 0, 1), BorderBrush = new SolidColorBrush(_theme.Border) };
+            Border hdr = new Border { Padding = new Thickness(20, 11, 16, 9), BorderThickness = new Thickness(0, 0, 0, 1), BorderBrush = new SolidColorBrush(_theme.Border) };
             DockPanel hd = new DockPanel();
             TextBlock x = new TextBlock { Text = "×", FontSize = 21, Cursor = Cursors.Hand, Foreground = new SolidColorBrush(_theme.TextMuted), Padding = new Thickness(6, 0, 6, 0) };
             x.MouseLeftButtonUp += delegate { CloseModal(); };
@@ -785,12 +821,12 @@ namespace PulseDrop
 
             if (footer != null)
             {
-                Border ftr = new Border { Padding = new Thickness(20, 12, 20, 14), BorderThickness = new Thickness(0, 1, 0, 0), BorderBrush = new SolidColorBrush(_theme.Border), Child = footer };
+                Border ftr = new Border { Padding = new Thickness(20, 9, 20, 11), BorderThickness = new Thickness(0, 1, 0, 0), BorderBrush = new SolidColorBrush(_theme.Border), Child = footer };
                 DockPanel.SetDock(ftr, Dock.Bottom);
                 dp.Children.Add(ftr);
             }
 
-            ScrollViewer sv = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(20, 14, 20, 16), Content = body };
+            ScrollViewer sv = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(20, 10, 20, 10), Content = body };
             dp.Children.Add(sv);
             _modalCard.Child = dp;
 
@@ -862,11 +898,11 @@ namespace PulseDrop
 
         private void ShowSettingsModal()
         {
-            ShowSettingsModal(null, null, null, null, null, null, null, null, null, null, null, null);
+            ShowSettingsModal(null, null, null, null, null, null, null, null, null, null, null, null, null);
         }
 
         private void ShowSettingsModal(
-            string dDir, string dQ, string dC, string dBr, string dCk, string dTmpl, string dExtra,
+            string dDir, string dQ, string dC, string dBr, string dAudioLang, string dCk, string dTmpl, string dExtra,
             bool? dThumb, bool? dMeta, bool? dSb, bool? dPopup, bool? dOpen)
         {
             StackPanel sp = new StackPanel { Width = 548 };
@@ -875,6 +911,7 @@ namespace PulseDrop
             string curQ = dQ ?? _settings.Quality;
             string curC = dC ?? _settings.Container;
             string curBr = dBr ?? _settings.AudioBitrate;
+            string curAudioLang = dAudioLang ?? (string.IsNullOrEmpty(_settings.AudioLang) ? "auto" : _settings.AudioLang);
             string curCk = dCk ?? _settings.CookiesBrowser;
             string curTmpl = dTmpl ?? _settings.FilenameTemplate;
             string curExtra = dExtra ?? _settings.CustomArgs;
@@ -886,8 +923,9 @@ namespace PulseDrop
 
             TextBox dirBox = MakeStyledTextBox(curDir, "");
             ComboBox qBox = GlassUi.MakeGlassComboBox(new string[] { "best", "2160p", "1440p", "1080p", "720p", "480p", "360p", "mp3", "m4a", "wav", "flac" }, curQ, _theme);
-            ComboBox brBox = GlassUi.MakeGlassComboBox(new string[] { "320", "256", "192", "128" }, curBr, _theme);
             ComboBox cBox = GlassUi.MakeGlassComboBox(new string[] { "mp4", "mkv", "webm" }, curC, _theme);
+            ComboBox brBox = GlassUi.MakeGlassComboBox(new string[] { "320", "256", "192", "128" }, curBr, _theme);
+            ComboBox audioLangBox = GlassUi.MakeGlassComboBox(GetAudioLangLabels(), AudioLangToLabel(curAudioLang), _theme);
             ComboBox ckBox = GlassUi.MakeGlassComboBox(new string[] { "none", "edge", "chrome", "firefox", "brave", "opera", "vivaldi" }, curCk, _theme);
             TextBox tmplBox = MakeStyledTextBox(curTmpl, "");
             TextBox extraBox = MakeStyledTextBox(curExtra, "--limit-rate 5M");
@@ -899,7 +937,7 @@ namespace PulseDrop
             GlassUi.GlassSwitchControl swOpen = new GlassUi.GlassSwitchControl(Loc.T("Открывать папку после завершения", "Reveal file in Explorer when done"), curOpen, _theme, okGreen, null);
 
             // Language selector lives cleanly inside Settings (NOT crowding the main window header!)
-            DockPanel langRow = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+            DockPanel langRow = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
             GlassUi.GlassSegmentedSwitch langSw = new GlassUi.GlassSegmentedSwitch(
                 "Русский",
                 "English",
@@ -908,12 +946,14 @@ namespace PulseDrop
                 _theme,
                 delegate (int idx)
                 {
+                    string selectedAudioCode = audioLangBox.SelectedItem != null ? LabelToAudioLang(audioLangBox.SelectedItem.ToString()) : curAudioLang;
                     SwitchLanguage(idx == 1 ? "en" : "ru");
                     ShowSettingsModal(
                         dirBox.Text,
                         qBox.SelectedItem != null ? qBox.SelectedItem.ToString() : curQ,
                         cBox.SelectedItem != null ? cBox.SelectedItem.ToString() : curC,
                         brBox.SelectedItem != null ? brBox.SelectedItem.ToString() : curBr,
+                        selectedAudioCode,
                         ckBox.SelectedItem != null ? ckBox.SelectedItem.ToString() : curCk,
                         tmplBox.Text,
                         extraBox.Text,
@@ -933,7 +973,7 @@ namespace PulseDrop
             sp.Children.Add(langRow);
 
             sp.Children.Add(MakeFieldLabel(Loc.T("Папка сохранения по умолчанию", "Default download folder")));
-            DockPanel dirRow = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
+            DockPanel dirRow = new DockPanel { Margin = new Thickness(0, 0, 0, 5) };
             Button pickBtn = MakeGhostButton(Loc.T("Обзор...", "Browse..."), delegate
             {
                 string picked = NativeDialogs.PickFolder(this, dirBox.Text, Loc.T("Выберите папку сохранения", "Select output folder"));
@@ -945,36 +985,58 @@ namespace PulseDrop
             dirRow.Children.Add(dirBox);
             sp.Children.Add(dirRow);
 
-            Grid twoCol = new Grid { Margin = new Thickness(0, 0, 0, 8) };
-            twoCol.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            twoCol.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) });
-            twoCol.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            // Row 1: Quality | Container | Audio bitrate (3 clean columns — zero extra height!)
+            Grid row1 = new Grid { Margin = new Thickness(0, 0, 0, 5) };
+            row1.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row1.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
+            row1.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row1.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
+            row1.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-            StackPanel left = new StackPanel();
-            left.Children.Add(MakeFieldLabel(Loc.T("Качество по умолчанию", "Default quality")));
-            qBox.Margin = new Thickness(0, 0, 0, 6);
-            left.Children.Add(qBox);
-            left.Children.Add(MakeFieldLabel(Loc.T("Битрейт аудио", "Audio bitrate")));
-            left.Children.Add(brBox);
-            Grid.SetColumn(left, 0);
-            twoCol.Children.Add(left);
+            StackPanel r1c0 = new StackPanel();
+            r1c0.Children.Add(MakeFieldLabel(Loc.T("Качество", "Quality")));
+            r1c0.Children.Add(qBox);
+            Grid.SetColumn(r1c0, 0);
+            row1.Children.Add(r1c0);
 
-            StackPanel right = new StackPanel();
-            right.Children.Add(MakeFieldLabel(Loc.T("Контейнер видео", "Video container")));
-            cBox.Margin = new Thickness(0, 0, 0, 6);
-            right.Children.Add(cBox);
-            right.Children.Add(MakeFieldLabel(Loc.T("Cookies браузера", "Browser cookies")));
-            right.Children.Add(ckBox);
-            Grid.SetColumn(right, 2);
-            twoCol.Children.Add(right);
-            sp.Children.Add(twoCol);
+            StackPanel r1c1 = new StackPanel();
+            r1c1.Children.Add(MakeFieldLabel(Loc.T("Контейнер", "Container")));
+            r1c1.Children.Add(cBox);
+            Grid.SetColumn(r1c1, 2);
+            row1.Children.Add(r1c1);
+
+            StackPanel r1c2 = new StackPanel();
+            r1c2.Children.Add(MakeFieldLabel(Loc.T("Битрейт аудио", "Audio bitrate")));
+            r1c2.Children.Add(brBox);
+            Grid.SetColumn(r1c2, 4);
+            row1.Children.Add(r1c2);
+            sp.Children.Add(row1);
+
+            // Row 2: Audio track language | Browser cookies
+            Grid row2 = new Grid { Margin = new Thickness(0, 0, 0, 5) };
+            row2.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row2.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) });
+            row2.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            StackPanel r2c0 = new StackPanel();
+            r2c0.Children.Add(MakeFieldLabel(Loc.T("Язык озвучки (YouTube)", "Audio track (YouTube)")));
+            r2c0.Children.Add(audioLangBox);
+            Grid.SetColumn(r2c0, 0);
+            row2.Children.Add(r2c0);
+
+            StackPanel r2c1 = new StackPanel();
+            r2c1.Children.Add(MakeFieldLabel(Loc.T("Cookies браузера", "Browser cookies")));
+            r2c1.Children.Add(ckBox);
+            Grid.SetColumn(r2c1, 2);
+            row2.Children.Add(r2c1);
+            sp.Children.Add(row2);
 
             sp.Children.Add(MakeFieldLabel(Loc.T("Шаблон имени файла", "Filename template")));
-            tmplBox.Margin = new Thickness(0, 0, 0, 8);
+            tmplBox.Margin = new Thickness(0, 0, 0, 5);
             sp.Children.Add(tmplBox);
 
             sp.Children.Add(MakeFieldLabel(Loc.T("Доп. аргументы yt-dlp", "Extra yt-dlp arguments")));
-            extraBox.Margin = new Thickness(0, 0, 0, 10);
+            extraBox.Margin = new Thickness(0, 0, 0, 7);
             sp.Children.Add(extraBox);
 
             Border togglesCard = new Border
@@ -983,7 +1045,7 @@ namespace PulseDrop
                 BorderThickness = new Thickness(1),
                 BorderBrush = new SolidColorBrush(_theme.Border),
                 Background = new SolidColorBrush(_theme.IsDark ? Color.FromArgb(20, 255, 255, 255) : Color.FromArgb(10, 0, 0, 0)),
-                Padding = new Thickness(14, 4, 14, 4)
+                Padding = new Thickness(14, 1, 14, 1)
             };
             StackPanel tgStack = new StackPanel();
             tgStack.Children.Add(swThumb.Root);
@@ -995,8 +1057,24 @@ namespace PulseDrop
             tgStack.Children.Add(swPopup.Root);
             tgStack.Children.Add(MakeMenuSep());
             tgStack.Children.Add(swOpen.Root);
+            tgStack.Children.Add(MakeMenuSep());
+            GlassUi.GlassSwitchControl swTel = new GlassUi.GlassSwitchControl(Loc.T("Анонимная диагностика (Opt-In)", "Anonymous diagnostics (Opt-In)"), _settings.TelemetryEnabled, _theme, okGreen, null);
+            tgStack.Children.Add(swTel.Root);
             togglesCard.Child = tgStack;
             sp.Children.Add(togglesCard);
+
+            // Compact diagnostics links row
+            StackPanel diagRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
+            Button btnSampleJson = MakeGhostButton(Loc.T("Что отправляется?", "What is sent?"), delegate { ShowTelemetryJsonModal(TelemetryClient.BuildSamplePayloadJson(), Loc.T("Пример анонимного отчёта (JSON)", "Sample anonymous payload (JSON)")); });
+            btnSampleJson.Height = 28; btnSampleJson.FontSize = 11.2;
+            Button btnViewLog = MakeGhostButton(Loc.T("Лог действий", "Action log"), ShowActionLogModal);
+            btnViewLog.Height = 28; btnViewLog.FontSize = 11.2; btnViewLog.Margin = new Thickness(6, 0, 0, 0);
+            Button btnSendLog = MakeGhostButton(Loc.T("Отправить лог (/sendlogs)", "Send log (/sendlogs)"), delegate { TriggerManualSendLogs(); });
+            btnSendLog.Height = 28; btnSendLog.FontSize = 11.2; btnSendLog.Margin = new Thickness(6, 0, 0, 0);
+            diagRow.Children.Add(btnSampleJson);
+            diagRow.Children.Add(btnViewLog);
+            diagRow.Children.Add(btnSendLog);
+            sp.Children.Add(diagRow);
 
             StackPanel ftr = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
             ftr.Children.Add(MakeGhostButton(Loc.T("Отмена", "Cancel"), CloseModal));
@@ -1006,6 +1084,7 @@ namespace PulseDrop
                 if (qBox.SelectedItem != null) _settings.Quality = qBox.SelectedItem.ToString();
                 if (cBox.SelectedItem != null) _settings.Container = cBox.SelectedItem.ToString();
                 if (brBox.SelectedItem != null) _settings.AudioBitrate = brBox.SelectedItem.ToString();
+                if (audioLangBox.SelectedItem != null) _settings.AudioLang = LabelToAudioLang(audioLangBox.SelectedItem.ToString());
                 if (ckBox.SelectedItem != null) _settings.CookiesBrowser = ckBox.SelectedItem.ToString();
                 _settings.FilenameTemplate = string.IsNullOrEmpty(tmplBox.Text) ? "%(title).150s [%(id)s].%(ext)s" : tmplBox.Text.Trim();
                 _settings.CustomArgs = (extraBox.Text ?? "").Trim();
@@ -1014,7 +1093,17 @@ namespace PulseDrop
                 _settings.SponsorBlockRemove = swSb.IsChecked;
                 _settings.ShowInstructionPopup = swPopup.IsChecked;
                 _settings.AutoOpenFolder = swOpen.IsChecked;
+                bool newTel = swTel.IsChecked;
+                if (newTel != _settings.TelemetryEnabled)
+                {
+                    string newId;
+                    TelemetryClient.SetEnabled(newTel, out newId);
+                    _settings.TelemetryEnabled = newTel;
+                    _settings.InstallId = newId;
+                }
+                _settings.TelemetryPromptShown = true;
                 Storage.SaveSettings(_settings);
+                TelemetryClient.RecordAction("settings_save", true, 0, "tel=" + (_settings.TelemetryEnabled ? "on" : "off") + ",lang=" + _settings.AudioLang);
                 SyncDraftFromSettings();
                 UpdateLocalizedTexts();
                 RefreshInlineToolStates();
@@ -1111,25 +1200,23 @@ namespace PulseDrop
 
         private void ShowChangelogModal()
         {
-            StackPanel sp = new StackPanel { Width = 460 };
-            sp.Children.Add(new TextBlock { Text = "PulseDrop v" + AppInfo.Version + " — 2026-12-26", FontSize = 14, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(_theme.AccentBright), Margin = new Thickness(0, 0, 0, 10) });
+            StackPanel sp = new StackPanel { Width = 470 };
+            sp.Children.Add(new TextBlock { Text = "PulseDrop v" + AppInfo.Version, FontSize = 14.5, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(_theme.AccentBright), Margin = new Thickness(0, 0, 0, 10) });
             string[] items = Loc.IsEn
                 ? new string[] {
-                    "• Native C# WPF desktop app with dark glass & animated ambient glows",
-                    "• Live RU | EN language switcher & Dark / Light themes",
-                    "• Auto-peeking clickable Instruction Banner + slide-out Guide Drawer with spotlight ring",
-                    "• Modern Windows folder picker pill with quick presets & recent folders",
-                    "• Deep yt-dlp & FFmpeg auto-discovery + 1-click HTTPS installer (no winget)",
-                    "• Time trimming, CC subtitles, playlists, SponsorBlock, RSS feeds & live console",
-                    "• Smart SHA-256 open-source updater & personal file protection"
+                    "• Smart YouTube audio track selection (Auto RU/region, Original, EN, or yt-dlp default) with fallback against unwanted AI dubs",
+                    "• GPU Funnel Warp animation on window open, minimize, and restore + strictly 1:1 native DragMove",
+                    "• Glass Circle window controls (28×28 px) on the right with smooth 160ms cross-fade & Reduced Motion support",
+                    "• Unified X.Y versioning via VERSION, live RU/EN inside Settings, Dark / Light themes",
+                    "• Deep auto-discovery of yt-dlp, FFmpeg, ffprobe & YouTube JS Runtime + 1-click HTTPS installer",
+                    "• Smart SHA-256 open-source updater with strict personal file protection"
                 }
                 : new string[] {
-                    "• Нативное C# WPF приложение в тёмном стеклянном стиле с плавными анимациями",
-                    "• Живое переключение RU | EN и тёмная / светлая темы без перезапуска",
-                    "• Вылазящая кликабельная плашка с инструкцией + выдвижная панель с подсветкой кнопок",
-                    "• Современный выбор папки Windows + быстрые пресеты и недавние папки",
-                    "• Глубокий автопоиск yt-dlp и FFmpeg + прямая установка по HTTPS в 1 клик (без winget)",
-                    "• Обрезка по таймкодам, субтитры CC, плейлисты, SponsorBlock, RSS и консоль логов",
+                    "• Умный выбор языка озвучки YouTube («Авто RU», «Оригинал», EN или стандартный yt-dlp) — защита от случайного английского дубляжа",
+                    "• Анимация воронки (Funnel Warp) при открытии, сворачивании и развороте + чёткое перетаскивание 1:1 без отставания",
+                    "• Стеклянные кнопки окна 28×28 px справа с плавным переходом 160 мс и поддержкой «Уменьшить движение»",
+                    "• Единый учёт версий X.Y, переключение RU / EN в «Настройках», Тёмная / Светлая темы",
+                    "• Глубокий автопоиск yt-dlp, FFmpeg, ffprobe и YouTube JS Runtime + установка по HTTPS в 1 клик",
                     "• Умный open-source апдейтер с проверкой SHA-256 и защитой личных файлов"
                 };
             foreach (string it in items)
@@ -1337,51 +1424,365 @@ namespace PulseDrop
             return row;
         }
 
+        private void TrackUpdateRequest(System.Net.HttpWebRequest req)
+        {
+            _activeUpdateReq = req;
+        }
+
+        private void CancelActiveUpdateRequest()
+        {
+            _updateCancelRequested = true;
+            System.Net.HttpWebRequest req = _activeUpdateReq;
+            if (req != null)
+            {
+                try { req.Abort(); } catch { }
+            }
+        }
+
+        private void SetUpdateButtonState(string kind, string customLabel)
+        {
+            if (_updateStatusBtn == null || _updateStatusText == null) return;
+            if (_updateResetTimer != null) { _updateResetTimer.Stop(); _updateResetTimer = null; }
+
+            if (kind == "checking")
+            {
+                _updateStatusBtn.IsEnabled = false;
+                _updateStatusText.Text = customLabel ?? Loc.T("Проверка…", "Checking…");
+                _updateStatusBtn.Foreground = new SolidColorBrush(_theme.TextMuted);
+                _updateStatusBtn.BorderBrush = new SolidColorBrush(_theme.BorderStrong);
+                _updateStatusBtn.Background = new SolidColorBrush(_theme.IsDark ? Color.FromArgb(20, 255, 255, 255) : Color.FromArgb(14, 0, 0, 0));
+            }
+            else if (kind == "uptodate")
+            {
+                _updateStatusBtn.IsEnabled = true;
+                _updateStatusText.Text = customLabel ?? Loc.T("✓ Версия " + AppInfo.Version + " актуальна", "✓ v" + AppInfo.Version + " up to date");
+                _updateStatusBtn.Foreground = new SolidColorBrush(_theme.Success);
+                _updateStatusBtn.BorderBrush = new SolidColorBrush(Color.FromArgb(120, 48, 209, 88));
+                _updateStatusBtn.Background = new SolidColorBrush(Color.FromArgb(26, 48, 209, 88));
+                _updateResetTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2500) };
+                _updateResetTimer.Tick += delegate
+                {
+                    if (_updateResetTimer != null) _updateResetTimer.Stop();
+                    if (!_updateBusy) SetUpdateButtonState("idle", null);
+                };
+                _updateResetTimer.Start();
+            }
+            else if (kind == "available")
+            {
+                _updateStatusBtn.IsEnabled = true;
+                _updateStatusText.Text = customLabel ?? Loc.T("↑ Обновить", "↑ Update");
+                _updateStatusBtn.Foreground = new SolidColorBrush(_theme.AccentBright);
+                _updateStatusBtn.BorderBrush = new SolidColorBrush(_theme.AccentBright);
+                _updateStatusBtn.Background = new SolidColorBrush(Color.FromArgb(28, 255, 59, 115));
+            }
+            else if (kind == "downloading")
+            {
+                _updateStatusBtn.IsEnabled = false;
+                _updateStatusText.Text = customLabel ?? Loc.T("Загрузка…", "Downloading…");
+                _updateStatusBtn.Foreground = new SolidColorBrush(_theme.AccentBright);
+                _updateStatusBtn.BorderBrush = new SolidColorBrush(_theme.AccentBright);
+                _updateStatusBtn.Background = new SolidColorBrush(Color.FromArgb(24, 255, 59, 115));
+            }
+            else if (kind == "error")
+            {
+                _updateStatusBtn.IsEnabled = true;
+                _updateStatusText.Text = customLabel ?? Loc.T("Ошибка", "Error");
+                _updateStatusBtn.Foreground = new SolidColorBrush(_theme.Warn);
+                _updateStatusBtn.BorderBrush = new SolidColorBrush(Color.FromArgb(130, 254, 188, 46));
+                _updateStatusBtn.Background = new SolidColorBrush(Color.FromArgb(24, 254, 188, 46));
+            }
+            else
+            {
+                _updateStatusBtn.IsEnabled = true;
+                _updateStatusText.Text = Loc.T("Обновления", "Updates");
+                _updateStatusBtn.Foreground = new SolidColorBrush(_theme.TextMuted);
+                _updateStatusBtn.BorderBrush = new SolidColorBrush(_theme.BorderStrong);
+                _updateStatusBtn.Background = new SolidColorBrush(_theme.IsDark ? Color.FromArgb(18, 255, 255, 255) : Color.FromArgb(12, 0, 0, 0));
+            }
+        }
+
+        private string FriendlyUpdateError(Exception ex)
+        {
+            if (ex is OperationCanceledException) return Loc.T("Загрузка отменена", "Download cancelled");
+            if (ex is System.Net.WebException) return Loc.T("Нет сети или сервер недоступен: ", "Network error or server unavailable: ") + ex.Message;
+            if (ex is InvalidDataException) return ex.Message;
+            if (ex is IOException || ex is UnauthorizedAccessException) return Loc.T("Файл занят или недостаточно места: ", "File locked or disk error: ") + ex.Message;
+            return ex.Message;
+        }
+
+        private void ShowUpdateErrorModal(string title, string reason, Action onRetry)
+        {
+            SetUpdateButtonState("error", null);
+            StackPanel sp = new StackPanel { Width = 440 };
+            sp.Children.Add(new TextBlock
+            {
+                Text = title,
+                FontSize = 14,
+                FontWeight = FontWeights.Bold,
+                Foreground = new SolidColorBrush(_theme.Warn),
+                Margin = new Thickness(0, 0, 0, 8)
+            });
+            sp.Children.Add(new TextBlock
+            {
+                Text = reason,
+                FontSize = 12.2,
+                Foreground = new SolidColorBrush(_theme.TextMuted),
+                TextWrapping = TextWrapping.Wrap
+            });
+            StackPanel ftr = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            ftr.Children.Add(MakeGhostButton(Loc.T("Закрыть", "Close"), delegate { SetUpdateButtonState("idle", null); CloseModal(); }));
+            if (onRetry != null)
+            {
+                Button retry = MakeAccentButton(Loc.T("Повторить", "Retry"), delegate { CloseModal(); onRetry(); });
+                retry.Margin = new Thickness(8, 0, 0, 0);
+                ftr.Children.Add(retry);
+            }
+            OpenModal(Loc.T("Обновления PulseDrop", "PulseDrop Updates"), sp, ftr);
+        }
+
         private void ShowAppUpdateModal()
         {
-            TextBlock status = new TextBlock { Text = Loc.T("Проверяю manifest.json на GitHub Pages...", "Checking manifest.json on GitHub Pages..."), Foreground = new SolidColorBrush(_theme.TextMuted) };
-            OpenModal(Loc.T("Обновления PulseDrop", "PulseDrop Updates"), status, MakeGhostButton(Loc.T("Закрыть", "Close"), CloseModal));
+            if (_updateBusy) return;
+            _updateBusy = true;
+            _updateCancelRequested = false;
+            SetUpdateButtonState("checking", null);
 
             Thread t = new Thread(delegate ()
             {
                 try
                 {
-                    AppManifest m = UpdaterCore.FetchOnlineManifest(AppInfo.ManifestUrl);
-                    bool newer = UpdaterCore.IsNewerVersion(m.version, AppInfo.Version);
+                    AppManifest m = UpdaterCore.FetchOnlineManifest(AppInfo.ManifestUrl, 8000, TrackUpdateRequest);
+                    string validErr;
+                    if (!UpdaterCore.ValidateManifestIntegrity(m, m != null ? m.version : "", out validErr))
+                        throw new InvalidDataException(validErr);
+
+                    int cmp = UpdaterCore.CompareVersions(m.version, AppInfo.Version);
                     Dispatcher.BeginInvoke(new Action(delegate ()
                     {
-                        StackPanel sp = new StackPanel { Width = 440 };
+                        _updateBusy = false;
+                        if (cmp <= 0)
+                        {
+                            SetUpdateButtonState("uptodate", null);
+                            ShowToast(Loc.T("У вас последняя версия PulseDrop v" + AppInfo.Version, "PulseDrop v" + AppInfo.Version + " is up to date"), "success");
+                            return;
+                        }
+
+                        SetUpdateButtonState("available", Loc.T("↑ v" + m.version, "↑ v" + m.version));
+                        StackPanel sp = new StackPanel { Width = 460 };
                         sp.Children.Add(new TextBlock
                         {
-                            Text = newer
-                                ? Loc.T("Доступна новая версия v" + m.version + "!", "New version v" + m.version + " is available!")
-                                : Loc.T("У вас последняя версия (v" + AppInfo.Version + ").", "You have the latest version (v" + AppInfo.Version + ")."),
-                            FontSize = 14,
+                            Text = Loc.T("Доступна новая версия v" + m.version, "New version v" + m.version + " is available"),
+                            FontSize = 15,
                             FontWeight = FontWeights.Bold,
-                            Foreground = new SolidColorBrush(newer ? _theme.AccentBright : _theme.Success),
-                            Margin = new Thickness(0, 0, 0, 8)
+                            Foreground = new SolidColorBrush(_theme.AccentBright),
+                            Margin = new Thickness(0, 0, 0, 4)
                         });
+                        string metaText = Loc.T("Текущая: v" + AppInfo.Version, "Current: v" + AppInfo.Version);
+                        if (m.installerSize > 0)
+                            metaText += "  ·  " + Loc.T("Установщик: ", "Installer: ") + Loc.FormatBytes(m.installerSize);
+                        TextBlock metaTb = new TextBlock
+                        {
+                            Text = metaText,
+                            FontSize = 11.8,
+                            Foreground = new SolidColorBrush(_theme.TextDim),
+                            Margin = new Thickness(0, 0, 0, 12)
+                        };
+                        System.Windows.Documents.Typography.SetNumeralAlignment(metaTb, FontNumeralAlignment.Tabular);
+                        sp.Children.Add(metaTb);
+
                         List<string> notes = Loc.IsEn && m.notes_en != null && m.notes_en.Count > 0 ? m.notes_en : m.notes;
                         if (notes != null)
-                            foreach (string n in notes)
-                                sp.Children.Add(new TextBlock { Text = "• " + n, FontSize = 12, Foreground = new SolidColorBrush(_theme.TextMuted), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) });
-                        StackPanel ftr = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-                        ftr.Children.Add(MakeGhostButton(Loc.T("Закрыть", "Close"), CloseModal));
-                        if (newer && !string.IsNullOrEmpty(m.installerUrl))
                         {
-                            Button dl = MakeAccentButton(Loc.T("Скачать обновление", "Download Update"), delegate { NativeDialogs.OpenUrl(m.installerUrl); CloseModal(); });
-                            dl.Margin = new Thickness(8, 0, 0, 0);
-                            ftr.Children.Add(dl);
+                            foreach (string n in notes)
+                            {
+                                sp.Children.Add(new TextBlock
+                                {
+                                    Text = "— " + n,
+                                    FontSize = 12.2,
+                                    Foreground = new SolidColorBrush(_theme.TextMuted),
+                                    TextWrapping = TextWrapping.Wrap,
+                                    Margin = new Thickness(0, 0, 0, 5)
+                                });
+                            }
                         }
+
+                        StackPanel ftr = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+                        ftr.Children.Add(MakeGhostButton(Loc.T("Позже", "Later"), CloseModal));
+                        Button updNow = MakeAccentButton(Loc.T("Обновить до v" + m.version, "Update to v" + m.version), delegate { StartIsolatedUpdateDownload(m); });
+                        updNow.Margin = new Thickness(8, 0, 0, 0);
+                        ftr.Children.Add(updNow);
                         OpenModal(Loc.T("Обновления PulseDrop", "PulseDrop Updates"), sp, ftr);
                     }));
                 }
                 catch (Exception ex)
                 {
+                    string errMsg = FriendlyUpdateError(ex);
                     Dispatcher.BeginInvoke(new Action(delegate ()
                     {
-                        status.Text = Loc.T("Не удалось проверить обновления: ", "Could not check updates: ") + ex.Message;
-                        status.Foreground = new SolidColorBrush(_theme.Warn);
+                        _updateBusy = false;
+                        if (_updateCancelRequested)
+                        {
+                            SetUpdateButtonState("idle", null);
+                            return;
+                        }
+                        ShowUpdateErrorModal(Loc.T("Не удалось проверить обновления", "Could not check for updates"), errMsg, ShowAppUpdateModal);
+                    }));
+                }
+            });
+            t.IsBackground = true;
+            t.Start();
+        }
+
+        private void StartIsolatedUpdateDownload(AppManifest m)
+        {
+            if (_updateBusy || m == null) return;
+            string validErr;
+            if (!UpdaterCore.ValidateManifestIntegrity(m, m.version, out validErr))
+            {
+                ShowUpdateErrorModal(Loc.T("Манифест не прошёл проверку", "Manifest validation failed"), validErr, ShowAppUpdateModal);
+                return;
+            }
+            if (string.IsNullOrEmpty(m.installerUrl) || string.IsNullOrEmpty(m.installerSha256))
+            {
+                ShowUpdateErrorModal(Loc.T("Нет данных установщика", "Installer metadata missing"), Loc.T("В манифесте не указаны URL или SHA-256 установщика.", "Installer URL or SHA-256 is missing from manifest."), ShowAppUpdateModal);
+                return;
+            }
+
+            string installDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
+            string updatesRoot = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppInfo.Name, "updates");
+            long neededBytes = UpdaterCore.ComputeRequiredUpdateBytes(m);
+            string spaceErr;
+            if (!UpdaterCore.HasFreeSpaceForUpdate(updatesRoot, neededBytes, out spaceErr) ||
+                !UpdaterCore.HasFreeSpaceForUpdate(installDir, neededBytes, out spaceErr))
+            {
+                ShowUpdateErrorModal(Loc.T("Недостаточно места на диске", "Not enough disk space"), spaceErr, delegate { StartIsolatedUpdateDownload(m); });
+                return;
+            }
+
+            _updateBusy = true;
+            _updateCancelRequested = false;
+            SetUpdateButtonState("downloading", Loc.T("Загрузка 0%", "Downloading 0%"));
+
+            StackPanel sp = new StackPanel { Width = 450 };
+            TextBlock dlTitle = new TextBlock
+            {
+                Text = Loc.T("Загрузка PulseDropSetup.exe (v" + m.version + ")...", "Downloading PulseDropSetup.exe (v" + m.version + ")..."),
+                FontSize = 13.5,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = new SolidColorBrush(_theme.Text),
+                Margin = new Thickness(0, 0, 0, 12)
+            };
+            ProgressBar pb = new ProgressBar
+            {
+                Height = 8,
+                Minimum = 0,
+                Maximum = 100,
+                Value = 0,
+                Foreground = new SolidColorBrush(_theme.AccentBright),
+                Background = new SolidColorBrush(_theme.BgElevated),
+                BorderThickness = new Thickness(0),
+                Margin = new Thickness(0, 0, 0, 8)
+            };
+            TextBlock dlStats = new TextBlock
+            {
+                Text = "0%",
+                FontSize = 11.8,
+                Foreground = new SolidColorBrush(_theme.TextMuted)
+            };
+            System.Windows.Documents.Typography.SetNumeralAlignment(dlStats, FontNumeralAlignment.Tabular);
+            sp.Children.Add(dlTitle);
+            sp.Children.Add(pb);
+            sp.Children.Add(dlStats);
+
+            StackPanel ftr = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            ftr.Children.Add(MakeGhostButton(Loc.T("Отмена", "Cancel"), delegate { CancelActiveUpdateRequest(); }));
+            OpenModal(Loc.T("Обновление PulseDrop", "Updating PulseDrop"), sp, ftr);
+
+            string targetVer = m.version.Trim().TrimStart('v', 'V');
+            string expectedSha = m.installerSha256.Trim();
+            string installerUrl = m.installerUrl;
+            long expectedSize = m.installerSize;
+            int myPid = System.Diagnostics.Process.GetCurrentProcess().Id;
+            string currentLang = Loc.Current;
+
+            Thread t = new Thread(delegate ()
+            {
+                string workDir = System.IO.Path.Combine(updatesRoot, "v" + targetVer + "-" + Guid.NewGuid().ToString("N").Substring(0, 6));
+                string partPath = System.IO.Path.Combine(workDir, "PulseDropSetup." + Guid.NewGuid().ToString("N").Substring(0, 8) + ".part");
+                string setupPath = System.IO.Path.Combine(workDir, "PulseDropSetup.exe");
+                try
+                {
+                    Directory.CreateDirectory(workDir);
+                    UpdaterCore.CleanupOldUpdateCaches(updatesRoot, workDir);
+
+                    UpdaterCore.DownloadFileWithProgress(
+                        installerUrl,
+                        partPath,
+                        expectedSize,
+                        TrackUpdateRequest,
+                        delegate { return _updateCancelRequested; },
+                        delegate (int pct, long done, long total)
+                        {
+                            Dispatcher.BeginInvoke(new Action(delegate ()
+                            {
+                                GlassUi.AnimateProgress(pb, pct, 110);
+                                string stText = pct + "%";
+                                if (total > 0) stText += "  ·  " + Loc.FormatBytes(done) + " / " + Loc.FormatBytes(total);
+                                dlStats.Text = stText;
+                                SetUpdateButtonState("downloading", Loc.T("Загрузка ", "Downloading ") + pct + "%");
+                            }));
+                        }
+                    );
+
+                    if (_updateCancelRequested)
+                        throw new OperationCanceledException(Loc.T("Загрузка отменена", "Download cancelled"));
+
+                    Dispatcher.BeginInvoke(new Action(delegate ()
+                    {
+                        dlStats.Text = Loc.T("Проверка SHA-256 и запуск установщика...", "Verifying SHA-256 and launching updater...");
+                        GlassUi.AnimateProgress(pb, 100, 120);
+                    }));
+
+                    UpdaterCore.VerifyStagedFile(partPath, setupPath, expectedSha);
+
+                    System.Diagnostics.ProcessStartInfo psi = new System.Diagnostics.ProcessStartInfo();
+                    psi.FileName = setupPath;
+                    psi.Arguments = string.Format(
+                        "--update --dir \"{0}\" --pid {1} --target-ver \"{2}\" --lang \"{3}\"",
+                        installDir, myPid, targetVer, currentLang);
+                    psi.WorkingDirectory = workDir;
+                    psi.UseShellExecute = true;
+                    System.Diagnostics.Process.Start(psi);
+
+                    Dispatcher.BeginInvoke(new Action(delegate ()
+                    {
+                        _updateBusy = false;
+                        SuppressFunnel = true;
+                        _skipEntranceAnim = true;
+                        if (_service != null) _service.StopAll();
+                        Storage.SaveHistory(_tasks);
+                        Storage.SaveSettings(_settings);
+                        Application.Current.Shutdown();
+                    }));
+                }
+                catch (Exception ex)
+                {
+                    UpdaterCore.TryDeleteFile(partPath);
+                    bool cancelled = _updateCancelRequested || (ex is OperationCanceledException);
+                    string errMsg = FriendlyUpdateError(ex);
+                    Dispatcher.BeginInvoke(new Action(delegate ()
+                    {
+                        _updateBusy = false;
+                        if (cancelled)
+                        {
+                            SetUpdateButtonState("idle", null);
+                            CloseModal();
+                            ShowToast(Loc.T("Загрузка обновления отменена", "Update download cancelled"), "info");
+                        }
+                        else
+                        {
+                            ShowUpdateErrorModal(Loc.T("Ошибка загрузки обновления", "Update download failed"), errMsg, delegate { StartIsolatedUpdateDownload(m); });
+                        }
                     }));
                 }
             });
@@ -1446,15 +1847,151 @@ namespace PulseDrop
         private void SubmitUrlInput()
         {
             string raw = (_urlInput.Text ?? "").Trim();
+            if (string.Equals(raw, "/sendlogs", StringComparison.OrdinalIgnoreCase) || string.Equals(raw, "/logs", StringComparison.OrdinalIgnoreCase))
+            {
+                _urlInput.Text = "";
+                TriggerManualSendLogs();
+                return;
+            }
             if (!YtDlpService.IsValidUrl(raw))
             {
                 GlassUi.ShakeElement(_urlBarBorder);
                 _urlInput.Focus();
+                TelemetryClient.RecordAction("url_invalid", false, 0, "validation");
                 ShowToast(Loc.T("Вставьте корректную ссылку http:// или https://", "Paste a valid http:// or https:// link"), "warn");
                 return;
             }
             EnqueueUrl(raw, null, null, null);
             _urlInput.Text = "";
+        }
+
+        private Dictionary<string, object> CollectTelemetryContext()
+        {
+            return CollectTelemetryContextWithTools(_service != null ? _service.Tools : null);
+        }
+
+        private Dictionary<string, object> CollectTelemetryContextWithTools(ToolStatus st)
+        {
+            Dictionary<string, object> d = new Dictionary<string, object>();
+            d["platform"] = "windows-wpf";
+            d["view"] = _activeView ?? "grid";
+            d["quality"] = _draftQuality ?? "1080p";
+            d["audio_lang"] = _draftAudioLang ?? "auto";
+            d["container"] = _draftContainer ?? "mp4";
+            d["theme"] = _theme != null && _theme.IsDark ? "dark" : "light";
+            d["tasks"] = _tasks != null ? _tasks.Count : 0;
+            d["session"] = TelemetryClient.GetSessionLabel();
+            if (st != null)
+            {
+                d["ytdlp"] = st.YtDlpReady ? (string.IsNullOrEmpty(st.YtDlpVersion) ? "ok" : st.YtDlpVersion) : "missing";
+                d["ffmpeg"] = st.FfmpegReady ? "ok" : "missing";
+                d["js_rt"] = st.JsRuntimeReady ? (st.JsRuntimeName ?? "ok") : "missing";
+            }
+            return d;
+        }
+
+        private void ShowTelemetryConsentModal()
+        {
+            StackPanel sp = new StackPanel { Width = 470 };
+            sp.Children.Add(new TextBlock
+            {
+                Text = Loc.T(
+                    "Помогает быстрее находить и исправлять ошибки. Без файлов, ссылок, путей и личных данных. Можно изменить в Настройках в любой момент.",
+                    "Helps fix bugs faster. Never sends files, links, paths, or personal data. You can toggle this anytime in Settings."),
+                FontSize = 12.6,
+                Foreground = new SolidColorBrush(_theme.TextMuted),
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 14)
+            });
+            GlassUi.GlassSwitchControl sw = new GlassUi.GlassSwitchControl(
+                Loc.T("Разрешить отправку анонимной диагностики", "Allow anonymous diagnostics"),
+                false, _theme, Color.FromRgb(48, 209, 88), null);
+            sp.Children.Add(sw.Root);
+
+            StackPanel ftr = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            ftr.Children.Add(MakeGhostButton(Loc.T("Что именно отправляется?", "What is sent?"), delegate
+            {
+                ShowTelemetryJsonModal(TelemetryClient.BuildSamplePayloadJson(), Loc.T("Пример отчёта (JSON)", "Sample report (JSON)"));
+            }));
+            Button save = MakeAccentButton(Loc.T("Сохранить и продолжить", "Save & continue"), delegate
+            {
+                string newId;
+                TelemetryClient.SetEnabled(sw.IsChecked, out newId);
+                _settings.TelemetryEnabled = sw.IsChecked;
+                _settings.TelemetryPromptShown = true;
+                _settings.InstallId = newId;
+                Storage.SaveSettings(_settings);
+                if (sw.IsChecked)
+                    TelemetryClient.TrackEventAsync("start", "opt_in_enabled", null, 0, true, CollectTelemetryContext());
+                CloseModal();
+            });
+            save.Margin = new Thickness(8, 0, 0, 0);
+            ftr.Children.Add(save);
+            OpenModal(Loc.T("Анонимная диагностика (Opt-In)", "Anonymous Diagnostics (Opt-In)"), sp, ftr);
+        }
+
+        private void ShowTelemetryJsonModal(string json, string title)
+        {
+            string pretty = Storage.FormatJson(json);
+            StackPanel sp = new StackPanel { Width = 540 };
+            TextBox tb = MakeStyledTextBox(pretty, "");
+            tb.IsReadOnly = true;
+            tb.AcceptsReturn = true;
+            tb.Height = 300;
+            tb.FontFamily = new FontFamily("Consolas");
+            tb.FontSize = 11.2;
+            tb.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+            sp.Children.Add(tb);
+
+            StackPanel ftr = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            ftr.Children.Add(MakeGhostButton(Loc.T("Копировать", "Copy"), delegate
+            {
+                try { Clipboard.SetText(pretty); ShowToast(Loc.T("JSON скопирован", "JSON copied"), "success"); } catch { }
+            }));
+            Button close = MakeAccentButton(Loc.T("Понятно", "Close"), CloseModal);
+            close.Margin = new Thickness(8, 0, 0, 0);
+            ftr.Children.Add(close);
+            OpenModal(title, sp, ftr);
+        }
+
+        private void ShowActionLogModal()
+        {
+            List<string> lines = TelemetryClient.GetActionLogSnapshot(60);
+            string body = lines.Count > 0 ? string.Join("\r\n", lines.ToArray()) : Loc.T("Журнал действий пока пуст.", "Action log is empty.");
+            StackPanel sp = new StackPanel { Width = 540 };
+            TextBox tb = MakeStyledTextBox(body, "");
+            tb.IsReadOnly = true;
+            tb.AcceptsReturn = true;
+            tb.Height = 280;
+            tb.FontFamily = new FontFamily("Consolas");
+            tb.FontSize = 11.2;
+            tb.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+            sp.Children.Add(tb);
+
+            StackPanel ftr = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            ftr.Children.Add(MakeGhostButton(Loc.T("Отправить в Discord", "Send to Discord"), delegate { TriggerManualSendLogs(); }));
+            Button close = MakeAccentButton(Loc.T("Закрыть", "Close"), CloseModal);
+            close.Margin = new Thickness(8, 0, 0, 0);
+            ftr.Children.Add(close);
+            OpenModal(Loc.T("Журнал действий", "Action Log"), sp, ftr);
+        }
+
+        private void TriggerManualSendLogs()
+        {
+            ShowToast(Loc.T("Отправляю обезличенный лог действий...", "Sending anonymized action log..."), "info");
+            TelemetryClient.RecordAction("manual_send_logs", true, 0, "user");
+            Thread t = new Thread(delegate ()
+            {
+                bool ok = TelemetryClient.SendActionLogNow("manual_send_logs");
+                Dispatcher.BeginInvoke(new Action(delegate ()
+                {
+                    ShowToast(
+                        ok ? Loc.T("Лог действий отправлен!", "Action log sent!") : Loc.T("Не удалось отправить лог (нет сети или лимит).", "Could not send log (offline or rate limit)."),
+                        ok ? "success" : "warn");
+                }));
+            });
+            t.IsBackground = true;
+            t.Start();
         }
 
         private void EnqueueUrl(string url, string qualityOverride, string formatId, VideoInfo meta)
@@ -1467,6 +2004,7 @@ namespace PulseDrop
             task.Thumbnail = meta != null ? meta.Thumbnail : "";
             task.Quality = !string.IsNullOrEmpty(qualityOverride) ? qualityOverride : _draftQuality;
             task.Container = _draftContainer;
+            task.AudioLang = _draftAudioLang;
             task.FormatId = formatId ?? "";
             task.Subtitles = _draftSubtitles;
             task.PlaylistMode = _draftPlaylist;
@@ -1481,6 +2019,7 @@ namespace PulseDrop
 
             _tasks.Insert(0, task);
             Storage.SaveHistory(_tasks);
+            TelemetryClient.RecordAction("enqueue", true, 0, task.Quality + "," + task.AudioLang + "," + task.Container);
             _service.Enqueue(task);
             RenderTasks();
             if (_activeView == "feeds" || _activeView == "console") SwitchView("grid");
@@ -1517,10 +2056,29 @@ namespace PulseDrop
             ShowToast(Loc.T("Отменено: ", "Cancelled: ") + count, "warn");
         }
 
+        private HashSet<string> _reportedTaskTelemetry = new HashSet<string>();
+
         private void OnTaskUpdated(DownloadTask task)
         {
             Dispatcher.BeginInvoke(new Action(delegate ()
             {
+                if (task != null && (task.Status == "completed" || task.Status == "error"))
+                {
+                    string key = task.Id + ":" + task.Status;
+                    if (!_reportedTaskTelemetry.Contains(key))
+                    {
+                        _reportedTaskTelemetry.Add(key);
+                        bool ok = task.Status == "completed";
+                        TelemetryClient.RecordAction("download", ok, 0, task.Quality + "," + (task.AudioLang ?? "auto") + "," + task.Container);
+                        TelemetryClient.TrackEventAsync(
+                            ok ? "op" : "error",
+                            ok ? "download_ok" : "download_error",
+                            ok ? null : new Exception(task.Error ?? "download_error"),
+                            0,
+                            ok,
+                            CollectTelemetryContext());
+                    }
+                }
                 Storage.SaveHistory(_tasks);
                 RenderTasks();
             }));
@@ -1846,8 +2404,10 @@ namespace PulseDrop
                 AddChip(Loc.T("Обложка", "Thumbnail"), delegate { _draftSaveThumb = false; RefreshInlineToolStates(); RenderDraftChips(); });
             if (_draftSponsorBlock)
                 AddChip("SponsorBlock", delegate { _draftSponsorBlock = false; RenderDraftChips(); });
+            if (!string.IsNullOrEmpty(_draftAudioLang) && _draftAudioLang != "auto")
+                AddChip(Loc.T("Озвучка: ", "Audio: ") + AudioLangToLabel(_draftAudioLang), delegate { _draftAudioLang = "auto"; RefreshInlineToolStates(); RenderDraftChips(); });
             if (_draftCookies != "none" && !string.IsNullOrEmpty(_draftCookies))
-                AddChip("Cookies: " + _draftCookies, delegate { _draftCookies = "none"; RenderDraftChips(); });
+                AddChip("Cookies: " + _draftCookies, delegate { _draftCookies = "none"; RefreshInlineToolStates(); RenderDraftChips(); });
         }
 
         private void AddChip(string text, Action onRemove)
@@ -1870,7 +2430,7 @@ namespace PulseDrop
 
             StyleTool(_btnTrim, !string.IsNullOrEmpty(_draftTrimStart) || !string.IsNullOrEmpty(_draftTrimEnd));
             StyleTool(_btnPreview, false);
-            StyleTool(_btnMore, _draftSponsorBlock || (_draftCookies != "none" && !string.IsNullOrEmpty(_draftCookies)));
+            StyleTool(_btnMore, _draftSponsorBlock || (_draftAudioLang != "auto" && !string.IsNullOrEmpty(_draftAudioLang)) || (_draftCookies != "none" && !string.IsNullOrEmpty(_draftCookies)));
             StyleTool(_btnSubs, _draftSubtitles);
             StyleTool(_btnPlaylist, _draftPlaylist);
             StyleTool(_btnThumb, _draftSaveThumb);
@@ -1982,6 +2542,8 @@ namespace PulseDrop
             if (_themeDarkBtn != null) _themeDarkBtn.Foreground = new SolidColorBrush(_theme.TextMuted);
             if (_themeLightBtn != null) _themeLightBtn.Foreground = new SolidColorBrush(_theme.TextMuted);
             if (_gearBtn != null) _gearBtn.Foreground = new SolidColorBrush(_theme.TextMuted);
+            if (!_updateBusy && _updateStatusBtn != null && _updateStatusText != null)
+                SetUpdateButtonState("idle", null);
 
             _statActive.Foreground = new SolidColorBrush(_theme.TextMuted);
             _statDone.Foreground = new SolidColorBrush(_theme.TextMuted);
@@ -2066,6 +2628,8 @@ namespace PulseDrop
             _drawerIntro.Text = Loc.T("Нажмите на любой шаг ниже — я подсвечу нужную кнопку прямо над панелью.", "Click any step below — I'll highlight the matching button right above.");
             if (_chkShowPopupStartup != null && _chkShowPopupStartup.LabelText != null)
                 _chkShowPopupStartup.LabelText.Text = Loc.T("Показывать плашку при запуске", "Show banner on startup");
+            if (!_updateBusy && _updateStatusBtn != null && _updateStatusText != null)
+                SetUpdateButtonState("idle", null);
         }
 
         private void OnMainKeyDown(object sender, KeyEventArgs e)

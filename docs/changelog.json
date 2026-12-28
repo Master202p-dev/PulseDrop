@@ -1,8 +1,58 @@
 [
   {
+    "version": "1.4",
+    "date": "2026-12-28",
+    "latest": true,
+    "title": "Русская озвучка YouTube, эффект воронки Funnel Warp и учёт версий X.Y",
+    "title_en": "YouTube Audio Track Selector, Funnel Warp & Unified X.Y Versioning",
+    "tag": "release",
+    "categories": ["fix", "design", "perf"],
+    "releaseUrl": "https://github.com/Master202p-dev/PulseDrop/releases/tag/v1.4",
+    "downloadUrl": "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.4/PulseDropSetup.exe",
+    "story": "Исправили скачивание видео с несколькими аудиодорожками на YouTube (теперь в RU-регионе по умолчанию берётся русская дорожка или оригинал, а не случайный английский AI-дубляж), перевели окно на эффект воронки Funnel Warp + перетаскивание 1:1 и перешли на единый файл версий VERSION (X.Y).",
+    "story_en": "Fixed multi-language YouTube downloads (prioritizing Russian/regional audio or the original track over unwanted AI dubs), switched window motion to GPU Funnel Warp + 1:1 native drag, and adopted unified X.Y versioning from VERSION.",
+    "highlights": [
+      {
+        "type": "fix",
+        "text": "Умный выбор языка озвучки YouTube («Авто RU приоритет», «Русский», «Оригинал», «Английский» или стандартный yt-dlp) в «Настройках» и быстром меню ⋯ + передача youtube:lang",
+        "text_en": "Smart YouTube audio track language selector (Auto, Russian, Original, English, or yt-dlp default) in Settings and the ⋯ popover plus youtube:lang extractor hint"
+      },
+      {
+        "type": "fix",
+        "text": "Переработана кнопка «Обновления» (6 состояний, без кэша, изолированная загрузка Setup.exe в temp с отменой и SHA-256, ожидание --pid, staging + автооткат rollback и запрет смешивания версий)",
+        "text_en": "Rebuilt Updates button (6 states, no-cache check, isolated temp Setup.exe download with Abort & SHA-256, --pid wait, atomic staging + rollback & mixed-version rejection)"
+      },
+      {
+        "type": "new",
+        "text": "GPU-эффект воронки (Funnel Warp, 380 мс) при открытии, сворачивании и развороте окна в PulseDrop и PulseDropSetup + строгое нативное перетаскивание 1:1 без отставания",
+        "text_en": "GPU Funnel Warp (380ms) for window open, minimize, and restore across PulseDrop and PulseDropSetup plus strictly 1:1 native DragMove"
+      },
+      {
+        "type": "perf",
+        "text": "Безопасный GPU cross-fade 160 мс на стеклянных кнопках окна и пауза фоновых свечений при сворачивании или отключении анимаций (0% CPU в покое)",
+        "text_en": "Safe 160ms GPU cross-fade on Glass Circle window controls and automatic ambient orb pause when minimized or under Reduced Motion (0% idle CPU)"
+      },
+      {
+        "type": "new",
+        "text": "Единый источник версии VERSION формата X.Y, скрипт bump-version.ps1 и автогенерация версии при сборке",
+        "text_en": "Single-source VERSION file in X.Y format, bump-version.ps1 helper, and build-time version sync"
+      },
+      {
+        "type": "new",
+        "text": "Анонимная диагностика (Opt-In, выключена по умолчанию): клиент-скруббер PII, просмотр JSON и журнала действий в «Настройках», ручная отправка /sendlogs",
+        "text_en": "Opt-In anonymous diagnostics (off by default): client-side PII scrubber, JSON & action-log viewer in Settings, and manual /sendlogs"
+      },
+      {
+        "type": "new",
+        "text": "Android-компаньон PulseDrop.apk (Android 7+, ~241 КБ): приём ссылок «Поделиться → PulseDrop», загрузка прямых медиафайлов и команды yt-dlp с RU-озвучкой",
+        "text_en": "Android companion PulseDrop.apk (Android 7+, ~241 KB): Share Intent receiver, direct media downloads, and yt-dlp command builder with RU audio priority"
+      }
+    ]
+  },
+  {
     "version": "1.3.1",
     "date": "2026-12-27",
-    "latest": true,
+    "latest": false,
     "title": "Полировка физического отклика, доступности и чистый главный экран",
     "title_en": "Motion Polish, Accessibility Fixes & Cleaner Main Window",
     "tag": "fix",

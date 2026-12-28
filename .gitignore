@@ -10,6 +10,7 @@ dist/
 out/
 bin/
 obj/
+src/VersionInfo.g.cs
 
 # Local private/internal files (never commit!)
 AI_MASTER_PROFILE.md

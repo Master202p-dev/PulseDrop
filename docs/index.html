@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>PulseDrop — YouTube &amp; Media Downloader for Windows</title>
-  <meta name="description" content="Лёгкий нативный C# / WPF загрузчик видео и аудио для Windows с плавной пружинной физикой 144+ FPS, автопоиском компонентов и проверкой SHA-256.">
+  <meta name="description" content="Лёгкий нативный C# / WPF загрузчик видео и аудио для Windows с эффектом воронки Funnel Warp, выбором языка озвучки YouTube, автопоиском компонентов и проверкой SHA-256.">
   <link rel="icon" href="assets/icon.png">
   <style>
     :root {
@@ -17,7 +17,7 @@
       --rim-top: rgba(255, 255, 255, 0.22);
       --text: #F2F3F7;
       --muted: #A1A5B5;
-      --dim: #767B8C;
+      --dim: #8A8F9F;
       --accent: #FF3B73;
       --accent-2: #D91856;
       --accent-soft: rgba(255, 59, 115, 0.14);
@@ -292,6 +292,7 @@
       font-family: var(--mono);
       font-size: 11.5px;
       color: var(--muted);
+      text-decoration: none;
       transition: border-color 150ms, color 150ms, background 150ms;
     }
     .hash-chip:hover { border-color: var(--accent-border); color: var(--text); background: var(--accent-soft); }
@@ -716,7 +717,7 @@
       font-size: 14px;
       color: var(--text);
       line-height: 1.5;
-      padding-left: 18px;
+      padding-left: 20px;
       position: relative;
     }
     .vd-group li::before { content: "—"; position: absolute; left: 0; color: var(--dim); }
@@ -865,7 +866,7 @@
       <a class="brand" href="#top">
         <img src="assets/icon.png" alt="PulseDrop">
         <span>PulseDrop</span>
-        <span class="ver-pill tabular" id="navVer">v1.3.1</span>
+        <span class="ver-pill tabular" id="navVer">v1.4</span>
       </a>
       <nav class="nav" aria-label="Primary">
         <a href="#features" data-i18n="nav_features">Возможности</a>
@@ -879,7 +880,7 @@
           <button type="button" data-set-lang="ru" aria-pressed="true">RU</button>
           <button type="button" data-set-lang="en" aria-pressed="false">EN</button>
         </div>
-        <a class="btn btn-primary btn-sm" id="navDownloadBtn" href="https://github.com/Master202p-dev/PulseDrop/releases/download/v1.3.1/PulseDropSetup.exe" data-i18n="nav_dl">Скачать</a>
+        <a class="btn btn-primary btn-sm" id="navDownloadBtn" href="https://github.com/Master202p-dev/PulseDrop/releases/download/v1.4/PulseDropSetup.exe" data-i18n="nav_dl">Скачать</a>
       </div>
     </div>
   </header>
@@ -890,24 +891,29 @@
       <div>
         <div class="pills">
           <span class="pill"><span class="pill-dot"></span>Windows 10/11</span>
-          <span class="pill">C# / WPF · .NET 4.8</span>
-          <span class="pill">MIT · Open Source</span>
+          <span class="pill">Android 7+ (.apk)</span>
+          <span class="pill">C# / WPF · MIT</span>
         </div>
         <h1 id="heroTitle">Скачивай видео без лишнего.<br><span class="accent-text">Быстро и красиво.</span></h1>
-        <p class="hero-sub" data-i18n="hero_sub">Нативное приложение для Windows с тёмным матовым стеклом, пружинной физикой 144+ FPS, вылазящей инструкцией и автопоиском yt-dlp, FFmpeg и JS Runtime.</p>
+        <p class="hero-sub" data-i18n="hero_sub">Нативное приложение для Windows с тёмным матовым стеклом, эффектом воронки Funnel Warp, выбором русской озвучки YouTube и автопоиском yt-dlp, FFmpeg и JS Runtime.</p>
         <div class="hero-cta">
-          <a class="btn btn-primary" id="heroDlBtn" href="https://github.com/Master202p-dev/PulseDrop/releases/download/v1.3.1/PulseDropSetup.exe">
+          <a class="btn btn-primary" id="heroDlBtn" href="https://github.com/Master202p-dev/PulseDrop/releases/download/v1.4/PulseDropSetup.exe">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
             <span id="heroDlLabel">Скачать PulseDropSetup.exe</span>
           </a>
-          <a class="btn btn-glass" href="https://github.com/Master202p-dev/PulseDrop" target="_blank" rel="noopener" data-i18n="hero_gh">Открыть на GitHub ↗</a>
+          <a class="btn btn-glass" id="heroApkBtn" href="https://github.com/Master202p-dev/PulseDrop/releases/download/v1.4/PulseDrop.apk">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>
+            <span id="heroApkLabel">Android (.apk)</span>
+          </a>
+          <a class="btn btn-glass" href="https://github.com/Master202p-dev/PulseDrop" target="_blank" rel="noopener" data-i18n="hero_gh">GitHub ↗</a>
         </div>
         <div class="hero-meta tabular">
-          <span id="heroSizeText">PulseDropSetup.exe · ~699 КБ</span>
+          <span id="heroSizeText">PulseDropSetup.exe · ~775 КБ</span>
           <button type="button" class="hash-chip" id="copyHashBtn" title="Copy SHA-256">
             <span>SHA-256:</span>
-            <span id="heroHashShort">41bd427e…250e</span>
+            <span id="heroHashShort">e6e0e419…07e9</span>
           </button>
+          <span id="heroApkMeta">APK · ~241 КБ</span>
         </div>
       </div>
 
@@ -986,7 +992,7 @@
         <article class="b-card">
           <div class="b-top">
             <div class="b-ico"><svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
-            <span class="b-stat tabular" id="statAppSize">~476 КБ</span>
+            <span class="b-stat tabular" id="statAppSize">~523 КБ</span>
           </div>
           <h3 data-i18n="f1_t">Нативный C# / WPF</h3>
           <p data-i18n="f1_d">Один компактный исполняемый файл без тяжёлых рантаймов — мгновенный запуск и минимальное потребление памяти.</p>
@@ -994,10 +1000,10 @@
         <article class="b-card">
           <div class="b-top">
             <div class="b-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
-            <span class="b-stat tabular">144+ FPS</span>
+            <span class="b-stat tabular">1:1 + Warp</span>
           </div>
-          <h3 data-i18n="f2_t">Пружинная физика окна</h3>
-          <p data-i18n="f2_d">Разблокированная частота кадров монитора, плавное перетаскивание Spring Follow и 0% нагрузки на процессор в покое.</p>
+          <h3 data-i18n="f2_t">Воронка и перетаскивание 1:1</h3>
+          <p data-i18n="f2_d">Плавный GPU-эффект воронки при открытии и сворачивании окна, чёткое перетаскивание без отставания и 0% CPU в покое.</p>
         </article>
         <article class="b-card">
           <div class="b-top">
@@ -1065,7 +1071,7 @@
           <div class="sim-rows" id="simRows"></div>
           <div class="sim-foot">
             <span id="simStatus" data-i18n="sim_wait">Готов к проверке ревизии</span>
-            <span class="tabular" id="simVer">manifest v1.3.1</span>
+            <span class="tabular" id="simVer">manifest v1.4</span>
           </div>
         </div>
       </div>
@@ -1081,7 +1087,7 @@
         <aside class="vlog-side">
           <div class="vlog-side-head">
             <span class="vlog-side-title" data-i18n="vlog_side_t">Версии</span>
-            <span class="vlog-count tabular" id="vlogCount">6 версий</span>
+            <span class="vlog-count tabular" id="vlogCount">7 версий</span>
           </div>
           <div class="vlog-list" id="vlogList" role="tablist" aria-label="Release versions"></div>
         </aside>
@@ -1097,7 +1103,7 @@
           <p data-i18n="cta_desc">Весь исходный код PulseDrop, установщика и скрипта публикации открыт на GitHub. Проверяйте сборку, предлагайте идеи или собирайте самостоятельно через встроенный csc.exe.</p>
         </div>
         <div class="cta-btns">
-          <a class="btn btn-primary" id="ctaDlBtn" href="https://github.com/Master202p-dev/PulseDrop/releases/download/v1.3.1/PulseDropSetup.exe" data-i18n="cta_dl">Скачать релиз</a>
+          <a class="btn btn-primary" id="ctaDlBtn" href="https://github.com/Master202p-dev/PulseDrop/releases/download/v1.4/PulseDropSetup.exe" data-i18n="cta_dl">Скачать релиз</a>
           <a class="btn btn-glass" href="https://github.com/Master202p-dev/PulseDrop" target="_blank" rel="noopener" data-i18n="cta_src">Исходный код ↗</a>
         </div>
       </div>
@@ -1123,20 +1129,43 @@
 
       var FALLBACK_MANIFEST = {
         app: "PulseDrop",
-        version: "1.3.1",
-        released: "2026-12-27",
+        version: "1.4",
+        released: "2026-12-28",
         repoUrl: "https://github.com/Master202p-dev/PulseDrop",
-        installerUrl: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.3.1/PulseDropSetup.exe",
-        installerSize: 715264,
-        installerSha256: "41bd427e980cd8fac0cd25f415dddd7c3585e0e5f790299e634e70f0a8c4250e",
-        files: [{ name: "PulseDrop.exe", size: 487424, sha256: "8295fdc8056ef85a6a1871bb35863e082e042c887da970c2dc85a0f2ae3caa45" }]
+        installerUrl: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.4/PulseDropSetup.exe",
+        installerSize: 793600,
+        installerSha256: "e6e0e419621a3b27082fa3401ddc5d7ef8b5d06d6e716900632be4d2afc107e9",
+        androidUrl: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.4/PulseDrop.apk",
+        androidSize: 246701,
+        androidSha256: "79ac417a27943ac05d6a4ac3d2deaf4fdfb22da30dc2a10bc77af3b40739ed0f",
+        files: [{ name: "PulseDrop.exe", size: 535040, sha256: "ab8fbe34726fa9cd3c185de8218b9f41d83bc42cf182459d853c62c25aa1d0d5" }]
       };
 
       var FALLBACK_VLOG = [
         {
+          version: "1.4",
+          date: "2026-12-28",
+          latest: true,
+          title: "Русская озвучка YouTube, эффект воронки Funnel Warp и учёт версий X.Y",
+          title_en: "YouTube Audio Track Selector, Funnel Warp & Unified X.Y Versioning",
+          releaseUrl: "https://github.com/Master202p-dev/PulseDrop/releases/tag/v1.4",
+          downloadUrl: "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.4/PulseDropSetup.exe",
+          story: "Исправили скачивание видео с несколькими аудиодорожками на YouTube (теперь в RU-регионе по умолчанию берётся русская дорожка или оригинал, а не случайный английский AI-дубляж), перевели окно на эффект воронки Funnel Warp + перетаскивание 1:1 и перешли на единый файл версий VERSION (X.Y).",
+          story_en: "Fixed multi-language YouTube downloads (prioritizing Russian/regional audio or the original track over unwanted AI dubs), switched window motion to GPU Funnel Warp + 1:1 native drag, and adopted unified X.Y versioning from VERSION.",
+          highlights: [
+            { type: "fix", text: "Умный выбор языка озвучки YouTube («Авто RU приоритет», «Русский», «Оригинал», «Английский» или стандартный yt-dlp) в «Настройках» и быстром меню ⋯ + передача youtube:lang", text_en: "Smart YouTube audio track language selector (Auto, Russian, Original, English, or yt-dlp default) in Settings and the ⋯ popover plus youtube:lang extractor hint" },
+            { type: "fix", text: "Переработана кнопка «Обновления» (6 состояний, без кэша, изолированная загрузка Setup.exe в temp с отменой и SHA-256, ожидание --pid, staging + автооткат rollback и запрет смешивания версий)", text_en: "Rebuilt Updates button (6 states, no-cache check, isolated temp Setup.exe download with Abort & SHA-256, --pid wait, atomic staging + rollback & mixed-version rejection)" },
+            { type: "new", text: "GPU-эффект воронки (Funnel Warp, 380 мс) при открытии, сворачивании и развороте окна в PulseDrop и PulseDropSetup + строгое нативное перетаскивание 1:1 без отставания", text_en: "GPU Funnel Warp (380ms) for window open, minimize, and restore across PulseDrop and PulseDropSetup plus strictly 1:1 native DragMove" },
+            { type: "perf", text: "Безопасный GPU cross-fade 160 мс на стеклянных кнопках окна и пауза фоновых свечений при сворачивании или отключении анимаций (0% CPU в покое)", text_en: "Safe 160ms GPU cross-fade on Glass Circle window controls and automatic ambient orb pause when minimized or under Reduced Motion (0% idle CPU)" },
+            { type: "new", text: "Единый источник версии VERSION формата X.Y, скрипт bump-version.ps1 и автогенерация версии при сборке", text_en: "Single-source VERSION file in X.Y format, bump-version.ps1 helper, and build-time version sync" },
+            { type: "new", text: "Анонимная диагностика (Opt-In, выключена по умолчанию): клиент-скруббер PII, просмотр JSON и журнала действий в «Настройках», ручная отправка /sendlogs", text_en: "Opt-In anonymous diagnostics (off by default): client-side PII scrubber, JSON & action-log viewer in Settings, and manual /sendlogs" },
+            { type: "new", text: "Android-компаньон PulseDrop.apk (Android 7+, ~241 КБ): приём ссылок «Поделиться → PulseDrop», загрузка прямых медиафайлов и команды yt-dlp с RU-озвучкой", text_en: "Android companion PulseDrop.apk (Android 7+, ~241 KB): Share Intent receiver, direct media downloads, and yt-dlp command builder with RU audio priority" }
+          ]
+        },
+        {
           version: "1.3.1",
           date: "2026-12-27",
-          latest: true,
+          latest: false,
           title: "Полировка физического отклика, доступности и чистый главный экран",
           title_en: "Motion Polish, Accessibility Fixes & Cleaner Main Window",
           releaseUrl: "https://github.com/Master202p-dev/PulseDrop/releases/tag/v1.3.1",
@@ -1242,9 +1271,10 @@
           nav_vlog: "Журнал",
           nav_dl: "Скачать",
           hero_html: 'Скачивай видео без лишнего.<br><span class="accent-text">Быстро и красиво.</span>',
-          hero_sub: "Нативное приложение для Windows с тёмным матовым стеклом, пружинной физикой 144+ FPS, вылазящей инструкцией и автопоиском yt-dlp, FFmpeg и JS Runtime.",
+          hero_sub: "Нативное приложение для Windows с тёмным матовым стеклом, эффектом воронки Funnel Warp, выбором русской озвучки YouTube, автопоиском утилит и лёгким Android-компаньоном.",
           hero_dl: "Скачать PulseDropSetup.exe",
-          hero_gh: "Открыть на GitHub ↗",
+          hero_apk: "Android (.apk)",
+          hero_gh: "GitHub ↗",
           tab_demo: "Интерактивное демо",
           tab_shot: "Живой скриншот",
           demo_hint: "Интерактивная симуляция без сети",
@@ -1257,14 +1287,14 @@
           feat_desc: "Никакого Electron и сотни мегабайт кэша — только нативный Windows-движок, честная физика интерфейса и прозрачные исходники.",
           f1_t: "Нативный C# / WPF",
           f1_d: "Один компактный исполняемый файл без тяжёлых рантаймов — мгновенный запуск и минимальное потребление памяти.",
-          f2_t: "Пружинная физика окна",
-          f2_d: "Разблокированная частота кадров монитора, плавное перетаскивание Spring Follow и 0% нагрузки на процессор в покое.",
+          f2_t: "Воронка и перетаскивание 1:1",
+          f2_d: "Плавный GPU-эффект воронки при открытии и сворачивании окна, чёткое перетаскивание без отставания и 0% CPU в покое.",
           f3_t: "Проверка целостности",
           f3_d: "Каждый файл обновления сверяется с эталонным хэшем манифеста до установки. Подменённый файл отклоняется автоматически.",
           f4_t: "Автопоиск компонентов",
           f4_d: "Сам находит yt-dlp, ffmpeg, ffprobe и YouTube JS Runtime (Deno / Node.js / Bun) и докачивает недостающее в один клик.",
           f5_t: "Видео, звук и обрезка",
-          f5_d: "Выбор качества, вырезка фрагмента по времени, субтитры, SponsorBlock, обложки, метаданные и пакетная очередь ссылок.",
+          f5_d: "Выбор качества и языка озвучки YouTube, вырезка фрагмента по времени, субтитры, SponsorBlock, обложки, метаданные и пакетная очередь.",
           f6_s: "0 прав админа",
           f6_t: "Безопасная папка и RU/EN",
           f6_d: "Устанавливается в профиль пользователя, бережёт личные файлы и сам подбирает язык при первом запуске.",
@@ -1309,9 +1339,10 @@
           nav_vlog: "Changelog",
           nav_dl: "Download",
           hero_html: 'Download video effortlessly.<br><span class="accent-text">Fast and refined.</span>',
-          hero_sub: "Native Windows desktop app with dark matte glass, 144+ FPS spring physics, interactive guide drawer, and automatic yt-dlp, FFmpeg & JS Runtime discovery.",
+          hero_sub: "Native Windows desktop app with dark matte glass, GPU Funnel Warp animations, smart YouTube audio track selection, automatic dependency discovery, and a lightweight Android companion.",
           hero_dl: "Download PulseDropSetup.exe",
-          hero_gh: "View on GitHub ↗",
+          hero_apk: "Android (.apk)",
+          hero_gh: "GitHub ↗",
           tab_demo: "Interactive Demo",
           tab_shot: "Live Screenshot",
           demo_hint: "Offline interactive simulation",
@@ -1324,14 +1355,14 @@
           feat_desc: "No Electron and no bloated cache — just a native Windows engine, tactile window physics, and open source code.",
           f1_t: "Native C# / WPF",
           f1_d: "One compact executable with zero heavy runtimes — instant launch and minimal memory footprint.",
-          f2_t: "Spring Window Physics",
-          f2_d: "Unlocked high refresh rate, smooth Spring Follow window dragging, and 0% CPU usage while idle.",
+          f2_t: "Funnel Warp & 1:1 Drag",
+          f2_d: "Smooth GPU funnel animation on window open, minimize, and restore, native 1:1 dragging with zero lag, and 0% idle CPU.",
           f3_t: "Integrity Verified",
           f3_d: "Every update file is matched against the manifest SHA-256 hash before install. Tampered files are rejected automatically.",
           f4_t: "Dependency Scanner",
           f4_d: "Auto-discovers yt-dlp, ffmpeg, ffprobe & YouTube JS Runtime (Deno / Node.js / Bun) and installs missing items in 1 click.",
           f5_t: "Video, Audio & Trim",
-          f5_d: "Quality picker, time trimming, subtitles, SponsorBlock, cover art, metadata, and batch URL queue.",
+          f5_d: "Quality & YouTube audio track selector, time trimming, subtitles, SponsorBlock, cover art, metadata, and batch URL queue.",
           f6_s: "No admin rights",
           f6_t: "Safe Folder & RU/EN",
           f6_d: "Installs into your user profile, protects personal files, and auto-detects language on first run.",
@@ -1419,10 +1450,22 @@
         $("navDownloadBtn").href = url;
         $("heroDlBtn").href = url;
         $("ctaDlBtn").href = url;
-        var kb = m.installerSize ? Math.round(m.installerSize / 1024) : 694;
+        var kb = m.installerSize ? Math.round(m.installerSize / 1024) : 775;
         $("heroSizeText").textContent = "PulseDropSetup.exe · ~" + kb + " " + t("kb");
         if (m.files && m.files[0] && m.files[0].size) {
           $("statAppSize").textContent = "~" + Math.round(m.files[0].size / 1024) + " " + t("kb");
+        }
+        var apkBtn = $("heroApkBtn");
+        var apkMeta = $("heroApkMeta");
+        if (apkBtn) {
+          var apkUrl = m.androidUrl || ("https://github.com/Master202p-dev/PulseDrop/releases/download/v" + ver + "/PulseDrop.apk");
+          apkBtn.href = apkUrl;
+          var apkKb = m.androidSize ? Math.round(m.androidSize / 1024) : 241;
+          $("heroApkLabel").textContent = t("hero_apk");
+          if (apkMeta) {
+            var ah = m.androidSha256 || "";
+            apkMeta.textContent = "APK · ~" + apkKb + " " + t("kb") + (ah.length > 12 ? (" (" + ah.slice(0, 6) + "…)") : "");
+          }
         }
         var h = m.installerSha256 || "";
         $("heroHashShort").textContent = h.length > 14 ? (h.slice(0, 8) + "…" + h.slice(-4)) : h;
@@ -1658,7 +1701,7 @@
       }
 
       function applyHashVersion() {
-        var m = (location.hash || "").match(/^#v(\d+\.\d+\.\d+)$/);
+        var m = (location.hash || "").match(/^#v(\d+\.\d+(?:\.\d+)?)$/);
         if (m && state.vlog.some(function (r) { return r.version === m[1]; })) {
           state.selectedVer = m[1];
         } else if (state.vlog[0]) {
@@ -1766,7 +1809,7 @@
       runSim();
 
       if (location.protocol === "http:" || location.protocol === "https:") {
-        var bust = "?v=1.3.1&t=" + Date.now();
+        var bust = "?v=1.4&t=" + Date.now();
         fetch("manifest.json" + bust, { cache: "no-store" })
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (data) { if (data && data.version) { state.manifest = data; applyManifestUI(); } })

@@ -36,6 +36,7 @@ namespace PulseDrop
         private bool _draftSponsorBlock;
         private string _draftQuality = "1080p";
         private string _draftContainer = "mp4";
+        private string _draftAudioLang = "auto";
         private string _draftCookies = "none";
         private string _draftTrimStart = "";
         private string _draftTrimEnd = "";
@@ -107,9 +108,17 @@ namespace PulseDrop
         private Button _themeDarkBtn;
         private Button _themeLightBtn;
         private Button _gearBtn;
-        private bool _closingAnimated;
+        public bool SuppressFunnel { get; set; }
+        public bool SuppressConsentPrompt { get; set; }
+        public string UpdatedFromVersion { get; set; }
         private bool _skipEntranceAnim;
-        private SmoothWindowPhysics _windowPhysics;
+        private FunnelWindowAnimator _funnel;
+        private Button _updateStatusBtn;
+        private TextBlock _updateStatusText;
+        private bool _updateBusy;
+        private volatile bool _updateCancelRequested;
+        private System.Net.HttpWebRequest _activeUpdateReq;
+        private DispatcherTimer _updateResetTimer;
         private TextBlock _statActive;
         private TextBlock _statDone;
         private TextBlock _statErr;
@@ -148,7 +157,10 @@ namespace PulseDrop
         public MainWindow()
         {
             _settings = Storage.LoadSettings();
+            if (SuppressConsentPrompt) _settings.TelemetryPromptShown = true;
             Loc.InitLanguage(_settings.Lang);
+            TelemetryClient.Init(AppInfo.Name, AppInfo.Version, TelemetryClient.DefaultEndpointUrl, _settings.TelemetryEnabled, _settings.InstallId, _settings.Lang);
+            TelemetryClient.SetContextProvider(CollectTelemetryContext);
             _theme = _settings.Theme == "light" ? ThemePalette.Light() : ThemePalette.Dark();
             _tasks = Storage.LoadHistory();
             _feeds = Storage.LoadFeeds();
@@ -161,7 +173,6 @@ namespace PulseDrop
             _service.LogAdded += OnLogAdded;
             _service.ToolsUpdated += OnToolsUpdated;
 
-            SmoothWindowPhysics.UnlockHighRefreshRate();
             Title = AppInfo.Name;
             Width = 1280;
             Height = 780;
@@ -176,6 +187,7 @@ namespace PulseDrop
 
             TryLoadWindowIcon();
             BuildShell();
+            _funnel = new FunnelWindowAnimator(this, _shellBorder);
             ApplyThemeVisuals();
             UpdateLocalizedTexts();
             RenderTasks();
@@ -247,6 +259,7 @@ namespace PulseDrop
         {
             _draftQuality = _settings.Quality ?? "1080p";
             _draftContainer = _settings.Container ?? "mp4";
+            _draftAudioLang = string.IsNullOrEmpty(_settings.AudioLang) ? "auto" : _settings.AudioLang;
             _draftSubtitles = _settings.Subtitles;
             _draftPlaylist = _settings.PlaylistMode;
             _draftSaveThumb = _settings.SaveThumbnail;
@@ -258,15 +271,35 @@ namespace PulseDrop
 
         private void OnMainLoaded(object sender, RoutedEventArgs e)
         {
-            PlayEntranceAnimations();
+            if (_funnel != null)
+            {
+                _funnel.SuppressAnimations = SuppressFunnel || _skipEntranceAnim;
+                _funnel.PlayOpen(380);
+            }
             StartAmbientOrbAnimations();
+
+            if (!string.IsNullOrEmpty(UpdatedFromVersion))
+            {
+                ShowToast(Loc.T("PulseDrop обновлён до v" + AppInfo.Version + "!", "PulseDrop updated to v" + AppInfo.Version + "!"), "success");
+            }
 
             Thread t = new Thread(delegate ()
             {
-                _service.RefreshTools();
+                ToolStatus st = _service.RefreshTools();
+                if (_settings.TelemetryEnabled)
+                    TelemetryClient.TrackEventAsync("start", "app_start", null, 0, true, CollectTelemetryContextWithTools(st));
             });
             t.IsBackground = true;
             t.Start();
+
+            if (!_settings.TelemetryPromptShown && !SuppressConsentPrompt && !_skipEntranceAnim)
+            {
+                Dispatcher.BeginInvoke(new Action(delegate ()
+                {
+                    if (!_settings.TelemetryPromptShown && !SuppressConsentPrompt)
+                        ShowTelemetryConsentModal();
+                }), DispatcherPriority.ApplicationIdle);
+            }
 
             if (_settings.ShowInstructionPopup && !_bannerDismissed)
             {
@@ -284,23 +317,16 @@ namespace PulseDrop
 
         private void OnMainClosing(object sender, System.ComponentModel.CancelEventArgs e)
         {
+            CancelActiveUpdateRequest();
+            TelemetryClient.SaveSessionSummaryOnExit();
             if (_service != null) _service.StopAll();
             Storage.SaveHistory(_tasks);
             Storage.SaveSettings(_settings);
-            if (!_closingAnimated && !_skipEntranceAnim && !GlassUi.ReduceMotion && IsVisible)
+            if (_funnel != null && !_funnel.IsClosing && !SuppressFunnel && !_skipEntranceAnim && !GlassUi.ReduceMotion && IsVisible)
             {
                 e.Cancel = true;
-                _closingAnimated = true;
-                DoubleAnimation fade = GlassUi.MakeEaseIn(null, 0, 150);
-                TransformGroup tg = _rootOverlayHost.RenderTransform as TransformGroup;
-                if (tg != null && tg.Children.Count > 0 && tg.Children[0] is ScaleTransform)
-                {
-                    ScaleTransform sc = (ScaleTransform)tg.Children[0];
-                    sc.BeginAnimation(ScaleTransform.ScaleXProperty, GlassUi.MakeEaseIn(null, 0.93, 150));
-                    sc.BeginAnimation(ScaleTransform.ScaleYProperty, GlassUi.MakeEaseIn(null, 0.93, 150));
-                }
-                fade.Completed += delegate { Close(); };
-                _rootOverlayHost.BeginAnimation(OpacityProperty, fade);
+                _funnel.SuppressAnimations = false;
+                _funnel.AnimateClose(null);
             }
         }
 
@@ -320,6 +346,12 @@ namespace PulseDrop
         private void OnWindowStateChanged(object sender, EventArgs e)
         {
             if (_shellBorder == null) return;
+            if (WindowState == WindowState.Minimized)
+            {
+                StopAmbientOrbAnimations();
+                return;
+            }
+            StartAmbientOrbAnimations();
             if (WindowState == WindowState.Maximized)
             {
                 _shellBorder.Margin = new Thickness(7);
@@ -421,7 +453,7 @@ namespace PulseDrop
             _modalCard.BorderThickness = new Thickness(1);
             _modalCard.MaxWidth = 720;
             _modalCard.MinWidth = 420;
-            _modalCard.MaxHeight = 720;
+            _modalCard.MaxHeight = 760;
             _modalOverlay.Child = _modalCard;
             _rootOverlayHost.Children.Add(_modalOverlay);
 
@@ -472,8 +504,12 @@ namespace PulseDrop
             _ambientCanvas.Children.Add(_orbBlue);
         }
 
+        private bool _orbsRunning;
+
         private void StartAmbientOrbAnimations()
         {
+            if (_orbsRunning || GlassUi.ReduceMotion || _orbPink == null) return;
+            _orbsRunning = true;
             TranslateTransform t1 = new TranslateTransform();
             _orbPink.RenderTransform = t1;
             DoubleAnimation ax1 = new DoubleAnimation(-35, 35, TimeSpan.FromSeconds(11)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase() };
@@ -492,26 +528,19 @@ namespace PulseDrop
             t3.BeginAnimation(TranslateTransform.XProperty, ax3);
         }
 
-        private void PlayEntranceAnimations()
+        private void StopAmbientOrbAnimations()
         {
-            TransformGroup tg = new TransformGroup();
-            ScaleTransform st = new ScaleTransform(1, 1);
-            TranslateTransform tr = new TranslateTransform(0, 0);
-            tg.Children.Add(st);
-            tg.Children.Add(tr);
-            _rootOverlayHost.RenderTransformOrigin = new Point(0.5, 0.5);
-            _rootOverlayHost.RenderTransform = tg;
-
-            if (_skipEntranceAnim || GlassUi.ReduceMotion) return;
-
-            st.ScaleX = 0.93;
-            st.ScaleY = 0.93;
-            tr.Y = 20;
-            _rootOverlayHost.Opacity = 0.08;
-            _rootOverlayHost.BeginAnimation(OpacityProperty, GlassUi.MakeEase(0.08, 1.0, 240));
-            st.BeginAnimation(ScaleTransform.ScaleXProperty, GlassUi.MakeSpring(0.93, 1.0, 310, 0.25));
-            st.BeginAnimation(ScaleTransform.ScaleYProperty, GlassUi.MakeSpring(0.93, 1.0, 310, 0.25));
-            tr.BeginAnimation(TranslateTransform.YProperty, GlassUi.MakeEase(20, 0, 290));
+            if (!_orbsRunning) return;
+            _orbsRunning = false;
+            if (_orbPink != null && _orbPink.RenderTransform is TranslateTransform)
+            {
+                ((TranslateTransform)_orbPink.RenderTransform).BeginAnimation(TranslateTransform.XProperty, null);
+                ((TranslateTransform)_orbPink.RenderTransform).BeginAnimation(TranslateTransform.YProperty, null);
+            }
+            if (_orbViolet != null && _orbViolet.RenderTransform is TranslateTransform)
+                ((TranslateTransform)_orbViolet.RenderTransform).BeginAnimation(TranslateTransform.YProperty, null);
+            if (_orbBlue != null && _orbBlue.RenderTransform is TranslateTransform)
+                ((TranslateTransform)_orbBlue.RenderTransform).BeginAnimation(TranslateTransform.XProperty, null);
         }
 
         private Border BuildTopBar()
@@ -551,11 +580,11 @@ namespace PulseDrop
             Grid.SetColumn(left, 0);
             g.Children.Add(left);
 
-            // Center Spring Follow draggable region (144+ FPS SetWindowPos physics!)
+            // Center spacer + 1:1 native DragMove across entire empty header bar
             Border drag = new Border { Background = Brushes.Transparent };
-            _windowPhysics = new SmoothWindowPhysics(this, drag, ToggleMaximize);
             Grid.SetColumn(drag, 1);
             g.Children.Add(drag);
+            FunnelWindowAnimator.AttachNativeDrag(this, bar, ToggleMaximize);
 
             // Right: Tools status dot + theme toggles + settings gear + divider + Glass Circles (28x28 px)
             StackPanel right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
@@ -616,15 +645,8 @@ namespace PulseDrop
 
         private void MinimizeSmoothly()
         {
-            if (GlassUi.ReduceMotion) { WindowState = WindowState.Minimized; return; }
-            DoubleAnimation fade = GlassUi.MakeEaseIn(null, 0.25, 140);
-            fade.Completed += delegate
-            {
-                WindowState = WindowState.Minimized;
-                _rootOverlayHost.BeginAnimation(OpacityProperty, null);
-                _rootOverlayHost.Opacity = 1;
-            };
-            _rootOverlayHost.BeginAnimation(OpacityProperty, fade);
+            if (_funnel != null) _funnel.AnimateMinimize(380);
+            else WindowState = WindowState.Minimized;
         }
 
         private static void AttachMiniTactile(FrameworkElement el, double pressScale, double restScale)
@@ -663,6 +685,8 @@ namespace PulseDrop
             _settings.Lang = lang;
             Storage.SaveSettings(_settings);
             Loc.SetLanguage(lang);
+            TelemetryClient.SetLanguage(lang);
+            TelemetryClient.RecordAction("switch_lang", true, 0, lang);
             ApplyThemeVisuals();
         }
 
@@ -1392,11 +1416,35 @@ namespace PulseDrop
             conBtn.MouseLeftButtonUp += delegate { SwitchView("console"); };
             right.Children.Add(conBtn);
 
-            TextBlock updBtn = new TextBlock { Text = "⟳", FontSize = 13.5, Cursor = Cursors.Hand, VerticalAlignment = VerticalAlignment.Center };
-            updBtn.Tag = "mutedText";
-            updBtn.ToolTip = Loc.T("Проверить обновления PulseDrop", "Check PulseDrop updates");
-            updBtn.MouseLeftButtonUp += delegate { ShowAppUpdateModal(); };
-            right.Children.Add(updBtn);
+            _updateStatusBtn = new Button
+            {
+                Height = 22,
+                MinWidth = 96,
+                Padding = new Thickness(9, 0, 9, 0),
+                Cursor = Cursors.Hand,
+                FocusVisualStyle = null,
+                VerticalAlignment = VerticalAlignment.Center,
+                BorderThickness = new Thickness(1),
+                Background = new SolidColorBrush(_theme.IsDark ? Color.FromArgb(18, 255, 255, 255) : Color.FromArgb(12, 0, 0, 0)),
+                BorderBrush = new SolidColorBrush(_theme.BorderStrong),
+                Foreground = new SolidColorBrush(_theme.TextMuted)
+            };
+            _updateStatusText = new TextBlock
+            {
+                Text = Loc.T("Обновления", "Updates"),
+                FontSize = 10.5,
+                FontWeight = FontWeights.SemiBold,
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Center
+            };
+            System.Windows.Documents.Typography.SetNumeralAlignment(_updateStatusText, FontNumeralAlignment.Tabular);
+            _updateStatusBtn.Content = _updateStatusText;
+            _updateStatusBtn.Template = MakeOutlinedGlowButtonTemplate(7);
+            _updateStatusBtn.RenderTransformOrigin = new Point(0.5, 0.5);
+            _updateStatusBtn.RenderTransform = new ScaleTransform(1, 1);
+            AttachMiniTactile(_updateStatusBtn, 0.94, 1.0);
+            _updateStatusBtn.Click += delegate { ShowAppUpdateModal(); };
+            right.Children.Add(_updateStatusBtn);
 
             Grid.SetColumn(right, 2);
             g.Children.Add(right);

@@ -1,28 +1,31 @@
 {
     "app":  "PulseDrop",
-    "version":  "1.3.1",
-    "released":  "2026-12-27",
+    "version":  "1.4",
+    "released":  "2026-12-28",
     "siteUrl":  "https://Master202p-dev.github.io/PulseDrop/",
     "repoUrl":  "https://github.com/Master202p-dev/PulseDrop",
-    "installerUrl":  "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.3.1/PulseDropSetup.exe",
-    "installerSize":  715264,
-    "installerSha256":  "41bd427e980cd8fac0cd25f415dddd7c3585e0e5f790299e634e70f0a8c4250e",
+    "installerUrl":  "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.4/PulseDropSetup.exe",
+    "installerSize":  793600,
+    "installerSha256":  "e6e0e419621a3b27082fa3401ddc5d7ef8b5d06d6e716900632be4d2afc107e9",
+    "androidUrl":  "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.4/PulseDrop.apk",
+    "androidSize":  246701,
+    "androidSha256":  "79ac417a27943ac05d6a4ac3d2deaf4fdfb22da30dc2a10bc77af3b40739ed0f",
     "notes":  [
-                  "Установщик PulseDropSetup.exe: переключение RU | EN не сбрасывает прогресс установки и не теряет введённый путь; карточки языка поддерживают клавиатуру (Tab / Enter) и захват мыши",
-                  "Учтён режим «Уменьшить движение» во всех XAML-шаблонах кнопок, плавные 160 мс цветовые переходы и мягкое свечение у стеклянных кнопок окна, восстановление размера при потягивании развёрнутой шапки",
-                  "Очищен главный экран от дублирующих входов в «Инструкцию»; на сайте добавлены EN-скриншоты для всех вкладок и живой перевод очереди демо"
+                  "Исправлен выбор русской озвучки YouTube: умный выбор аудиодорожки («Авто RU», «Оригинал», EN) с защитой от английского AI-дубляжа и передачей youtube:lang",
+                  "Надёжная кнопка «Обновления» (6 состояний, загрузка в temp с отменой и SHA-256, staging + автооткат rollback, ожидание --pid, защита от смешивания версий)",
+                  "Эффект воронки (Funnel Warp) при открытии/сворачивании/развороте + строгое перетаскивание 1:1 и единый учёт версий X.Y из файла VERSION"
               ],
     "notes_en":  [
-                     "PulseDropSetup.exe: RU | EN switching preserves live install progress and typed folder path; language cards add mouse capture and Tab/Enter/Space keyboard support",
-                     "Reduced Motion applied to all XAML button templates, smooth 160ms color transitions with soft hover glow on Glass Circles, and drag-to-restore on maximized titlebar",
-                     "Removed duplicate Guide entries from the main window; website now includes EN screenshots for every tab and live demo queue translation"
+                     "Fixed Russian YouTube audio track selection: smart Audio Track language selector (Auto RU/region, Original, EN) avoiding unwanted AI dubs plus youtube:lang hint",
+                     "Rock-solid Updates button (6 states, isolated temp download with Abort \u0026 SHA-256, atomic staging + rollback, --pid wait \u0026 mixed-version rejection)",
+                     "GPU Funnel Warp on open, minimize, and restore plus strictly 1:1 native DragMove and unified X.Y versioning from VERSION"
                  ],
     "files":  [
                   {
                       "name":  "PulseDrop.exe",
-                      "sha256":  "8295fdc8056ef85a6a1871bb35863e082e042c887da970c2dc85a0f2ae3caa45",
-                      "size":  487424,
-                      "url":  "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.3.1/PulseDrop.exe",
+                      "sha256":  "ab8fbe34726fa9cd3c185de8218b9f41d83bc42cf182459d853c62c25aa1d0d5",
+                      "size":  535040,
+                      "url":  "https://github.com/Master202p-dev/PulseDrop/releases/download/v1.4/PulseDrop.exe",
                       "required":  true
                   }
               ],

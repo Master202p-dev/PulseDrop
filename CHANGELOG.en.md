@@ -2,6 +2,16 @@
 
 # PulseDrop Changelog
 
+## [1.4] — 2026-12-28
+### Fixed & Improved
+- **YouTube audio track language selection (`YtDlpService.cs`, Settings & `⋯` popover)**: fixed downloads picking English audio or AI auto-dubs instead of Russian tracks. **`Auto (region)`** prioritizes `[language^=ru]` → `[format_note*=original]` → `bestaudio` and passes `--extractor-args "youtube:lang=ru"` for RU users. Choose `Auto`, `Russian (ru)`, `Original track`, `English (en)`, or `yt-dlp default` globally or per download.
+- **Rock-solid `Updates` button & atomic updater (`UpdaterCore.cs`, `SetupProgram.cs`, `MainWindow.Modals.cs`)**: 6-state status button with zero width jitter, no-cache `manifest.json` fetch, numeric version comparison with downgrade protection, strict `/vX.Y/` tag validation across all URLs, `2.5×` disk space check, isolated temp `PulseDropSetup.exe` download with live `%` and instant `Abort()`, `--update --dir --pid --target-ver --lang` handoff, full `.staging` + `SwapWithRollback` recovery on file lock, and final `SHA-256` + `FileVersionInfo` verification (`test-updater.ps1` — 10 tests).
+- **GPU `Funnel Warp` & strictly 1:1 dragging (`FunnelWindowAnimator.cs`)**: replaced legacy spring-drag with zero-lag native `DragMove()` and added GPU `Viewport3D` `Funnel Warp` (`380ms`) for open, minimize, and restore transitions in both `PulseDrop.exe` and `PulseDropSetup.exe`.
+- **Safe 160ms GPU cross-fade on Glass Circles & idle CPU savings**: switched Glass Circle hover from `ColorAnimation` to GPU `Opacity` cross-fade layers with soft hover halo; ambient background orbs pause automatically when minimized or under Reduced Motion.
+- **Unified `X.Y` versioning**: added single-source `VERSION` (`1.4`), `bump-version.ps1` (`1.9 → 2.0`), build-time `src/VersionInfo.g.cs` generation in `build.ps1`, expanded `test-updater.ps1` to 13 checks, and raised website muted label contrast to `5.75:1`.
+- **Opt-In anonymous diagnostics**: strictly off by default (`0` requests and `0` files when disabled). Added open-source PII scrubber (`TelemetryScrubber.cs`, `TelemetryClient.cs`), installer toggle, first-run consent prompt, JSON/log viewer in Settings, and manual `/sendlogs` / `--send-logs`.
+- **Android companion (`PulseDrop.apk`)**: lightweight signed APK (`minSdk 24`, `targetSdk 34`, `v1+v2+v3`, ~241 KB) built without Android Studio via `build-android.ps1`. Handles Share Intents, downloads direct media URLs via `DownloadManager`, and builds `yt-dlp` commands prioritizing Russian/regional audio.
+
 ## [1.3.1] — 2026-12-27
 ### Fixed & Improved
 - **Installer (`PulseDropSetup.exe`)**: switching `RU | EN` during installation updates texts in-place without resetting progress; manually typed install path is preserved across language changes; language cards now include `CaptureMouse`, keyboard focus ring, and `Tab / Enter / Space` activation.
